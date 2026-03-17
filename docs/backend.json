@@ -1,0 +1,77 @@
+{
+  "entities": {
+    "Vehicle": {
+      "title": "Vehicle",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "busNumber": { "type": "string" },
+        "licensePlate": { "type": "string" },
+        "make": { "type": "string" },
+        "model": { "type": "string" },
+        "year": { "type": "number" },
+        "status": { "type": "string", "enum": ["Active", "In Route", "Maintenance", "Retired"] },
+        "vehicleType": { "type": "string", "enum": ["Bus", "Minibus"] },
+        "photoUrl": { "type": "string" }
+      },
+      "required": ["id", "busNumber", "licensePlate", "status", "vehicleType"]
+    },
+    "Driver": {
+      "title": "Driver",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "fullName": { "type": "string" },
+        "rut": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "status": { "type": "string" },
+        "licenses": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["id", "fullName", "rut", "email", "status"]
+    },
+    "Checklist": {
+      "title": "Checklist",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "driverName": { "type": "string" },
+        "vehicleBusNumber": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Novedad": {
+      "title": "Novedad",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "enum": ["incidente", "falla_mecanica"] },
+        "status": { "type": "string" },
+        "description": { "type": "string" },
+        "recommendations": { "type": "string" },
+        "planDeAccionDocs": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "Talk": {
+      "title": "Safety Talk",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "topic": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" }
+      }
+    }
+  },
+  "auth": { "providers": ["password"] },
+  "firestore": {
+    "/vehicles/{vehicleId}": { "schema": "Vehicle", "description": "Gestión de flota" },
+    "/drivers/{driverId}": { "schema": "Driver", "description": "Expedientes de conductores" },
+    "/checklists/{checklistId}": { "schema": "Checklist", "description": "Inspecciones de seguridad" },
+    "/novedades/{novedadId}": { "schema": "Novedad", "description": "Reportes de incidentes" },
+    "/talks/{talkId}": { "schema": "Talk", "description": "Charlas de seguridad" },
+    "/schedules/{scheduleId}": { "schema": "object", "description": "Programación de servicios" },
+    "/quotes/{quoteId}": { "schema": "object", "description": "Cotizaciones" },
+    "/absences/{absenceId}": { "schema": "object", "description": "Justificaciones de ausencia" }
+  }
+}
