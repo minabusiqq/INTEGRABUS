@@ -52,9 +52,6 @@ const normalizeDateForInput = (d: any): string => {
 
 export function DriverForm({ driver }: { driver?: any }) {
   const driverNormalized = normalizeDriver(driver);
-  
-  // TEST DE DIAGNÓSTICO
-  console.log("DRIVER QUE LLEGA AL FORM:", driverNormalized);
 
   const router = useRouter();
   const firestore = useFirestore();
@@ -63,34 +60,55 @@ export function DriverForm({ driver }: { driver?: any }) {
   const form = useForm<any>({
     resolver: zodResolver(driverFormSchema),
     defaultValues: {
-      fullName: String(driverNormalized?.fullName || ''),
-      rut: String(driverNormalized?.rut || ''),
-      birthDate: normalizeDateForInput(driverNormalized?.birthDate),
-      address: String(driverNormalized?.address || ''),
-      phone: String(driverNormalized?.phone || ''),
-      nationality: String(driverNormalized?.nationality || 'Chilena'),
-      sex: String(driverNormalized?.sex || 'Masculino'),
-      status: String(driverNormalized?.status || 'Disponible'),
-      email: String(driverNormalized?.email || ''),
-      licenses: Array.isArray(driverNormalized?.licenses) ? driverNormalized.licenses : [],
-      licenseExpiryDate: normalizeDateForInput(driverNormalized?.licenseExpiryDate),
-      nextOccupationalExamDate: normalizeDateForInput(driverNormalized?.nextOccupationalExamDate),
-      proximosExamenesGranAlturaGeografica: normalizeDateForInput(driverNormalized?.proximosExamenesGranAlturaGeografica),
-      proximaEvaluacionPsicolaboral: normalizeDateForInput(driverNormalized?.proximaEvaluacionPsicolaboral),
+      fullName: "",
+      rut: "",
+      birthDate: "",
+      address: "",
+      phone: "",
+      nationality: "Chilena",
+      sex: "Masculino",
+      status: "Disponible",
+      email: "",
+      licenses: [],
+      licenseExpiryDate: "",
+      nextOccupationalExamDate: "",
+      proximosExamenesGranAlturaGeografica: "",
+      proximaEvaluacionPsicolaboral: "",
     },
   });
 
   useEffect(() => {
-    if (driverNormalized) {
-      form.reset({
-        ...driverNormalized,
-        birthDate: normalizeDateForInput(driverNormalized.birthDate),
-        licenseExpiryDate: normalizeDateForInput(driverNormalized.licenseExpiryDate),
-        nextOccupationalExamDate: normalizeDateForInput(driverNormalized.nextOccupationalExamDate),
-        proximosExamenesGranAlturaGeografica: normalizeDateForInput(driverNormalized.proximosExamenesGranAlturaGeografica),
-        proximaEvaluacionPsicolaboral: normalizeDateForInput(driverNormalized.proximaEvaluacionPsicolaboral),
-      });
-    }
+    if (!driverNormalized) return;
+
+    form.reset({
+      fullName: driverNormalized.fullName || "",
+      rut: driverNormalized.rut || "",
+      birthDate: normalizeDateForInput(driverNormalized.birthDate),
+      address: driverNormalized.address || "",
+      phone: driverNormalized.phone || "",
+      nationality: driverNormalized.nationality || "Chilena",
+      sex: driverNormalized.sex || "Masculino",
+      status: driverNormalized.status || "Disponible",
+      email: driverNormalized.email || "",
+
+      licenses: Array.isArray(driverNormalized.licenses)
+        ? driverNormalized.licenses
+        : [],
+
+      licenseExpiryDate: normalizeDateForInput(driverNormalized.licenseExpiryDate),
+
+      nextOccupationalExamDate: normalizeDateForInput(
+        driverNormalized.nextOccupationalExamDate
+      ),
+
+      proximosExamenesGranAlturaGeografica: normalizeDateForInput(
+        driverNormalized.proximosExamenesGranAlturaGeografica
+      ),
+
+      proximaEvaluacionPsicolaboral: normalizeDateForInput(
+        driverNormalized.proximaEvaluacionPsicolaboral
+      ),
+    });
   }, [driverNormalized, form]);
 
   async function onSubmit(values: any) {
