@@ -22,9 +22,13 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{
             __html: `
               window.addEventListener('error', (event) => {
+                console.error("GLOBAL ERROR CAPTURED:", event.error);
                 if (event.message && (event.message.includes('ChunkLoadError') || event.message.includes('Loading chunk'))) {
                   window.location.reload();
                 }
+              });
+              window.addEventListener('unhandledrejection', (event) => {
+                console.error("PROMISE ERROR CAPTURED:", event.reason);
               });
             `,
           }}

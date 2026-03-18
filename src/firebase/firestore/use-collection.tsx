@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { onSnapshot, Query, DocumentData, QuerySnapshot } from "firebase/firestore";
+import { normalizeLicenses } from "@/lib/utils";
 
 /**
- * Hook useCollection corregido para incluir siempre el ID del documento.
- * REGLA OBLIGATORIA: id: doc.id
+ * Hook useCollection blindado con normalización de datos
  */
 export function useCollection<T = any>(query: Query<DocumentData> | null | undefined) {
   const [data, setData] = useState<any[]>([]);
@@ -19,10 +19,18 @@ export function useCollection<T = any>(query: Query<DocumentData> | null | undef
     }
 
     const unsubscribe = onSnapshot(query, (snapshot: QuerySnapshot<DocumentData>) => {
-      const result = snapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data()
-      }));
+      const result = snapshot.docs.map((doc) => {
+        const docData = doc.data();
+        // Normalización automática de licencias en la carga
+        if ('licenses' in docData || 'licencias' in docData) {
+          const key = 'licenses' in docData ? 'licenses' : 'licencias';
+          docData[key] = normalizeLicenses(docData[key]);
+        }
+        return {
+          id: doc.id,
+          ...docData
+        };
+      });
 
       setData(result);
       setIsLoading(false);
