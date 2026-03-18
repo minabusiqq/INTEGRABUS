@@ -28,35 +28,47 @@ import { useFirestore } from '@/firebase/provider';
 import { useToast } from '@/hooks/use-toast';
 import { addDriver, updateDriver } from '@/lib/drivers';
 import { driverFormSchema } from '@/lib/schemas';
-import { normalizeLicenses, parseDateCL } from '@/lib/utils';
 
 const LICENSE_TYPES = ['A1', 'A2', 'A3', 'A4', 'A5', 'B', 'C', 'D', 'E'];
 
 /**
- * REGLA DE ORO: CIRUGÍA DE DATOS
- * Normaliza el objeto Driver para que solo contenga campos válidos para el Schema.
+ * Normaliza el objeto driver para asegurar que el ID y las licencias sean válidos.
  */
-function normalizeDriverForForm(driver: any) {
+function normalizeDriver(driver: any) {
   if (!driver) return null;
+  
+  const id = driver.id || driver._id || null;
+  let licenses = driver.licenses || driver.licencias || [];
+  
+  if (!Array.isArray(licenses)) {
+    if (typeof licenses === 'object' && licenses !== null) {
+      licenses = Object.keys(licenses).filter(k => licenses[k] === true);
+    } else {
+      licenses = [];
+    }
+  }
+
   return {
-    fullName: String(driver.fullName || ""),
-    rut: String(driver.rut || ""),
-    birthDate: parseDateCL(driver.birthDate),
-    address: String(driver.address || ""),
-    phone: String(driver.phone || ""),
-    nationality: String(driver.nationality || "Chilena"),
-    sex: String(driver.sex || "Masculino"),
-    status: String(driver.status || "Disponible"),
-    email: String(driver.email || ""),
-    licenses: normalizeLicenses(driver.licenses || driver.licencias),
-    licenseExpiryDate: parseDateCL(driver.licenseExpiryDate),
-    nextOccupationalExamDate: parseDateCL(driver.nextOccupationalExamDate),
-    proximosExamenesGranAlturaGeografica: parseDateCL(driver.proximosExamenesGranAlturaGeografica),
-    proximaEvaluacionPsicolaboral: parseDateCL(driver.proximaEvaluacionPsicolaboral),
+    ...driver,
+    id,
+    licenses
   };
 }
 
+const normalizeDateForInput = (d: any): string => {
+  if (!d) return '';
+  try {
+    if (typeof d === 'string') return d.split('T')[0];
+    if (d && typeof d === 'object' && 'toDate' in d)
+      return d.toDate().toISOString().split('T')[0];
+    return '';
+  } catch {
+    return '';
+  }
+};
+
 export function DriverForm({ driver }: { driver?: any }) {
+  const driverNormalized = normalizeDriver(driver);
   const router = useRouter();
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -64,34 +76,50 @@ export function DriverForm({ driver }: { driver?: any }) {
   const form = useForm<any>({
     resolver: zodResolver(driverFormSchema),
     defaultValues: {
-      fullName: "",
-      rut: "",
-      birthDate: "",
-      address: "",
-      phone: "",
-      nationality: "Chilena",
-      sex: "Masculino",
-      status: "Disponible",
-      email: "",
+      fullName: '',
+      rut: '',
+      birthDate: '',
+      address: '',
+      phone: '',
+      nationality: 'Chilena',
+      sex: 'Masculino',
+      status: 'Disponible',
+      email: '',
       licenses: [],
-      licenseExpiryDate: "",
-      nextOccupationalExamDate: "",
-      proximosExamenesGranAlturaGeografica: "",
-      proximaEvaluacionPsicolaboral: "",
+      licenseExpiryDate: '',
+      nextOccupationalExamDate: '',
+      proximosExamenesGranAlturaGeografica: '',
+      proximaEvaluacionPsicolaboral: '',
     },
   });
 
-  const licenses = form.watch('licenses') || [];
+  const { isSubmitting } = form.formState;
+  const currentLicenses = form.watch('licenses') || [];
 
+  // RESET QUIRÚRGICO: Evita inyectar campos no deseados de Firestore al formulario
   useEffect(() => {
-    if (driver) {
-      const normalized = normalizeDriverForForm(driver);
-      form.reset(normalized);
-    }
-  }, [driver, form]);
+    if (!driverNormalized) return;
+
+    form.reset({
+      fullName: String(driverNormalized.fullName || ""),
+      rut: String(driverNormalized.rut || ""),
+      birthDate: normalizeDateForInput(driverNormalized.birthDate),
+      address: String(driverNormalized.address || ""),
+      phone: String(driverNormalized.phone || ""),
+      nationality: String(driverNormalized.nationality || "Chilena"),
+      sex: String(driverNormalized.sex || "Masculino"),
+      status: String(driverNormalized.status || "Disponible"),
+      email: String(driverNormalized.email || ""),
+      licenses: Array.isArray(driverNormalized.licenses) ? driverNormalized.licenses : [],
+      licenseExpiryDate: normalizeDateForInput(driverNormalized.licenseExpiryDate),
+      nextOccupationalExamDate: normalizeDateForInput(driverNormalized.nextOccupationalExamDate),
+      proximosExamenesGranAlturaGeografica: normalizeDateForInput(driverNormalized.proximosExamenesGranAlturaGeografica),
+      proximaEvaluacionPsicolaboral: normalizeDateForInput(driverNormalized.proximaEvaluacionPsicolaboral),
+    });
+  }, [driverNormalized, form]);
 
   const toggleLicencia = (tipo: string) => {
-    const list = normalizeLicenses(licenses);
+    const list = Array.isArray(currentLicenses) ? currentLicenses : [];
     if (list.includes(tipo)) {
       form.setValue('licenses', list.filter(l => l !== tipo));
     } else {
@@ -102,28 +130,39 @@ export function DriverForm({ driver }: { driver?: any }) {
   async function onSubmit(values: any) {
     if (!firestore) return;
 
+    const payload = {
+      ...values,
+      fullName: String(values.fullName || "").toUpperCase(),
+      rut: String(values.rut || "").toUpperCase(),
+      email: String(values.email || "").toLowerCase(),
+    };
+
     try {
-      if (driver?.id) {
-        await updateDriver(firestore, driver.id, values);
-        toast({ title: 'CONDUCTOR ACTUALIZADO' });
+      if (driverNormalized?.id) {
+        await updateDriver(firestore, driverNormalized.id, payload);
+        toast({ title: 'REGISTRO ACTUALIZADO' });
       } else {
-        await addDriver(firestore, values);
+        await addDriver(firestore, payload);
         toast({ title: 'CONDUCTOR REGISTRADO' });
       }
       router.push('/drivers');
       router.refresh();
     } catch (error: any) {
-      toast({ variant: 'destructive', title: 'ERROR', description: error.message });
+      toast({
+        variant: 'destructive',
+        title: 'ERROR AL GUARDAR',
+        description: error.message
+      });
     }
   }
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8 max-w-5xl mx-auto pb-20">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8 pb-20">
         <Card className="border-t-4 border-t-primary shadow-md">
           <CardHeader className="bg-muted/10 border-b">
             <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
-                <UserIcon className="h-4 w-4 text-primary" /> Ficha de Identificación
+                <UserIcon className="h-4 w-4 text-primary" /> Información de Identificación
             </CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pt-6">
@@ -191,7 +230,7 @@ export function DriverForm({ driver }: { driver?: any }) {
         <Card className="border-t-4 border-t-blue-600 shadow-md">
           <CardHeader className="bg-muted/10 border-b">
             <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
-                <Briefcase className="h-4 w-4 text-blue-600" /> Control de Licencias
+                <Briefcase className="h-4 w-4 text-blue-600" /> Control de Licencias y Exámenes
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-8 pt-6">
@@ -201,7 +240,7 @@ export function DriverForm({ driver }: { driver?: any }) {
                         <div key={type} className="flex items-center space-x-2 bg-white px-4 py-2.5 rounded-lg border shadow-sm">
                             <Checkbox
                                 id={`lic-${type}`}
-                                checked={Array.isArray(licenses) && licenses.includes(type)}
+                                checked={Array.isArray(currentLicenses) && currentLicenses.includes(type)}
                                 onCheckedChange={() => toggleLicencia(type)}
                             />
                             <label htmlFor={`lic-${type}`} className="text-xs font-black cursor-pointer uppercase">{type}</label>
@@ -229,9 +268,9 @@ export function DriverForm({ driver }: { driver?: any }) {
 
         <div className="flex justify-end gap-4 p-6 bg-white border rounded-xl shadow-xl">
           <Button type="button" variant="ghost" onClick={() => router.back()} className="font-bold uppercase text-xs">Cancelar</Button>
-          <Button type="submit" disabled={form.formState.isSubmitting} className="px-12 font-black h-12 uppercase tracking-widest text-sm">
-            {form.formState.isSubmitting ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <Save className="mr-2 h-4 w-4" />}
-            {driver?.id ? 'Actualizar Registro' : 'Registrar Conductor'}
+          <Button type="submit" disabled={isSubmitting} className="px-12 font-black h-12 uppercase tracking-widest text-sm bg-primary text-white">
+            {isSubmitting ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <Save className="mr-2 h-4 w-4" />}
+            {driverNormalized?.id ? 'Actualizar Registro' : 'Registrar Conductor'}
           </Button>
         </div>
       </form>
