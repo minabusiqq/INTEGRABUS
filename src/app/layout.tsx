@@ -17,6 +17,19 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="es" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              window.addEventListener('error', (event) => {
+                if (event.message && (event.message.includes('ChunkLoadError') || event.message.includes('Loading chunk'))) {
+                  window.location.reload();
+                }
+              });
+            `,
+          }}
+        />
+      </head>
       <body className="bg-background text-foreground">
         <Providers>
           <LayoutClient>{children}</LayoutClient>

@@ -34,22 +34,16 @@ const LICENSE_TYPES = ['A1', 'A2', 'A3', 'A4', 'A5', 'B', 'C', 'D', 'E'];
 function normalizeDriver(driver: any) {
   if (!driver) return null;
 
-  let normalized = { ...driver };
+  if (driver.id) return driver;
 
-  if (normalized._id && !normalized.id) {
-    normalized.id = normalized._id;
+  if (driver._id) {
+    return {
+      ...driver,
+      id: driver._id
+    };
   }
 
-  // SOLUCIÓN OBLIGATORIA: Normalizar licencias (Objeto a Array)
-  if (normalized.licenses && !Array.isArray(normalized.licenses) && typeof normalized.licenses === 'object') {
-    normalized.licenses = Object.keys(normalized.licenses).filter(k => normalized.licenses[k] === true);
-  }
-
-  if (!Array.isArray(normalized.licenses)) {
-    normalized.licenses = [];
-  }
-
-  return normalized;
+  return driver;
 }
 
 const normalizeDateForInput = (d: any): string => {
@@ -65,7 +59,10 @@ const normalizeDateForInput = (d: any): string => {
 };
 
 export function DriverForm({ driver }: { driver?: any }) {
+
   const driverNormalized = normalizeDriver(driver);
+
+  console.log("DRIVER NORMALIZADO:", driverNormalized);
 
   const router = useRouter();
   const firestore = useFirestore();
@@ -91,7 +88,6 @@ export function DriverForm({ driver }: { driver?: any }) {
     },
   });
 
-  // SOLUCIÓN "CIRUGÍA": Resetear solo los campos del schema para evitar error indexOf por campos extra
   useEffect(() => {
     if (!driverNormalized) return;
 
@@ -124,7 +120,7 @@ export function DriverForm({ driver }: { driver?: any }) {
         driverNormalized.proximaEvaluacionPsicolaboral
       ),
     });
-  }, [driverNormalized, form]);
+  }, [driverNormalized]);
 
   async function onSubmit(values: any) {
     if (!firestore) return;
@@ -156,8 +152,6 @@ export function DriverForm({ driver }: { driver?: any }) {
       });
     }
   }
-
-  const { isSubmitting } = form.formState;
 
   return (
     <Form {...form}>

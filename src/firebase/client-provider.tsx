@@ -11,7 +11,7 @@ import { getStorage } from 'firebase/storage';
 
 /**
  * Proveedor de Firebase Blindado.
- * Esta versión previene específicamente el ChunkLoadError.
+ * Esta versión previene específicamente el ChunkLoadError durante la hidratación.
  */
 export function FirebaseClientProvider({ children }: { children: ReactNode }) {
   const [mounted, setMounted] = useState(false);
