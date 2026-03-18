@@ -10,21 +10,17 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 
-/*
-PARCHE DEFINITIVO
-Normalización absoluta de ID
-*/
-
+/**
+ * REGLA DE ORO: Normalización absoluta de ID
+ * Evita el error "n.indexOf is not a function" asegurando que el ID sea siempre string.
+ */
 function resolveId(id: any): string {
   if (!id) throw new Error("Driver ID inexistente");
-
   if (typeof id === "string") return id;
-
   if (typeof id === "object") {
     if (id.id) return String(id.id);
     if (id._id) return String(id._id);
   }
-
   return String(id);
 }
 
@@ -39,16 +35,12 @@ export async function addDriver(db: Firestore, formData: any): Promise<string> {
       address: String(formData.address || ""),
       nationality: String(formData.nationality || "Chilena"),
       sex: String(formData.sex || "Masculino"),
-      licenses: Array.isArray(formData.licenses)
-        ? formData.licenses.map(String)
-        : [],
+      licenses: Array.isArray(formData.licenses) ? formData.licenses.map(String) : [],
       birthDate: formData.birthDate || null,
       licenseExpiryDate: formData.licenseExpiryDate || null,
       nextOccupationalExamDate: formData.nextOccupationalExamDate || null,
-      proximosExamenesGranAlturaGeografica:
-        formData.proximosExamenesGranAlturaGeografica || null,
-      proximaEvaluacionPsicolaboral:
-        formData.proximaEvaluacionPsicolaboral || null,
+      proximosExamenesGranAlturaGeografica: formData.proximosExamenesGranAlturaGeografica || null,
+      proximaEvaluacionPsicolaboral: formData.proximaEvaluacionPsicolaboral || null,
       createdAt: serverTimestamp(),
     };
 
@@ -73,21 +65,17 @@ export async function updateDriver(db: Firestore, id: any, formData: any) {
       address: String(formData.address || ""),
       nationality: String(formData.nationality || "Chilena"),
       sex: String(formData.sex || "Masculino"),
-      licenses: Array.isArray(formData.licenses)
-        ? formData.licenses.map(String)
-        : [],
+      licenses: Array.isArray(formData.licenses) ? formData.licenses.map(String) : [],
+      birthDate: formData.birthDate || null,
       licenseExpiryDate: formData.licenseExpiryDate || null,
       nextOccupationalExamDate: formData.nextOccupationalExamDate || null,
-      proximosExamenesGranAlturaGeografica:
-        formData.proximosExamenesGranAlturaGeografica || null,
-      proximaEvaluacionPsicolaboral:
-        formData.proximaEvaluacionPsicolaboral || null,
+      proximosExamenesGranAlturaGeografica: formData.proximosExamenesGranAlturaGeografica || null,
+      proximaEvaluacionPsicolaboral: formData.proximaEvaluacionPsicolaboral || null,
       updatedAt: serverTimestamp(),
     };
 
     const driverRef = doc(db, "drivers", driverId);
     await updateDoc(driverRef, driverData);
-    console.log("Driver actualizado:", driverId);
   } catch (error) {
     console.error("ERROR FIREBASE UPDATE:", error);
     throw error;

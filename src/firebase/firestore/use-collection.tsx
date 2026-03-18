@@ -42,7 +42,7 @@ export function useCollection<T = any>(
       memoizedTargetRefOrQuery,
       (snapshot: QuerySnapshot<DocumentData>) => {
         const results = snapshot.docs.map(doc => {
-          const docData = doc.data() as any;
+          const docData = doc.data() || {};
           
           // NORMALIZACIÓN OBLIGATORIA: Licencias siempre array
           if (docData.licenses || docData.licencias) {
@@ -52,7 +52,7 @@ export function useCollection<T = any>(
 
           return {
             ...docData,
-            id: doc.id,
+            id: String(doc.id),
           } as WithId<T>;
         });
         

@@ -24,11 +24,11 @@ export function getVehicleDisplayName(vehicle: Pick<Vehicle, 'busNumber' | 'vehi
  */
 export function normalizeLicenses(value: any): string[] {
   if (!value) return [];
-  if (Array.isArray(value)) return value.map(String);
+  if (Array.isArray(value)) return value.map(v => String(v));
   
   // Si llega como objeto de checkboxes { A2: true, C: true }
   if (typeof value === "object") {
-    return Object.keys(value).filter(k => value[k] === true);
+    return Object.keys(value).filter(k => value[k] === true || value[k] === "true");
   }
   
   // Si llega como string único

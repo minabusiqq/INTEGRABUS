@@ -28,27 +28,17 @@ import { useFirestore } from '@/firebase/provider';
 import { useToast } from '@/hooks/use-toast';
 import { addDriver, updateDriver } from '@/lib/drivers';
 import { driverFormSchema } from '@/lib/schemas';
+import { normalizeLicenses } from '@/lib/utils';
 
 const LICENSE_TYPES = ['A1', 'A2', 'A3', 'A4', 'A5', 'B', 'C', 'D', 'E'];
 
 function normalizeDriver(driver: any) {
   if (!driver) return null;
-  
   const id = driver.id || driver._id || null;
-  let licenses = driver.licenses || driver.licencias || [];
-  
-  if (!Array.isArray(licenses)) {
-    if (typeof licenses === 'object' && licenses !== null) {
-      licenses = Object.keys(licenses).filter(k => licenses[k] === true);
-    } else {
-      licenses = [];
-    }
-  }
-
   return {
     ...driver,
-    id,
-    licenses
+    id: id ? String(id) : null,
+    licenses: normalizeLicenses(driver.licenses || driver.licencias)
   };
 }
 
@@ -66,7 +56,6 @@ const normalizeDateForInput = (d: any): string => {
 
 export function DriverForm({ driver }: { driver?: any }) {
   const driverNormalized = normalizeDriver(driver);
-  
   const router = useRouter();
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -265,7 +254,7 @@ export function DriverForm({ driver }: { driver?: any }) {
 
         <div className="flex justify-end gap-4 p-6 bg-white border rounded-xl shadow-xl">
           <Button type="button" variant="ghost" onClick={() => router.back()} className="font-bold uppercase text-xs">Cancelar</Button>
-          <Button type="submit" disabled={isSubmitting} className="px-12 font-black h-12 uppercase tracking-widest text-sm bg-primary text-white">
+          <Button type="submit" disabled={isSubmitting} className="px-12 font-black h-12 uppercase tracking-widest text-sm bg-[#1A4A8D] text-white">
             {isSubmitting ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <Save className="mr-2 h-4 w-4" />}
             {driverNormalized?.id ? 'Actualizar Registro' : 'Registrar Conductor'}
           </Button>

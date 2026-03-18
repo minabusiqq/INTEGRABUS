@@ -42,7 +42,7 @@ export function useDoc<T = any>(
       memoizedDocRef,
       (snapshot: DocumentSnapshot<DocumentData>) => {
         if (snapshot.exists()) {
-          const docData = snapshot.data() as any;
+          const docData = snapshot.data() || {};
           
           // NORMALIZACIÓN OBLIGATORIA
           if (docData.licenses || docData.licencias) {
@@ -50,7 +50,7 @@ export function useDoc<T = any>(
             docData[key] = normalizeLicenses(docData[key]);
           }
 
-          setData({ ...docData, id: snapshot.id });
+          setData({ ...docData, id: String(snapshot.id) });
         } else {
           setData(null);
         }
