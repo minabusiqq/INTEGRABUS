@@ -1,6 +1,5 @@
 'use client';
 
-// Sincronización Senior: Forzamos renderizado dinámico para ignorar caché del Hosting
 export const dynamic = "force-dynamic";
 
 import React, { useState, useMemo } from 'react';
@@ -33,9 +32,8 @@ export default function DriversPage() {
   
   const { data: drivers, isLoading } = useCollection<Driver>(driversQuery);
 
-  // REGLA: Mapeo explícito de ID asegurando consistencia para el formulario
   const selectedDriver = useMemo(() => {
-    if (!drivers || selectedDriverId === 'none') return null;
+    if (!Array.isArray(drivers) || selectedDriverId === 'none') return null;
     return drivers.find(d => String(d.id) === selectedDriverId);
   }, [drivers, selectedDriverId]);
 
@@ -76,11 +74,17 @@ export default function DriversPage() {
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="none">-- Seleccione un conductor --</SelectItem>
-                        {drivers?.map((driver) => (
-                          <SelectItem key={driver.id} value={String(driver.id)}>
-                            {driver.fullName} ({driver.rut})
-                          </SelectItem>
-                        ))}
+                        {Array.isArray(drivers) &&
+                          drivers
+                            .filter((driver) => driver && driver.id)
+                            .map((driver) => (
+                              <SelectItem
+                                key={String(driver.id)}
+                                value={String(driver.id)}
+                              >
+                                {String(driver.fullName || "SIN NOMBRE")} ({String(driver.rut || "")})
+                              </SelectItem>
+                            ))}
                       </SelectContent>
                     </Select>
                   </div>

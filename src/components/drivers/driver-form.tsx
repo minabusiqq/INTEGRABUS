@@ -28,7 +28,6 @@ import { useFirestore } from '@/firebase/provider';
 import { useToast } from '@/hooks/use-toast';
 import { addDriver, updateDriver } from '@/lib/drivers';
 import { driverFormSchema } from '@/lib/schemas';
-import { normalizeLicenses } from '@/lib/utils';
 
 const LICENSE_TYPES = ['A1', 'A2', 'A3', 'A4', 'A5', 'B', 'C', 'D', 'E'];
 
@@ -37,22 +36,24 @@ function normalizeDriver(driver: any) {
   const id = driver.id || driver._id || null;
   return {
     ...driver,
-    id: id ? String(id) : null,
-    licenses: normalizeLicenses(driver.licenses || driver.licencias)
+    id: id ? String(id) : null
   };
 }
 
-const normalizeDateForInput = (d: any): string => {
-  if (!d) return '';
-  try {
-    if (typeof d === 'string') return d.split('T')[0];
-    if (d && typeof d === 'object' && 'toDate' in d)
-      return d.toDate().toISOString().split('T')[0];
-    return '';
-  } catch {
-    return '';
+function normalizeDateForInput(date: any) {
+  if (!date) return "";
+  if (typeof date === "string") {
+    if (date.includes("/")) {
+      const [d, m, y] = date.split("/");
+      return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+    }
+    return date.split("T")[0];
   }
-};
+  if (date?.toDate) {
+    return date.toDate().toISOString().split("T")[0];
+  }
+  return "";
+}
 
 export function DriverForm({ driver }: { driver?: any }) {
   const driverNormalized = normalizeDriver(driver);
@@ -63,20 +64,20 @@ export function DriverForm({ driver }: { driver?: any }) {
   const form = useForm<any>({
     resolver: zodResolver(driverFormSchema),
     defaultValues: {
-      fullName: '',
-      rut: '',
-      birthDate: '',
-      address: '',
-      phone: '',
-      nationality: 'Chilena',
-      sex: 'Masculino',
-      status: 'Disponible',
-      email: '',
+      fullName: "",
+      rut: "",
+      birthDate: "",
+      address: "",
+      phone: "",
+      nationality: "Chilena",
+      sex: "Masculino",
+      status: "Disponible",
+      email: "",
       licenses: [],
-      licenseExpiryDate: '',
-      nextOccupationalExamDate: '',
-      proximosExamenesGranAlturaGeografica: '',
-      proximaEvaluacionPsicolaboral: '',
+      licenseExpiryDate: "",
+      nextOccupationalExamDate: "",
+      proximosExamenesGranAlturaGeografica: "",
+      proximaEvaluacionPsicolaboral: "",
     },
   });
 

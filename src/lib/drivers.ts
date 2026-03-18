@@ -10,10 +10,6 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 
-/**
- * REGLA DE ORO: Normalización absoluta de ID
- * Evita el error "n.indexOf is not a function" asegurando que el ID sea siempre string.
- */
 function resolveId(id: any): string {
   if (!id) throw new Error("Driver ID inexistente");
   if (typeof id === "string") return id;
