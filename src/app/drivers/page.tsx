@@ -7,7 +7,7 @@ import React, { useState, useMemo } from 'react';
 import { PageShell } from '@/components/page-shell';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { PlusCircle, Search, UserCheck, User } from 'lucide-react';
+import { PlusCircle, Search, UserCheck } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy } from 'firebase/firestore';
 import type { Driver } from '@/lib/types';
@@ -33,7 +33,7 @@ export default function DriversPage() {
   
   const { data: drivers, isLoading } = useCollection<Driver>(driversQuery);
 
-  // REGLA: Normalización estricta de IDs para encontrar al conductor
+  // REGLA: Mapeo explícito de ID asegurando consistencia para el formulario
   const selectedDriver = useMemo(() => {
     if (!drivers || selectedDriverId === 'none') return null;
     return drivers.find(d => String(d.id) === selectedDriverId);

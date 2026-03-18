@@ -33,16 +33,8 @@ const LICENSE_TYPES = ['A1', 'A2', 'A3', 'A4', 'A5', 'B', 'C', 'D', 'E'];
 
 function normalizeDriver(driver: any) {
   if (!driver) return null;
-
   if (driver.id) return driver;
-
-  if (driver._id) {
-    return {
-      ...driver,
-      id: driver._id
-    };
-  }
-
+  if (driver._id) return { ...driver, id: driver._id };
   return driver;
 }
 
@@ -59,10 +51,10 @@ const normalizeDateForInput = (d: any): string => {
 };
 
 export function DriverForm({ driver }: { driver?: any }) {
-
   const driverNormalized = normalizeDriver(driver);
-
-  console.log("DRIVER NORMALIZADO:", driverNormalized);
+  
+  // TEST DE DIAGNÓSTICO
+  console.log("DRIVER QUE LLEGA AL FORM:", driverNormalized);
 
   const router = useRouter();
   const firestore = useFirestore();
@@ -80,9 +72,7 @@ export function DriverForm({ driver }: { driver?: any }) {
       sex: String(driverNormalized?.sex || 'Masculino'),
       status: String(driverNormalized?.status || 'Disponible'),
       email: String(driverNormalized?.email || ''),
-      licenses: Array.isArray(driverNormalized?.licenses)
-        ? driverNormalized.licenses
-        : [],
+      licenses: Array.isArray(driverNormalized?.licenses) ? driverNormalized.licenses : [],
       licenseExpiryDate: normalizeDateForInput(driverNormalized?.licenseExpiryDate),
       nextOccupationalExamDate: normalizeDateForInput(driverNormalized?.nextOccupationalExamDate),
       proximosExamenesGranAlturaGeografica: normalizeDateForInput(driverNormalized?.proximosExamenesGranAlturaGeografica),
@@ -116,23 +106,15 @@ export function DriverForm({ driver }: { driver?: any }) {
     try {
       if (driverNormalized?.id) {
         await updateDriver(firestore, driverNormalized.id, payload);
-
         toast({ title: 'CONDUCTOR ACTUALIZADO' });
       } else {
         await addDriver(firestore, payload);
-
         toast({ title: 'CONDUCTOR REGISTRADO' });
       }
-
       router.push('/drivers');
       router.refresh();
-
     } catch (error: any) {
-      toast({
-        variant: 'destructive',
-        title: 'ERROR',
-        description: error.message
-      });
+      toast({ variant: 'destructive', title: 'ERROR', description: error.message });
     }
   }
 
@@ -148,35 +130,35 @@ export function DriverForm({ driver }: { driver?: any }) {
           <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pt-6">
             <FormField control={form.control} name="fullName" render={({ field }) => ( 
                 <FormItem className="md:col-span-2">
-                    <FormLabel className="text-[10px] font-bold uppercase text-muted-foreground tracking-tighter">Nombres y Apellidos Completos</FormLabel>
-                    <FormControl><Input className="h-11 font-bold uppercase border-primary/20 bg-primary/5 focus:bg-white transition-colors" {...field} /></FormControl>
+                    <FormLabel className="text-[10px] font-bold uppercase text-muted-foreground">Nombre Completo</FormLabel>
+                    <FormControl><Input className="h-11 font-bold uppercase" {...field} /></FormControl>
                     <FormMessage />
                 </FormItem> 
             )} />
             <FormField control={form.control} name="rut" render={({ field }) => ( 
                 <FormItem>
-                    <FormLabel className="text-[10px] font-bold uppercase text-muted-foreground tracking-tighter">RUT (ID Nacional)</FormLabel>
-                    <FormControl><Input className="h-11 font-mono uppercase border-primary/20" placeholder="12.345.678-9" {...field} /></FormControl>
+                    <FormLabel className="text-[10px] font-bold uppercase text-muted-foreground">RUT</FormLabel>
+                    <FormControl><Input className="h-11 font-mono uppercase" {...field} /></FormControl>
                     <FormMessage />
                 </FormItem> 
             )} />
             <FormField control={form.control} name="email" render={({ field }) => ( 
                 <FormItem>
-                    <FormLabel className="text-[10px] font-bold uppercase text-muted-foreground tracking-tighter">Correo Corporativo</FormLabel>
-                    <FormControl><Input type="email" className="h-11 border-primary/20" {...field} /></FormControl>
+                    <FormLabel className="text-[10px] font-bold uppercase text-muted-foreground">Email</FormLabel>
+                    <FormControl><Input type="email" className="h-11" {...field} /></FormControl>
                 </FormItem> 
             )} />
             <FormField control={form.control} name="phone" render={({ field }) => ( 
                 <FormItem>
-                    <FormLabel className="text-[10px] font-bold uppercase text-muted-foreground tracking-tighter">Teléfono Móvil</FormLabel>
-                    <FormControl><Input className="h-11 border-primary/20" {...field} /></FormControl>
+                    <FormLabel className="text-[10px] font-bold uppercase text-muted-foreground">Teléfono</FormLabel>
+                    <FormControl><Input className="h-11" {...field} /></FormControl>
                 </FormItem> 
             )} />
             <FormField control={form.control} name="status" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[10px] font-bold uppercase text-muted-foreground tracking-tighter">Estado Operativo</FormLabel>
+                  <FormLabel className="text-[10px] font-bold uppercase text-muted-foreground">Estado</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl><SelectTrigger className="h-11 font-bold border-primary/20"><SelectValue /></SelectTrigger></FormControl>
+                    <FormControl><SelectTrigger className="h-11 font-bold"><SelectValue /></SelectTrigger></FormControl>
                     <SelectContent>
                       <SelectItem value="Disponible">DISPONIBLE</SelectItem>
                       <SelectItem value="En Ruta">EN RUTA</SelectItem>
@@ -197,11 +179,11 @@ export function DriverForm({ driver }: { driver?: any }) {
           </CardHeader>
           <CardContent className="space-y-8 pt-6">
             <div className="bg-muted/20 p-4 rounded-xl border-dashed border-2">
-                <label className="text-[10px] font-black uppercase text-blue-800 mb-3 block tracking-widest">Licencias Habilitadas</label>
+                <label className="text-[10px] font-black uppercase text-blue-800 mb-3 block">Licencias</label>
                 <div className="flex flex-wrap gap-2">
                     {LICENSE_TYPES.map((type) => (
                         <FormField key={type} control={form.control} name="licenses" render={({ field }) => (
-                            <FormItem className="flex items-center space-x-2 bg-white px-3 py-2 rounded-lg border border-blue-100 hover:border-blue-300 transition-colors">
+                            <FormItem className="flex items-center space-x-2 bg-white px-3 py-2 rounded-lg border">
                                 <FormControl>
                                     <Checkbox
                                         checked={field.value?.includes(type)}
@@ -224,25 +206,25 @@ export function DriverForm({ driver }: { driver?: any }) {
                 <FormField control={form.control} name="licenseExpiryDate" render={({ field }) => ( 
                     <FormItem>
                         <FormLabel className="text-[9px] font-black uppercase text-red-600">Vencimiento Licencia</FormLabel>
-                        <FormControl><Input type="date" className="font-bold border-red-200 h-11" {...field} /></FormControl>
+                        <FormControl><Input type="date" className="font-bold h-11" {...field} /></FormControl>
                     </FormItem> 
                 )} />
                 <FormField control={form.control} name="nextOccupationalExamDate" render={({ field }) => ( 
                     <FormItem>
                         <FormLabel className="text-[9px] font-black uppercase text-blue-700">Próx. Ocupacional</FormLabel>
-                        <FormControl><Input type="date" className="font-bold border-blue-200 h-11" {...field} /></FormControl>
+                        <FormControl><Input type="date" className="font-bold h-11" {...field} /></FormControl>
                     </FormItem> 
                 )} />
                 <FormField control={form.control} name="proximosExamenesGranAlturaGeografica" render={({ field }) => ( 
                     <FormItem>
                         <FormLabel className="text-[9px] font-black uppercase text-blue-700">Próx. Gran Altura</FormLabel>
-                        <FormControl><Input type="date" className="font-bold border-blue-200 h-11" {...field} /></FormControl>
+                        <FormControl><Input type="date" className="font-bold h-11" {...field} /></FormControl>
                     </FormItem> 
                 )} />
                 <FormField control={form.control} name="proximaEvaluacionPsicolaboral" render={({ field }) => ( 
                     <FormItem>
                         <FormLabel className="text-[9px] font-black uppercase text-blue-700">Próx. Psicolaboral</FormLabel>
-                        <FormControl><Input type="date" className="font-bold border-blue-200 h-11" {...field} /></FormControl>
+                        <FormControl><Input type="date" className="font-bold h-11" {...field} /></FormControl>
                     </FormItem> 
                 )} />
             </div>
@@ -251,7 +233,7 @@ export function DriverForm({ driver }: { driver?: any }) {
 
         <div className="flex justify-end items-center gap-4 bg-white p-4 rounded-xl border shadow-md">
           <Button type="button" variant="ghost" onClick={() => router.back()} className="font-bold uppercase text-xs">Cancelar</Button>
-          <Button type="submit" disabled={form.formState.isSubmitting} className="px-12 font-black h-12 bg-primary hover:bg-primary/90 transition-all uppercase tracking-widest shadow-lg">
+          <Button type="submit" disabled={form.formState.isSubmitting} className="px-12 font-black h-12 bg-primary hover:bg-primary/90 transition-all uppercase tracking-widest">
             {form.formState.isSubmitting ? <Loader className="animate-spin mr-2" /> : <Save className="mr-2 h-4 w-4" />}
             Guardar Cambios
           </Button>
