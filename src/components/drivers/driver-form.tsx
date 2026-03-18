@@ -31,9 +31,6 @@ import { driverFormSchema } from '@/lib/schemas';
 
 const LICENSE_TYPES = ['A1', 'A2', 'A3', 'A4', 'A5', 'B', 'C', 'D', 'E'];
 
-/**
- * Normaliza el objeto driver para asegurar que el ID y las licencias sean válidos.
- */
 function normalizeDriver(driver: any) {
   if (!driver) return null;
   
@@ -69,6 +66,7 @@ const normalizeDateForInput = (d: any): string => {
 
 export function DriverForm({ driver }: { driver?: any }) {
   const driverNormalized = normalizeDriver(driver);
+  
   const router = useRouter();
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -96,7 +94,6 @@ export function DriverForm({ driver }: { driver?: any }) {
   const { isSubmitting } = form.formState;
   const currentLicenses = form.watch('licenses') || [];
 
-  // RESET QUIRÚRGICO: Evita inyectar campos no deseados de Firestore al formulario
   useEffect(() => {
     if (!driverNormalized) return;
 
@@ -140,7 +137,7 @@ export function DriverForm({ driver }: { driver?: any }) {
     try {
       if (driverNormalized?.id) {
         await updateDriver(firestore, driverNormalized.id, payload);
-        toast({ title: 'REGISTRO ACTUALIZADO' });
+        toast({ title: 'CONDUCTOR ACTUALIZADO' });
       } else {
         await addDriver(firestore, payload);
         toast({ title: 'CONDUCTOR REGISTRADO' });

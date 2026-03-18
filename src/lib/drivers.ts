@@ -10,10 +10,11 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 
-/**
- * PARCHE DEFINITIVO
- * Normalización absoluta de ID para evitar errores de tipo en el SDK de Firebase.
- */
+/*
+PARCHE DEFINITIVO
+Normalización absoluta de ID
+*/
+
 function resolveId(id: any): string {
   if (!id) throw new Error("Driver ID inexistente");
 
@@ -75,7 +76,6 @@ export async function updateDriver(db: Firestore, id: any, formData: any) {
       licenses: Array.isArray(formData.licenses)
         ? formData.licenses.map(String)
         : [],
-      birthDate: formData.birthDate || null,
       licenseExpiryDate: formData.licenseExpiryDate || null,
       nextOccupationalExamDate: formData.nextOccupationalExamDate || null,
       proximosExamenesGranAlturaGeografica:
@@ -87,7 +87,7 @@ export async function updateDriver(db: Firestore, id: any, formData: any) {
 
     const driverRef = doc(db, "drivers", driverId);
     await updateDoc(driverRef, driverData);
-    console.log("Driver actualizado con éxito:", driverId);
+    console.log("Driver actualizado:", driverId);
   } catch (error) {
     console.error("ERROR FIREBASE UPDATE:", error);
     throw error;
