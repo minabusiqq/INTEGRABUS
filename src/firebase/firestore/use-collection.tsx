@@ -28,8 +28,8 @@ export function useCollection<T = any>(query: Query<DocumentData> | null | undef
     const unsubscribe = onSnapshot(query, (snapshot: QuerySnapshot<DocumentData>) => {
       // PARCHE FIRESTORE OBLIGATORIO: Mapeo garantizado de ID
       const result = snapshot.docs.map((doc) => ({
+        id: String(doc.id),
         ...(doc.data() as T),
-        id: String(doc.id)
       } as WithId<T>));
 
       setData(result);
