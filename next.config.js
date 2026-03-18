@@ -9,6 +9,16 @@ const nextConfig = {
     // Ignoramos advertencias de linting para agilizar el despliegue
     ignoreDuringBuilds: true,
   },
+  transpilePackages: [
+    'firebase',
+    '@firebase/auth',
+    '@firebase/app',
+    '@firebase/firestore',
+    '@firebase/storage',
+    '@firebase/util',
+    '@firebase/component',
+    '@firebase/logger'
+  ],
   experimental: {
     serverActions: {
       bodySizeLimit: "10mb",

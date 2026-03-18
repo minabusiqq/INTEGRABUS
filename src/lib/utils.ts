@@ -20,34 +20,6 @@ export function getVehicleDisplayName(vehicle: Pick<Vehicle, 'busNumber' | 'vehi
 }
 
 /**
- * REGLA DE ORO - SEGURIDAD NUCLEAR
- * Evita el error "n.indexOf is not a function"
- */
-export function safeIndexOf(value: any, search: any): number {
-  if (value === null || value === undefined) return -1;
-  if (typeof value === "string") return value.indexOf(search);
-  if (Array.isArray(value)) return value.indexOf(search);
-  try {
-    return String(value).indexOf(search);
-  } catch {
-    return -1;
-  }
-}
-
-/**
- * Garantiza que el valor sea un string usable por React
- */
-export function safeString(value: any): string {
-  if (value === null || value === undefined) return "";
-  if (typeof value === "string") return value;
-  try {
-    return String(value);
-  } catch {
-    return "";
-  }
-}
-
-/**
  * PARCHE FECHAS CHILE (DD/MM/YYYY -> YYYY-MM-DD)
  */
 export function normalizeDate(date: any): string {
@@ -73,7 +45,7 @@ export function normalizeDate(date: any): string {
 }
 
 /**
- * Normaliza licencias de objeto a array
+ * Normaliza licencias de objeto a array para evitar errores de indexOf
  */
 export function normalizeLicencias(value: any): string[] {
   if (!value) return [];
@@ -83,4 +55,17 @@ export function normalizeLicencias(value: any): string[] {
   }
   if (typeof value === "string") return [value];
   return [];
+}
+
+/**
+ * Garantiza que el valor sea un string usable por React
+ */
+export function safeString(value: any): string {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "string") return value;
+  try {
+    return String(value);
+  } catch {
+    return "";
+  }
 }

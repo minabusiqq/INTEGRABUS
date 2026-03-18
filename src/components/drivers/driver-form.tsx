@@ -63,7 +63,6 @@ export function DriverForm({ driver }: { driver?: any }) {
     if (!driver) return;
 
     // CIRUGÍA DE RESET: Solo cargamos los campos que el formulario espera.
-    // Esto evita que URLs de documentos o metadatos de Firestore rompan Zod/ReactHookForm.
     form.reset({
       fullName: driver.fullName || "",
       rut: driver.rut || "",
@@ -74,12 +73,7 @@ export function DriverForm({ driver }: { driver?: any }) {
       sex: driver.sex || "Masculino",
       status: driver.status || "Disponible",
       email: driver.email || "",
-
-      // PATCH 4: Garantizamos que licenses sea siempre un array
-      licenses: Array.isArray(driver.licenses)
-        ? driver.licenses
-        : [],
-
+      licenses: Array.isArray(driver.licenses) ? driver.licenses : [],
       licenseExpiryDate: normalizeDate(driver.licenseExpiryDate),
       nextOccupationalExamDate: normalizeDate(driver.nextOccupationalExamDate),
       proximosExamenesGranAlturaGeografica: normalizeDate(driver.proximosExamenesGranAlturaGeografica),

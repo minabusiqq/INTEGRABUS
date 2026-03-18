@@ -27,10 +27,11 @@ export function useCollection<T = any>(query: Query<DocumentData> | null | undef
     }
 
     const unsubscribe = onSnapshot(query, (snapshot: QuerySnapshot<DocumentData>) => {
+      // PARCHE FIRESTORE OBLIGATORIO: Mapear id explícitamente
       const result = snapshot.docs.map((doc) => {
         const docData = doc.data() as any;
         
-        // Normalización Nuclear de Licencias (Causa raíz de error indexOf)
+        // Normalización de Licencias para evitar error indexOf
         if (docData.licenses) {
           docData.licenses = normalizeLicencias(docData.licenses);
         }
