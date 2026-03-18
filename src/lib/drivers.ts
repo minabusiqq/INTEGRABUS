@@ -14,16 +14,19 @@ import {
  * Normalización absoluta de ID para evitar errores en el SDK de Firebase.
  */
 function resolveId(id: any): string {
-  if (!id) throw new Error("ID de conductor no proporcionado");
+  if (!id) throw new Error("Driver ID inexistente");
   if (typeof id === "string") return id;
   if (typeof id === "object") {
-    return String(id.id || id._id || id.uid || "");
+    if (id.id) return String(id.id);
+    if (id.uid) return String(id.uid);
+    if (id._id) return String(id._id);
   }
   return String(id);
 }
 
 /**
- * Limpia y normaliza el objeto de datos para asegurar compatibilidad total con Firestore.
+ * Limpia y normaliza el objeto de datos antes de enviarlo a Firestore.
+ * Garantiza tipos primitivos y consistencia en arrays.
  */
 function sanitizeDriverPayload(formData: any) {
   return {
@@ -54,7 +57,7 @@ export async function addDriver(db: Firestore, formData: any): Promise<string> {
     const docRef = await addDoc(collection(db, "drivers"), driverData);
     return String(docRef.id);
   } catch (error) {
-    console.error("ERROR AL CREAR CONDUCTOR:", error);
+    console.error("ERROR FIREBASE ADD:", error);
     throw error;
   }
 }
@@ -62,15 +65,13 @@ export async function addDriver(db: Firestore, formData: any): Promise<string> {
 export async function updateDriver(db: Firestore, id: any, formData: any) {
   try {
     const driverId = resolveId(id);
-    if (!driverId || driverId === "undefined") throw new Error("ID inválido");
-
     const driverData = sanitizeDriverPayload(formData);
     const driverRef = doc(db, "drivers", driverId);
 
     await updateDoc(driverRef, driverData);
-    console.log("Conductor actualizado correctamente:", driverId);
+    console.log("Conductor actualizado con éxito:", driverId);
   } catch (error) {
-    console.error("ERROR AL ACTUALIZAR CONDUCTOR:", error);
+    console.error("ERROR FIREBASE UPDATE:", error);
     throw error;
   }
 }
@@ -80,6 +81,6 @@ export async function removeDriver(db: Firestore, id: any) {
     const driverId = resolveId(id);
     await deleteDoc(doc(db, "drivers", driverId));
   } catch (error) {
-    console.error("ERROR AL ELIMINAR CONDUCTOR:", error);
+    console.error("ERROR FIREBASE DELETE:", error);
   }
 }
