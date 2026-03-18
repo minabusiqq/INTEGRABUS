@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -32,6 +32,30 @@ import { normalizeLicenses, parseDateCL } from '@/lib/utils';
 
 const LICENSE_TYPES = ['A1', 'A2', 'A3', 'A4', 'A5', 'B', 'C', 'D', 'E'];
 
+/**
+ * REGLA DE ORO: CIRUGÍA DE DATOS
+ * Normaliza el objeto Driver para que solo contenga campos válidos para el Schema.
+ */
+function normalizeDriverForForm(driver: any) {
+  if (!driver) return null;
+  return {
+    fullName: String(driver.fullName || ""),
+    rut: String(driver.rut || ""),
+    birthDate: parseDateCL(driver.birthDate),
+    address: String(driver.address || ""),
+    phone: String(driver.phone || ""),
+    nationality: String(driver.nationality || "Chilena"),
+    sex: String(driver.sex || "Masculino"),
+    status: String(driver.status || "Disponible"),
+    email: String(driver.email || ""),
+    licenses: normalizeLicenses(driver.licenses || driver.licencias),
+    licenseExpiryDate: parseDateCL(driver.licenseExpiryDate),
+    nextOccupationalExamDate: parseDateCL(driver.nextOccupationalExamDate),
+    proximosExamenesGranAlturaGeografica: parseDateCL(driver.proximosExamenesGranAlturaGeografica),
+    proximaEvaluacionPsicolaboral: parseDateCL(driver.proximaEvaluacionPsicolaboral),
+  };
+}
+
 export function DriverForm({ driver }: { driver?: any }) {
   const router = useRouter();
   const firestore = useFirestore();
@@ -60,55 +84,30 @@ export function DriverForm({ driver }: { driver?: any }) {
   const licenses = form.watch('licenses') || [];
 
   useEffect(() => {
-    if (!driver) return;
-
-    // Normalización quirúrgica de licencias y fechas
-    const normalizedLicenses = normalizeLicenses(driver.licenses || driver.licencias);
-    
-    form.reset({
-      fullName: String(driver.fullName || ""),
-      rut: String(driver.rut || ""),
-      birthDate: parseDateCL(driver.birthDate),
-      address: String(driver.address || ""),
-      phone: String(driver.phone || ""),
-      nationality: String(driver.nationality || "Chilena"),
-      sex: String(driver.sex || "Masculino"),
-      status: String(driver.status || "Disponible"),
-      email: String(driver.email || ""),
-      licenses: normalizedLicenses,
-      licenseExpiryDate: parseDateCL(driver.licenseExpiryDate),
-      nextOccupationalExamDate: parseDateCL(driver.nextOccupationalExamDate),
-      proximosExamenesGranAlturaGeografica: parseDateCL(driver.proximosExamenesGranAlturaGeografica),
-      proximaEvaluacionPsicolaboral: parseDateCL(driver.proximaEvaluacionPsicolaboral),
-    });
+    if (driver) {
+      const normalized = normalizeDriverForForm(driver);
+      form.reset(normalized);
+    }
   }, [driver, form]);
 
   const toggleLicencia = (tipo: string) => {
-    const current = Array.isArray(licenses) ? licenses : [];
-    if (current.includes(tipo)) {
-      form.setValue('licenses', current.filter(l => l !== tipo));
+    const list = normalizeLicenses(licenses);
+    if (list.includes(tipo)) {
+      form.setValue('licenses', list.filter(l => l !== tipo));
     } else {
-      form.setValue('licenses', [...current, tipo]);
+      form.setValue('licenses', [...list, tipo]);
     }
   };
 
   async function onSubmit(values: any) {
     if (!firestore) return;
 
-    const payload = {
-      ...values,
-      fullName: String(values.fullName || "").toUpperCase(),
-      rut: String(values.rut || "").toUpperCase(),
-      email: String(values.email || "").toLowerCase(),
-      licenses: normalizeLicenses(values.licenses)
-    };
-
     try {
       if (driver?.id) {
-        await updateDriver(firestore, driver.id, payload);
+        await updateDriver(firestore, driver.id, values);
         toast({ title: 'CONDUCTOR ACTUALIZADO' });
       } else {
-        await addDriver(firestore, payload);
+        await addDriver(firestore, values);
         toast({ title: 'CONDUCTOR REGISTRADO' });
       }
       router.push('/drivers');
@@ -120,7 +119,7 @@ export function DriverForm({ driver }: { driver?: any }) {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8 max-w-5xl mx-auto pb-20 px-4">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8 max-w-5xl mx-auto pb-20">
         <Card className="border-t-4 border-t-primary shadow-md">
           <CardHeader className="bg-muted/10 border-b">
             <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
@@ -144,7 +143,7 @@ export function DriverForm({ driver }: { driver?: any }) {
             )} />
             <FormField control={form.control} name="email" render={({ field }) => ( 
                 <FormItem>
-                    <FormLabel className="text-[10px] font-bold uppercase text-muted-foreground">Email de Contacto</FormLabel>
+                    <FormLabel className="text-[10px] font-bold uppercase text-muted-foreground">Email</FormLabel>
                     <FormControl><Input type="email" className="h-11" {...field} /></FormControl>
                     <FormMessage />
                 </FormItem> 
@@ -158,7 +157,7 @@ export function DriverForm({ driver }: { driver?: any }) {
             )} />
             <FormField control={form.control} name="status" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[10px] font-bold uppercase text-muted-foreground">Estado Operativo</FormLabel>
+                  <FormLabel className="text-[10px] font-bold uppercase text-muted-foreground">Estado</FormLabel>
                   <Select onValueChange={field.onChange} value={String(field.value)}>
                     <FormControl><SelectTrigger className="h-11 font-bold"><SelectValue /></SelectTrigger></FormControl>
                     <SelectContent>
@@ -172,23 +171,16 @@ export function DriverForm({ driver }: { driver?: any }) {
                 </FormItem>
               )}
             />
-             <FormField control={form.control} name="nationality" render={({ field }) => ( 
-                <FormItem>
-                    <FormLabel className="text-[10px] font-bold uppercase text-muted-foreground">Nacionalidad</FormLabel>
-                    <FormControl><Input className="h-11" {...field} /></FormControl>
-                    <FormMessage />
-                </FormItem> 
-            )} />
              <FormField control={form.control} name="address" render={({ field }) => ( 
                 <FormItem className="md:col-span-2">
-                    <FormLabel className="text-[10px] font-bold uppercase text-muted-foreground">Dirección Particular</FormLabel>
+                    <FormLabel className="text-[10px] font-bold uppercase text-muted-foreground">Dirección</FormLabel>
                     <FormControl><Input className="h-11" {...field} /></FormControl>
                     <FormMessage />
                 </FormItem> 
             )} />
              <FormField control={form.control} name="birthDate" render={({ field }) => ( 
                 <FormItem>
-                    <FormLabel className="text-[10px] font-bold uppercase text-muted-foreground">Fecha Nacimiento</FormLabel>
+                    <FormLabel className="text-[10px] font-bold uppercase text-muted-foreground">F. Nacimiento</FormLabel>
                     <FormControl><Input type="date" className="h-11" {...field} /></FormControl>
                     <FormMessage />
                 </FormItem> 
@@ -199,21 +191,20 @@ export function DriverForm({ driver }: { driver?: any }) {
         <Card className="border-t-4 border-t-blue-600 shadow-md">
           <CardHeader className="bg-muted/10 border-b">
             <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
-                <Briefcase className="h-4 w-4 text-blue-600" /> Control Documental y Licencias
+                <Briefcase className="h-4 w-4 text-blue-600" /> Control de Licencias
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-8 pt-6">
             <div className="p-5 rounded-xl border-2 border-dashed bg-slate-50">
-                <label className="text-[10px] font-black uppercase text-blue-800 mb-4 block tracking-wider">Licencias de Conducir Habilitadas</label>
                 <div className="flex flex-wrap gap-3">
                     {LICENSE_TYPES.map((type) => (
-                        <div key={type} className="flex items-center space-x-2 bg-white px-4 py-2.5 rounded-lg border shadow-sm hover:border-primary/50 transition-colors">
+                        <div key={type} className="flex items-center space-x-2 bg-white px-4 py-2.5 rounded-lg border shadow-sm">
                             <Checkbox
                                 id={`lic-${type}`}
                                 checked={Array.isArray(licenses) && licenses.includes(type)}
                                 onCheckedChange={() => toggleLicencia(type)}
                             />
-                            <label htmlFor={`lic-${type}`} className="text-xs font-black cursor-pointer leading-none pr-2">{type}</label>
+                            <label htmlFor={`lic-${type}`} className="text-xs font-black cursor-pointer uppercase">{type}</label>
                         </div>
                     ))}
                 </div>
@@ -221,28 +212,16 @@ export function DriverForm({ driver }: { driver?: any }) {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
                 <FormField control={form.control} name="licenseExpiryDate" render={({ field }) => ( 
-                    <FormItem>
-                        <FormLabel className="text-[9px] font-black uppercase text-red-600">Venc. Licencia</FormLabel>
-                        <FormControl><Input type="date" className="font-bold h-11 border-red-100" {...field} /></FormControl>
-                    </FormItem> 
+                    <FormItem><FormLabel className="text-[9px] font-black uppercase">Venc. Licencia</FormLabel><FormControl><Input type="date" className="h-11" {...field} /></FormControl></FormItem> 
                 )} />
                 <FormField control={form.control} name="nextOccupationalExamDate" render={({ field }) => ( 
-                    <FormItem>
-                        <FormLabel className="text-[9px] font-black uppercase text-blue-700">Prox. Ocupacional</FormLabel>
-                        <FormControl><Input type="date" className="font-bold h-11" {...field} /></FormControl>
-                    </FormItem> 
+                    <FormItem><FormLabel className="text-[9px] font-black uppercase">Prox. Ocupacional</FormLabel><FormControl><Input type="date" className="h-11" {...field} /></FormControl></FormItem> 
                 )} />
                 <FormField control={form.control} name="proximosExamenesGranAlturaGeografica" render={({ field }) => ( 
-                    <FormItem>
-                        <FormLabel className="text-[9px] font-black uppercase text-blue-700">Prox. Gran Altura</FormLabel>
-                        <FormControl><Input type="date" className="font-bold h-11" {...field} /></FormControl>
-                    </FormItem> 
+                    <FormItem><FormLabel className="text-[9px] font-black uppercase">Prox. Gran Altura</FormLabel><FormControl><Input type="date" className="h-11" {...field} /></FormControl></FormItem> 
                 )} />
                 <FormField control={form.control} name="proximaEvaluacionPsicolaboral" render={({ field }) => ( 
-                    <FormItem>
-                        <FormLabel className="text-[9px] font-black uppercase text-blue-700">Prox. Psicolaboral</FormLabel>
-                        <FormControl><Input type="date" className="font-bold h-11" {...field} /></FormControl>
-                    </FormItem> 
+                    <FormItem><FormLabel className="text-[9px] font-black uppercase">Prox. Psicolaboral</FormLabel><FormControl><Input type="date" className="h-11" {...field} /></FormControl></FormItem> 
                 )} />
             </div>
           </CardContent>
@@ -250,7 +229,7 @@ export function DriverForm({ driver }: { driver?: any }) {
 
         <div className="flex justify-end gap-4 p-6 bg-white border rounded-xl shadow-xl">
           <Button type="button" variant="ghost" onClick={() => router.back()} className="font-bold uppercase text-xs">Cancelar</Button>
-          <Button type="submit" disabled={form.formState.isSubmitting} className="px-12 font-black h-12 uppercase tracking-widest text-sm shadow-lg hover:scale-105 transition-transform">
+          <Button type="submit" disabled={form.formState.isSubmitting} className="px-12 font-black h-12 uppercase tracking-widest text-sm">
             {form.formState.isSubmitting ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <Save className="mr-2 h-4 w-4" />}
             {driver?.id ? 'Actualizar Registro' : 'Registrar Conductor'}
           </Button>

@@ -23,6 +23,7 @@ export default function RootLayout({
             __html: `
               window.addEventListener('error', (event) => {
                 console.error("GLOBAL ERROR CAPTURED:", event.error);
+                // Si es un error de carga de chunks (común en hosting), recargamos
                 if (event.message && (event.message.includes('ChunkLoadError') || event.message.includes('Loading chunk'))) {
                   window.location.reload();
                 }

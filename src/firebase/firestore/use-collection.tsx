@@ -1,46 +1,84 @@
 'use client';
 
-import { useEffect, useState } from "react";
-import { onSnapshot, Query, DocumentData, QuerySnapshot } from "firebase/firestore";
-import { normalizeLicenses } from "@/lib/utils";
+import { useState, useEffect } from 'react';
+import {
+  Query,
+  onSnapshot,
+  DocumentData,
+  FirestoreError,
+  QuerySnapshot,
+} from 'firebase/firestore';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
+import { normalizeLicenses } from '@/lib/utils';
 
-/**
- * Hook useCollection blindado con normalización de datos
- */
-export function useCollection<T = any>(query: Query<DocumentData> | null | undefined) {
-  const [data, setData] = useState<any[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+export type WithId<T> = T & { id: string };
+
+export interface UseCollectionResult<T> {
+  data: WithId<T>[] | null;
+  isLoading: boolean;
+  error: FirestoreError | Error | null;
+}
+
+export function useCollection<T = any>(
+  memoizedTargetRefOrQuery: Query<DocumentData> | null | undefined
+): UseCollectionResult<T> {
+  const [data, setData] = useState<WithId<T>[] | null>(null);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [error, setError] = useState<FirestoreError | Error | null>(null);
 
   useEffect(() => {
-    if (!query) {
-      setData([]);
+    if (!memoizedTargetRefOrQuery) {
+      setData(null);
       setIsLoading(false);
+      setError(null);
       return;
     }
 
-    const unsubscribe = onSnapshot(query, (snapshot: QuerySnapshot<DocumentData>) => {
-      const result = snapshot.docs.map((doc) => {
-        const docData = doc.data();
-        // Normalización automática de licencias en la carga
-        if ('licenses' in docData || 'licencias' in docData) {
-          const key = 'licenses' in docData ? 'licenses' : 'licencias';
-          docData[key] = normalizeLicenses(docData[key]);
-        }
-        return {
-          id: doc.id,
-          ...docData
-        };
-      });
+    setIsLoading(true);
+    setError(null);
 
-      setData(result);
-      setIsLoading(false);
-    }, (error) => {
-      console.error("useCollection error:", error);
-      setIsLoading(false);
-    });
+    const unsubscribe = onSnapshot(
+      memoizedTargetRefOrQuery,
+      (snapshot: QuerySnapshot<DocumentData>) => {
+        const results = snapshot.docs.map(doc => {
+          const docData = doc.data() as any;
+          
+          // NORMALIZACIÓN OBLIGATORIA: Licencias siempre array
+          if (docData.licenses || docData.licencias) {
+            const key = docData.licenses ? 'licenses' : 'licencias';
+            docData[key] = normalizeLicenses(docData[key]);
+          }
+
+          return {
+            ...docData,
+            id: doc.id,
+          } as WithId<T>;
+        });
+        
+        setData(results);
+        setError(null);
+        setIsLoading(false);
+      },
+      (err: FirestoreError) => {
+        const path = (memoizedTargetRefOrQuery as any)._query
+          ? (memoizedTargetRefOrQuery as any)._query.path.canonicalString()
+          : '(unknown path)';
+
+        const contextualError = new FirestorePermissionError({
+          operation: 'list',
+          path: path,
+        });
+
+        setError(contextualError);
+        setData(null);
+        setIsLoading(false);
+        errorEmitter.emit('permission-error', contextualError);
+      }
+    );
 
     return () => unsubscribe();
-  }, [query]);
+  }, [memoizedTargetRefOrQuery]);
 
-  return { data, isLoading };
+  return { data, isLoading, error };
 }
