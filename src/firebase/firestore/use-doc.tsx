@@ -1,77 +1,40 @@
 'use client';
-    
-import { useState, useEffect } from 'react';
-import {
-  DocumentReference,
-  onSnapshot,
-  DocumentData,
-  FirestoreError,
-  DocumentSnapshot,
-} from 'firebase/firestore';
-import { errorEmitter } from '@/firebase/error-emitter';
-import { FirestorePermissionError } from '@/firebase/errors';
-import { normalizeFirestoreData } from '@/lib/firebase-safe';
 
-type WithId<T> = T & { id: string };
-
-export interface UseDocResult<T> {
-  data: WithId<T> | null;
-  isLoading: boolean;
-  error: FirestoreError | Error | null;
-}
+import { useEffect, useState } from "react";
+import { onSnapshot, DocumentReference, DocumentData, DocumentSnapshot } from "firebase/firestore";
 
 /**
- * Hook de documento con Mapeo Garantizado de ID.
- * Mapeo: { id: snapshot.id, ...snapshot.data() }
+ * Hook useDoc corregido para incluir siempre el ID del documento.
+ * REGLA OBLIGATORIA: id: snapshot.id
  */
-export function useDoc<T = any>(
-  memoizedDocRef: DocumentReference<DocumentData> | null | undefined,
-): UseDocResult<T> {
-  const [data, setData] = useState<WithId<T> | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [error, setError] = useState<FirestoreError | Error | null>(null);
+export function useDoc<T = any>(docRef: DocumentReference<DocumentData> | null | undefined) {
+  const [data, setData] = useState<any>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    if (!memoizedDocRef) {
+    if (!docRef) {
       setData(null);
       setIsLoading(false);
-      setError(null);
       return;
     }
 
-    setIsLoading(true);
-    setError(null);
-
-    const unsubscribe = onSnapshot(
-      memoizedDocRef,
-      (snapshot: DocumentSnapshot<DocumentData>) => {
-        if (snapshot.exists()) {
-          const cleanData = normalizeFirestoreData(snapshot.data());
-          setData({ 
-            id: String(snapshot.id), // REGLA OBLIGATORIA
-            ...cleanData
-          });
-        } else {
-          setData(null);
-        }
-        setError(null);
-        setIsLoading(false);
-      },
-      (err: FirestoreError) => {
-        const contextualError = new FirestorePermissionError({
-          operation: 'get',
-          path: memoizedDocRef.path,
+    const unsubscribe = onSnapshot(docRef, (snapshot: DocumentSnapshot<DocumentData>) => {
+      if (snapshot.exists()) {
+        setData({
+          id: snapshot.id,
+          ...snapshot.data()
         });
-
-        setError(contextualError);
+      } else {
         setData(null);
-        setIsLoading(false);
-        errorEmitter.emit('permission-error', contextualError);
       }
-    );
+      setIsLoading(false);
+    }, (error) => {
+      console.error("useDoc error:", error);
+      setIsLoading(false);
+    });
 
     return () => unsubscribe();
-  }, [memoizedDocRef]);
+  }, [docRef]);
 
-  return { data, isLoading, error };
+  return { data, isLoading };
 }

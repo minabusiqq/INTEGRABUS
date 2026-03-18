@@ -1,73 +1,38 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import {
-  Query,
-  onSnapshot,
-  DocumentData,
-  FirestoreError,
-  QuerySnapshot,
-} from 'firebase/firestore';
-import { errorEmitter } from '@/firebase/error-emitter';
-import { FirestorePermissionError } from '@/firebase/errors';
-import { normalizeFirestoreData } from '@/lib/firebase-safe';
-
-export type WithId<T> = T & { id: string };
-
-export interface UseCollectionResult<T> {
-  data: WithId<T>[] | null;
-  isLoading: boolean;
-  error: FirestoreError | Error | null;
-}
+import { useEffect, useState } from "react";
+import { onSnapshot, Query, DocumentData, QuerySnapshot } from "firebase/firestore";
 
 /**
- * Hook de colección con Normalización Atómica.
- * Mapeo garantizado: { id: doc.id, ...doc.data() }
+ * Hook useCollection corregido para incluir siempre el ID del documento.
+ * REGLA OBLIGATORIA: id: doc.id
  */
-export function useCollection<T = any>(
-  memoizedTargetRefOrQuery: Query<DocumentData> | null | undefined
-): UseCollectionResult<T> {
-  const [data, setData] = useState<WithId<T>[] | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [error, setError] = useState<FirestoreError | Error | null>(null);
+export function useCollection<T = any>(query: Query<DocumentData> | null | undefined) {
+  const [data, setData] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    if (!memoizedTargetRefOrQuery) {
-      setData(null);
+    if (!query) {
+      setData([]);
       setIsLoading(false);
-      setError(null);
       return;
     }
 
-    setIsLoading(true);
-    setError(null);
+    const unsubscribe = onSnapshot(query, (snapshot: QuerySnapshot<DocumentData>) => {
+      const result = snapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data()
+      }));
 
-    const unsubscribe = onSnapshot(
-      memoizedTargetRefOrQuery,
-      (snapshot: QuerySnapshot<DocumentData>) => {
-        const results: WithId<T>[] = snapshot.docs.map(doc => ({
-          id: String(doc.id), // REGLA OBLIGATORIA: El ID siempre presente
-          ...normalizeFirestoreData(doc.data()),
-        }));
-        setData(results);
-        setError(null);
-        setIsLoading(false);
-      },
-      (err: FirestoreError) => {
-        const contextualError = new FirestorePermissionError({
-          operation: 'list',
-          path: (memoizedTargetRefOrQuery as any)._query?.path?.canonicalString() || 'unknown',
-        });
-
-        setError(contextualError);
-        setData(null);
-        setIsLoading(false);
-        errorEmitter.emit('permission-error', contextualError);
-      }
-    );
+      setData(result);
+      setIsLoading(false);
+    }, (error) => {
+      console.error("useCollection error:", error);
+      setIsLoading(false);
+    });
 
     return () => unsubscribe();
-  }, [memoizedTargetRefOrQuery]);
+  }, [query]);
 
-  return { data, isLoading, error };
+  return { data, isLoading };
 }
