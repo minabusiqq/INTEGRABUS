@@ -20,7 +20,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Card, CardContent } from '@/components/ui/card';
-import { safeString } from '@/lib/utils';
 
 export default function DriversPage() {
   const firestore = useFirestore();
@@ -69,7 +68,7 @@ export default function DriversPage() {
                     <label className="text-xs font-bold text-muted-foreground uppercase mb-1.5 block">
                       Seleccionar Trabajador
                     </label>
-                    <Select value={selectedDriverId} onValueChange={setSelectedDriverId}>
+                    <Select value={selectedDriverId || "none"} onValueChange={(v)=>setSelectedDriverId(String(v))}>
                       <SelectTrigger className="w-full h-12 text-lg">
                         <SelectValue placeholder="Busca por nombre..." />
                       </SelectTrigger>
@@ -78,16 +77,11 @@ export default function DriversPage() {
                         {Array.isArray(drivers) &&
                           drivers
                             .filter((driver) => driver && driver.id)
-                            .map((driver) => {
-                              const id = String(driver.id || "");
-                              const name = safeString(driver.fullName || "SIN NOMBRE");
-                              const rut = safeString(driver.rut || "");
-                              return (
-                                <SelectItem key={id} value={id}>
-                                  {name} ({rut})
+                            .map((driver) => (
+                                <SelectItem key={String(driver.id)} value={String(driver.id || "")}>
+                                  {String(driver.fullName || "SIN NOMBRE")} ({String(driver.rut || "")})
                                 </SelectItem>
-                              );
-                            })}
+                            ))}
                       </SelectContent>
                     </Select>
                   </div>

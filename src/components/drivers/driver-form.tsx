@@ -28,7 +28,7 @@ import { useFirestore } from '@/firebase/provider';
 import { useToast } from '@/hooks/use-toast';
 import { addDriver, updateDriver } from '@/lib/drivers';
 import { driverFormSchema } from '@/lib/schemas';
-import { normalizeDate, normalizeLicencias, safeString } from '@/lib/utils';
+import { normalizeDate, safeString } from '@/lib/utils';
 
 const LICENSE_TYPES = ['A1', 'A2', 'A3', 'A4', 'A5', 'B', 'C', 'D', 'E'];
 
@@ -58,38 +58,34 @@ export function DriverForm({ driver }: { driver?: any }) {
   });
 
   const { isSubmitting } = form.formState;
-  const currentLicenses = form.watch('licenses') || [];
 
   useEffect(() => {
     if (!driver) return;
 
-    // CIRUGÍA DE RESET: Solo cargar campos definidos en el schema
+    // CIRUGÍA DE RESET: Solo cargamos los campos que el formulario espera.
+    // Esto evita que URLs de documentos o metadatos de Firestore rompan Zod/ReactHookForm.
     form.reset({
-      fullName: safeString(driver.fullName),
-      rut: safeString(driver.rut),
+      fullName: driver.fullName || "",
+      rut: driver.rut || "",
       birthDate: normalizeDate(driver.birthDate),
-      address: safeString(driver.address),
-      phone: safeString(driver.phone),
-      nationality: safeString(driver.nationality || "Chilena"),
-      sex: safeString(driver.sex || "Masculino"),
-      status: safeString(driver.status || "Disponible"),
-      email: safeString(driver.email),
-      licenses: normalizeLicencias(driver.licenses || driver.licencias),
+      address: driver.address || "",
+      phone: driver.phone || "",
+      nationality: driver.nationality || "Chilena",
+      sex: driver.sex || "Masculino",
+      status: driver.status || "Disponible",
+      email: driver.email || "",
+
+      // PATCH 4: Garantizamos que licenses sea siempre un array
+      licenses: Array.isArray(driver.licenses)
+        ? driver.licenses
+        : [],
+
       licenseExpiryDate: normalizeDate(driver.licenseExpiryDate),
       nextOccupationalExamDate: normalizeDate(driver.nextOccupationalExamDate),
       proximosExamenesGranAlturaGeografica: normalizeDate(driver.proximosExamenesGranAlturaGeografica),
       proximaEvaluacionPsicolaboral: normalizeDate(driver.proximaEvaluacionPsicolaboral),
     });
   }, [driver, form]);
-
-  const toggleLicencia = (tipo: string) => {
-    const list = Array.isArray(currentLicenses) ? currentLicenses : [];
-    if (list.includes(tipo)) {
-      form.setValue('licenses', list.filter(l => l !== tipo));
-    } else {
-      form.setValue('licenses', [...list, tipo]);
-    }
-  };
 
   async function onSubmit(values: any) {
     if (!firestore) return;
@@ -161,7 +157,10 @@ export function DriverForm({ driver }: { driver?: any }) {
             <FormField control={form.control} name="status" render={({ field }) => (
                 <FormItem>
                   <FormLabel className="text-[10px] font-bold uppercase text-muted-foreground">Estado</FormLabel>
-                  <Select onValueChange={field.onChange} value={String(field.value || "Disponible")}>
+                  <Select
+                    value={String(field.value || "Disponible")}
+                    onValueChange={(v)=>field.onChange(String(v))}
+                  >
                     <FormControl><SelectTrigger className="h-11 font-bold"><SelectValue /></SelectTrigger></FormControl>
                     <SelectContent>
                       <SelectItem value="Disponible">DISPONIBLE</SelectItem>
@@ -198,20 +197,35 @@ export function DriverForm({ driver }: { driver?: any }) {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-8 pt-6">
-            <div className="p-5 rounded-xl border-2 border-dashed bg-slate-50">
-                <div className="flex flex-wrap gap-3">
-                    {LICENSE_TYPES.map((type) => (
+            <FormField
+              control={form.control}
+              name="licenses"
+              render={({ field }) => (
+                <FormItem>
+                  <div className="p-5 rounded-xl border-2 border-dashed bg-slate-50">
+                    <div className="flex flex-wrap gap-3">
+                      {LICENSE_TYPES.map((type) => (
                         <div key={type} className="flex items-center space-x-2 bg-white px-4 py-2.5 rounded-lg border shadow-sm">
-                            <Checkbox
-                                id={`lic-${type}`}
-                                checked={Array.isArray(currentLicenses) && currentLicenses.includes(type)}
-                                onCheckedChange={() => toggleLicencia(type)}
-                            />
-                            <label htmlFor={`lic-${type}`} className="text-xs font-black cursor-pointer uppercase">{type}</label>
+                          <Checkbox
+                            id={`lic-${type}`}
+                            checked={Array.isArray(field.value) && field.value.includes(type)}
+                            onCheckedChange={(checked) => {
+                              const current = Array.isArray(field.value) ? field.value : [];
+                              const updated = checked
+                                ? [...current, type]
+                                : current.filter((val: string) => val !== type);
+                              field.onChange(updated);
+                            }}
+                          />
+                          <label htmlFor={`lic-${type}`} className="text-xs font-black cursor-pointer uppercase">{type}</label>
                         </div>
-                    ))}
-                </div>
-            </div>
+                      ))}
+                    </div>
+                  </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
                 <FormField control={form.control} name="licenseExpiryDate" render={({ field }) => ( 
