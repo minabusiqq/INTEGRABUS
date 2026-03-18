@@ -31,59 +31,42 @@ import { driverFormSchema } from '@/lib/schemas';
 
 const LICENSE_TYPES = ['A1', 'A2', 'A3', 'A4', 'A5', 'B', 'C', 'D', 'E'];
 
-/**
- * Normaliza fechas provenientes de Firestore (Timestamps o Strings) 
- * a formato YYYY-MM-DD para compatibilidad con inputs date.
- */
+function normalizeDriver(driver: any) {
+  if (!driver) return null;
+
+  let normalized = { ...driver };
+
+  if (normalized._id && !normalized.id) {
+    normalized.id = normalized._id;
+  }
+
+  // SOLUCIÓN OBLIGATORIA: Normalizar licencias (Objeto a Array)
+  if (normalized.licenses && !Array.isArray(normalized.licenses) && typeof normalized.licenses === 'object') {
+    normalized.licenses = Object.keys(normalized.licenses).filter(k => normalized.licenses[k] === true);
+  }
+
+  if (!Array.isArray(normalized.licenses)) {
+    normalized.licenses = [];
+  }
+
+  return normalized;
+}
+
 const normalizeDateForInput = (d: any): string => {
   if (!d) return '';
   try {
     if (typeof d === 'string') return d.split('T')[0];
-    if (d && typeof d === 'object') {
-      if ('toDate' in d && typeof d.toDate === 'function') {
-        return d.toDate().toISOString().split('T')[0];
-      }
-      if (d.seconds !== undefined) {
-        return new Date(d.seconds * 1000).toISOString().split('T')[0];
-      }
-    }
+    if (d && typeof d === 'object' && 'toDate' in d)
+      return d.toDate().toISOString().split('T')[0];
     return '';
   } catch {
     return '';
   }
 };
 
-/**
- * FUNCIÓN UNIVERSAL DE NORMALIZACIÓN
- * Filtra los datos de entrada para que solo pasen campos válidos al formulario.
- * Previene errores de 'indexOf' al asegurar tipos correctos.
- */
-function normalizeDriverData(driver: any) {
-  if (!driver) return null;
-  
-  return {
-    fullName: driver?.fullName ?? "",
-    rut: driver?.rut ?? "",
-    birthDate: normalizeDateForInput(driver?.birthDate),
-    address: driver?.address ?? "",
-    phone: driver?.phone ?? "",
-    nationality: driver?.nationality ?? "Chilena",
-    sex: driver?.sex ?? "Masculino",
-    status: driver?.status ?? "Disponible",
-    email: driver?.email ?? "",
-
-    licenses: Array.isArray(driver?.licenses)
-      ? driver.licenses
-      : [],
-
-    licenseExpiryDate: normalizeDateForInput(driver?.licenseExpiryDate),
-    nextOccupationalExamDate: normalizeDateForInput(driver?.nextOccupationalExamDate),
-    proximosExamenesGranAlturaGeografica: normalizeDateForInput(driver?.proximosExamenesGranAlturaGeografica),
-    proximaEvaluacionPsicolaboral: normalizeDateForInput(driver?.proximaEvaluacionPsicolaboral)
-  };
-}
-
 export function DriverForm({ driver }: { driver?: any }) {
+  const driverNormalized = normalizeDriver(driver);
+
   const router = useRouter();
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -108,34 +91,68 @@ export function DriverForm({ driver }: { driver?: any }) {
     },
   });
 
-  // Sincronización Blindada: Normalizamos antes de resetear el formulario
+  // SOLUCIÓN "CIRUGÍA": Resetear solo los campos del schema para evitar error indexOf por campos extra
   useEffect(() => {
-    if (driver) {
-      const normalized = normalizeDriverData(driver);
-      if (normalized) {
-        form.reset(normalized);
-      }
-    }
-  }, [driver, form]);
+    if (!driverNormalized) return;
+
+    form.reset({
+      fullName: driverNormalized.fullName || "",
+      rut: driverNormalized.rut || "",
+      birthDate: normalizeDateForInput(driverNormalized.birthDate),
+      address: driverNormalized.address || "",
+      phone: driverNormalized.phone || "",
+      nationality: driverNormalized.nationality || "Chilena",
+      sex: driverNormalized.sex || "Masculino",
+      status: driverNormalized.status || "Disponible",
+      email: driverNormalized.email || "",
+
+      licenses: Array.isArray(driverNormalized.licenses)
+        ? driverNormalized.licenses
+        : [],
+
+      licenseExpiryDate: normalizeDateForInput(driverNormalized.licenseExpiryDate),
+
+      nextOccupationalExamDate: normalizeDateForInput(
+        driverNormalized.nextOccupationalExamDate
+      ),
+
+      proximosExamenesGranAlturaGeografica: normalizeDateForInput(
+        driverNormalized.proximosExamenesGranAlturaGeografica
+      ),
+
+      proximaEvaluacionPsicolaboral: normalizeDateForInput(
+        driverNormalized.proximaEvaluacionPsicolaboral
+      ),
+    });
+  }, [driverNormalized, form]);
 
   async function onSubmit(values: any) {
     if (!firestore) return;
 
+    const payload = {
+      ...values,
+      fullName: values.fullName?.toUpperCase(),
+      rut: values.rut?.toUpperCase(),
+      email: values.email?.toLowerCase(),
+    };
+
     try {
-      if (driver?.id) {
-        await updateDriver(firestore, driver.id, values);
-        toast({ title: 'ÉXITO', description: 'Conductor actualizado correctamente.' });
+      if (driverNormalized?.id) {
+        await updateDriver(firestore, driverNormalized.id, payload);
+        toast({ title: 'CONDUCTOR ACTUALIZADO' });
       } else {
-        await addDriver(firestore, values);
-        toast({ title: 'ÉXITO', description: 'Conductor registrado correctamente.' });
+        await addDriver(firestore, payload);
+        toast({ title: 'CONDUCTOR REGISTRADO' });
       }
+
       router.push('/drivers');
       router.refresh();
+
     } catch (error: any) {
       toast({
         variant: 'destructive',
-        title: 'ERROR DE SISTEMA',
-        description: error.message || 'No se pudo guardar la información.'
+        title: 'ERROR',
+        description: error.message
       });
     }
   }
@@ -235,9 +252,9 @@ export function DriverForm({ driver }: { driver?: any }) {
                             <FormItem className="flex items-center space-x-2 bg-white px-4 py-2.5 rounded-lg border shadow-sm hover:border-primary/50 transition-colors">
                                 <FormControl>
                                     <Checkbox
-                                        checked={field.value?.includes(type)}
+                                        checked={Array.isArray(field.value) && field.value.includes(type)}
                                         onCheckedChange={(checked) => {
-                                            const current = field.value || [];
+                                            const current = Array.isArray(field.value) ? field.value : [];
                                             return checked
                                                 ? field.onChange([...current, type])
                                                 : field.onChange(current.filter((v: string) => v !== type));
@@ -284,7 +301,7 @@ export function DriverForm({ driver }: { driver?: any }) {
           <Button type="button" variant="ghost" onClick={() => router.back()} className="font-bold uppercase text-xs">Cancelar</Button>
           <Button type="submit" disabled={isSubmitting} className="px-12 font-black h-12 uppercase tracking-widest text-sm shadow-lg hover:scale-105 transition-transform">
             {isSubmitting ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <Save className="mr-2 h-4 w-4" />}
-            {driver?.id ? 'Actualizar Registro' : 'Registrar Conductor'}
+            {driverNormalized?.id ? 'Actualizar Registro' : 'Registrar Conductor'}
           </Button>
         </div>
       </form>

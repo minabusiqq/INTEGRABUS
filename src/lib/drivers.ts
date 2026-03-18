@@ -10,51 +10,50 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 
-/**
- * Normalización absoluta de ID para evitar errores en el SDK de Firebase.
- */
+/*
+PARCHE DEFINITIVO
+Normalización absoluta de ID
+*/
+
 function resolveId(id: any): string {
   if (!id) throw new Error("Driver ID inexistente");
+
   if (typeof id === "string") return id;
+
   if (typeof id === "object") {
     if (id.id) return String(id.id);
-    if (id.uid) return String(id.uid);
     if (id._id) return String(id._id);
   }
-  return String(id);
-}
 
-/**
- * Limpia y normaliza el objeto de datos antes de enviarlo a Firestore.
- * Garantiza tipos primitivos y consistencia en arrays.
- */
-function sanitizeDriverPayload(formData: any) {
-  return {
-    fullName: String(formData.fullName || "").toUpperCase().trim(),
-    rut: String(formData.rut || "").toUpperCase().trim(),
-    email: String(formData.email || "").toLowerCase().trim(),
-    phone: String(formData.phone || "").trim(),
-    status: String(formData.status || "Disponible"),
-    address: String(formData.address || "").trim(),
-    nationality: String(formData.nationality || "Chilena"),
-    sex: String(formData.sex || "Masculino"),
-    licenses: Array.isArray(formData.licenses) ? formData.licenses.map(String) : [],
-    birthDate: formData.birthDate || null,
-    licenseExpiryDate: formData.licenseExpiryDate || null,
-    nextOccupationalExamDate: formData.nextOccupationalExamDate || null,
-    proximosExamenesGranAlturaGeografica: formData.proximosExamenesGranAlturaGeografica || null,
-    proximaEvaluacionPsicolaboral: formData.proximaEvaluacionPsicolaboral || null,
-  };
+  throw new Error("Driver ID inválido");
 }
 
 export async function addDriver(db: Firestore, formData: any): Promise<string> {
   try {
     const driverData = {
-      ...sanitizeDriverPayload(formData),
+      fullName: String(formData.fullName || "").toUpperCase(),
+      rut: String(formData.rut || "").toUpperCase(),
+      email: String(formData.email || "").toLowerCase(),
+      phone: String(formData.phone || ""),
+      status: String(formData.status || "Disponible"),
+      address: String(formData.address || ""),
+      nationality: String(formData.nationality || "Chilena"),
+      sex: String(formData.sex || "Masculino"),
+      licenses: Array.isArray(formData.licenses)
+        ? formData.licenses.map(String)
+        : [],
+      birthDate: formData.birthDate || null,
+      licenseExpiryDate: formData.licenseExpiryDate || null,
+      nextOccupationalExamDate: formData.nextOccupationalExamDate || null,
+      proximosExamenesGranAlturaGeografica:
+        formData.proximosExamenesGranAlturaGeografica || null,
+      proximaEvaluacionPsicolaboral:
+        formData.proximaEvaluacionPsicolaboral || null,
       createdAt: serverTimestamp(),
     };
 
     const docRef = await addDoc(collection(db, "drivers"), driverData);
+
     return String(docRef.id);
   } catch (error) {
     console.error("ERROR FIREBASE ADD:", error);
@@ -65,11 +64,32 @@ export async function addDriver(db: Firestore, formData: any): Promise<string> {
 export async function updateDriver(db: Firestore, id: any, formData: any) {
   try {
     const driverId = resolveId(id);
-    const driverData = sanitizeDriverPayload(formData);
+
+    const driverData = {
+      fullName: String(formData.fullName || "").toUpperCase(),
+      rut: String(formData.rut || "").toUpperCase(),
+      email: String(formData.email || "").toLowerCase(),
+      phone: String(formData.phone || ""),
+      status: String(formData.status || "Disponible"),
+      address: String(formData.address || ""),
+      nationality: String(formData.nationality || "Chilena"),
+      sex: String(formData.sex || "Masculino"),
+      licenses: Array.isArray(formData.licenses)
+        ? formData.licenses.map(String)
+        : [],
+      licenseExpiryDate: formData.licenseExpiryDate || null,
+      nextOccupationalExamDate: formData.nextOccupationalExamDate || null,
+      proximosExamenesGranAlturaGeografica:
+        formData.proximosExamenesGranAlturaGeografica || null,
+      proximaEvaluacionPsicolaboral:
+        formData.proximaEvaluacionPsicolaboral || null,
+    };
+
     const driverRef = doc(db, "drivers", driverId);
 
     await updateDoc(driverRef, driverData);
-    console.log("Conductor actualizado con éxito:", driverId);
+
+    console.log("Driver actualizado:", driverId);
   } catch (error) {
     console.error("ERROR FIREBASE UPDATE:", error);
     throw error;
@@ -79,6 +99,7 @@ export async function updateDriver(db: Firestore, id: any, formData: any) {
 export async function removeDriver(db: Firestore, id: any) {
   try {
     const driverId = resolveId(id);
+
     await deleteDoc(doc(db, "drivers", driverId));
   } catch (error) {
     console.error("ERROR FIREBASE DELETE:", error);
