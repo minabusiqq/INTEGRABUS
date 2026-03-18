@@ -10,6 +10,10 @@ import {
 
 export type WithId<T> = T & { id: string };
 
+/**
+ * Hook de Colección Blindado.
+ * Asegura la inyección del ID del documento en cada objeto.
+ */
 export function useCollection<T = any>(query: Query<DocumentData> | null | undefined) {
   const [data, setData] = useState<WithId<T>[] | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -22,15 +26,16 @@ export function useCollection<T = any>(query: Query<DocumentData> | null | undef
     }
 
     const unsubscribe = onSnapshot(query, (snapshot: QuerySnapshot<DocumentData>) => {
-      const result = snapshot.docs.map((doc) => {
-        const docData = doc.data() as T;
-        return {
-          ...docData,
-          id: String(doc.id)
-        } as WithId<T>;
-      });
+      // PARCHE FIRESTORE OBLIGATORIO: Mapeo garantizado de ID
+      const result = snapshot.docs.map((doc) => ({
+        ...(doc.data() as T),
+        id: String(doc.id)
+      } as WithId<T>));
 
       setData(result);
+      setIsLoading(false);
+    }, (error) => {
+      console.error("Firestore UseCollection Error:", error);
       setIsLoading(false);
     });
 

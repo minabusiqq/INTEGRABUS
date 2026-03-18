@@ -73,18 +73,20 @@ export default function DriversPage() {
                         <SelectValue placeholder="Busca por nombre..." />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="none">-- Seleccione un conductor --</SelectItem>
+                        <SelectItem value="none"> Seleccione conductor </SelectItem>
                         {Array.isArray(drivers) &&
                           drivers
                             .filter((driver) => driver && driver.id)
-                            .map((driver) => (
-                              <SelectItem
-                                key={String(driver.id)}
-                                value={String(driver.id)}
-                              >
-                                {String(driver.fullName || "SIN NOMBRE")} ({String(driver.rut || "")})
-                              </SelectItem>
-                            ))}
+                            .map((driver) => {
+                              const id = String(driver.id || "");
+                              const name = String(driver.fullName || "SIN NOMBRE");
+                              const rut = String(driver.rut || "");
+                              return (
+                                <SelectItem key={id} value={id}>
+                                  {name} ({rut})
+                                </SelectItem>
+                              );
+                            })}
                       </SelectContent>
                     </Select>
                   </div>

@@ -28,6 +28,7 @@ import { useFirestore } from '@/firebase/provider';
 import { useToast } from '@/hooks/use-toast';
 import { addDriver, updateDriver } from '@/lib/drivers';
 import { driverFormSchema } from '@/lib/schemas';
+import { normalizeDate } from '@/lib/utils';
 
 const LICENSE_TYPES = ['A1', 'A2', 'A3', 'A4', 'A5', 'B', 'C', 'D', 'E'];
 
@@ -38,21 +39,6 @@ function normalizeDriver(driver: any) {
     ...driver,
     id: id ? String(id) : null
   };
-}
-
-function normalizeDateForInput(date: any) {
-  if (!date) return "";
-  if (typeof date === "string") {
-    if (date.includes("/")) {
-      const [d, m, y] = date.split("/");
-      return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
-    }
-    return date.split("T")[0];
-  }
-  if (date?.toDate) {
-    return date.toDate().toISOString().split("T")[0];
-  }
-  return "";
 }
 
 export function DriverForm({ driver }: { driver?: any }) {
@@ -90,7 +76,7 @@ export function DriverForm({ driver }: { driver?: any }) {
     form.reset({
       fullName: String(driverNormalized.fullName || ""),
       rut: String(driverNormalized.rut || ""),
-      birthDate: normalizeDateForInput(driverNormalized.birthDate),
+      birthDate: normalizeDate(driverNormalized.birthDate),
       address: String(driverNormalized.address || ""),
       phone: String(driverNormalized.phone || ""),
       nationality: String(driverNormalized.nationality || "Chilena"),
@@ -98,10 +84,10 @@ export function DriverForm({ driver }: { driver?: any }) {
       status: String(driverNormalized.status || "Disponible"),
       email: String(driverNormalized.email || ""),
       licenses: Array.isArray(driverNormalized.licenses) ? driverNormalized.licenses : [],
-      licenseExpiryDate: normalizeDateForInput(driverNormalized.licenseExpiryDate),
-      nextOccupationalExamDate: normalizeDateForInput(driverNormalized.nextOccupationalExamDate),
-      proximosExamenesGranAlturaGeografica: normalizeDateForInput(driverNormalized.proximosExamenesGranAlturaGeografica),
-      proximaEvaluacionPsicolaboral: normalizeDateForInput(driverNormalized.proximaEvaluacionPsicolaboral),
+      licenseExpiryDate: normalizeDate(driverNormalized.licenseExpiryDate),
+      nextOccupationalExamDate: normalizeDate(driverNormalized.nextOccupationalExamDate),
+      proximosExamenesGranAlturaGeografica: normalizeDate(driverNormalized.proximosExamenesGranAlturaGeografica),
+      proximaEvaluacionPsicolaboral: normalizeDate(driverNormalized.proximaEvaluacionPsicolaboral),
     });
   }, [driverNormalized, form]);
 
