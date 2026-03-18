@@ -7,12 +7,13 @@ import {
   DocumentData,
   QuerySnapshot,
 } from 'firebase/firestore';
+import { normalizeLicencias } from '@/lib/utils';
 
 export type WithId<T> = T & { id: string };
 
 /**
  * Hook de Colección Blindado.
- * Asegura la inyección del ID del documento en cada objeto.
+ * Asegura la inyección del ID del documento y normaliza datos críticos.
  */
 export function useCollection<T = any>(query: Query<DocumentData> | null | undefined) {
   const [data, setData] = useState<WithId<T>[] | null>(null);
@@ -26,11 +27,22 @@ export function useCollection<T = any>(query: Query<DocumentData> | null | undef
     }
 
     const unsubscribe = onSnapshot(query, (snapshot: QuerySnapshot<DocumentData>) => {
-      // PARCHE FIRESTORE OBLIGATORIO: Mapeo garantizado de ID
-      const result = snapshot.docs.map((doc) => ({
-        id: String(doc.id),
-        ...(doc.data() as T),
-      } as WithId<T>));
+      const result = snapshot.docs.map((doc) => {
+        const docData = doc.data() as any;
+        
+        // Normalización Nuclear de Licencias (Causa raíz de error indexOf)
+        if (docData.licenses) {
+          docData.licenses = normalizeLicencias(docData.licenses);
+        }
+        if (docData.licencias) {
+          docData.licencias = normalizeLicencias(docData.licencias);
+        }
+
+        return {
+          id: String(doc.id),
+          ...docData,
+        } as WithId<T>;
+      });
 
       setData(result);
       setIsLoading(false);

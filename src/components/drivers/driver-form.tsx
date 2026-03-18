@@ -28,21 +28,11 @@ import { useFirestore } from '@/firebase/provider';
 import { useToast } from '@/hooks/use-toast';
 import { addDriver, updateDriver } from '@/lib/drivers';
 import { driverFormSchema } from '@/lib/schemas';
-import { normalizeDate } from '@/lib/utils';
+import { normalizeDate, normalizeLicencias, safeString } from '@/lib/utils';
 
 const LICENSE_TYPES = ['A1', 'A2', 'A3', 'A4', 'A5', 'B', 'C', 'D', 'E'];
 
-function normalizeDriver(driver: any) {
-  if (!driver) return null;
-  const id = driver.id || driver._id || null;
-  return {
-    ...driver,
-    id: id ? String(id) : null
-  };
-}
-
 export function DriverForm({ driver }: { driver?: any }) {
-  const driverNormalized = normalizeDriver(driver);
   const router = useRouter();
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -71,25 +61,26 @@ export function DriverForm({ driver }: { driver?: any }) {
   const currentLicenses = form.watch('licenses') || [];
 
   useEffect(() => {
-    if (!driverNormalized) return;
+    if (!driver) return;
 
+    // CIRUGÍA DE RESET: Solo cargar campos definidos en el schema
     form.reset({
-      fullName: String(driverNormalized.fullName || ""),
-      rut: String(driverNormalized.rut || ""),
-      birthDate: normalizeDate(driverNormalized.birthDate),
-      address: String(driverNormalized.address || ""),
-      phone: String(driverNormalized.phone || ""),
-      nationality: String(driverNormalized.nationality || "Chilena"),
-      sex: String(driverNormalized.sex || "Masculino"),
-      status: String(driverNormalized.status || "Disponible"),
-      email: String(driverNormalized.email || ""),
-      licenses: Array.isArray(driverNormalized.licenses) ? driverNormalized.licenses : [],
-      licenseExpiryDate: normalizeDate(driverNormalized.licenseExpiryDate),
-      nextOccupationalExamDate: normalizeDate(driverNormalized.nextOccupationalExamDate),
-      proximosExamenesGranAlturaGeografica: normalizeDate(driverNormalized.proximosExamenesGranAlturaGeografica),
-      proximaEvaluacionPsicolaboral: normalizeDate(driverNormalized.proximaEvaluacionPsicolaboral),
+      fullName: safeString(driver.fullName),
+      rut: safeString(driver.rut),
+      birthDate: normalizeDate(driver.birthDate),
+      address: safeString(driver.address),
+      phone: safeString(driver.phone),
+      nationality: safeString(driver.nationality || "Chilena"),
+      sex: safeString(driver.sex || "Masculino"),
+      status: safeString(driver.status || "Disponible"),
+      email: safeString(driver.email),
+      licenses: normalizeLicencias(driver.licenses || driver.licencias),
+      licenseExpiryDate: normalizeDate(driver.licenseExpiryDate),
+      nextOccupationalExamDate: normalizeDate(driver.nextOccupationalExamDate),
+      proximosExamenesGranAlturaGeografica: normalizeDate(driver.proximosExamenesGranAlturaGeografica),
+      proximaEvaluacionPsicolaboral: normalizeDate(driver.proximaEvaluacionPsicolaboral),
     });
-  }, [driverNormalized, form]);
+  }, [driver, form]);
 
   const toggleLicencia = (tipo: string) => {
     const list = Array.isArray(currentLicenses) ? currentLicenses : [];
@@ -103,16 +94,16 @@ export function DriverForm({ driver }: { driver?: any }) {
   async function onSubmit(values: any) {
     if (!firestore) return;
 
-    const payload = {
-      ...values,
-      fullName: String(values.fullName || "").toUpperCase(),
-      rut: String(values.rut || "").toUpperCase(),
-      email: String(values.email || "").toLowerCase(),
-    };
-
     try {
-      if (driverNormalized?.id) {
-        await updateDriver(firestore, driverNormalized.id, payload);
+      const payload = {
+        ...values,
+        fullName: safeString(values.fullName).toUpperCase(),
+        rut: safeString(values.rut).toUpperCase(),
+        email: safeString(values.email).toLowerCase(),
+      };
+
+      if (driver?.id) {
+        await updateDriver(firestore, String(driver.id), payload);
         toast({ title: 'CONDUCTOR ACTUALIZADO' });
       } else {
         await addDriver(firestore, payload);
@@ -170,7 +161,7 @@ export function DriverForm({ driver }: { driver?: any }) {
             <FormField control={form.control} name="status" render={({ field }) => (
                 <FormItem>
                   <FormLabel className="text-[10px] font-bold uppercase text-muted-foreground">Estado</FormLabel>
-                  <Select onValueChange={field.onChange} value={String(field.value)}>
+                  <Select onValueChange={field.onChange} value={String(field.value || "Disponible")}>
                     <FormControl><SelectTrigger className="h-11 font-bold"><SelectValue /></SelectTrigger></FormControl>
                     <SelectContent>
                       <SelectItem value="Disponible">DISPONIBLE</SelectItem>
@@ -243,7 +234,7 @@ export function DriverForm({ driver }: { driver?: any }) {
           <Button type="button" variant="ghost" onClick={() => router.back()} className="font-bold uppercase text-xs">Cancelar</Button>
           <Button type="submit" disabled={isSubmitting} className="px-12 font-black h-12 uppercase tracking-widest text-sm bg-[#1A4A8D] text-white">
             {isSubmitting ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <Save className="mr-2 h-4 w-4" />}
-            {driverNormalized?.id ? 'Actualizar Registro' : 'Registrar Conductor'}
+            {driver?.id ? 'Actualizar Registro' : 'Registrar Conductor'}
           </Button>
         </div>
       </form>

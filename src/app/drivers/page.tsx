@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Card, CardContent } from '@/components/ui/card';
+import { safeString } from '@/lib/utils';
 
 export default function DriversPage() {
   const firestore = useFirestore();
@@ -79,8 +80,8 @@ export default function DriversPage() {
                             .filter((driver) => driver && driver.id)
                             .map((driver) => {
                               const id = String(driver.id || "");
-                              const name = String(driver.fullName || "SIN NOMBRE");
-                              const rut = String(driver.rut || "");
+                              const name = safeString(driver.fullName || "SIN NOMBRE");
+                              const rut = safeString(driver.rut || "");
                               return (
                                 <SelectItem key={id} value={id}>
                                   {name} ({rut})

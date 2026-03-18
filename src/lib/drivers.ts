@@ -9,29 +9,27 @@ import {
   Firestore,
   serverTimestamp,
 } from 'firebase/firestore';
+import { safeString } from './utils';
 
 function resolveId(id: any): string {
-  if (!id) throw new Error("Driver ID inexistente");
+  if (!id) throw new Error("ID de conductor no válido");
   if (typeof id === "string") return id;
-  if (typeof id === "object") {
-    if (id.id) return String(id.id);
-    if (id._id) return String(id._id);
-  }
+  if (typeof id === "object" && id.id) return String(id.id);
   return String(id);
 }
 
 export async function addDriver(db: Firestore, formData: any): Promise<string> {
   try {
     const driverData = {
-      fullName: String(formData.fullName || "").toUpperCase(),
-      rut: String(formData.rut || "").toUpperCase(),
-      email: String(formData.email || "").toLowerCase(),
-      phone: String(formData.phone || ""),
-      status: String(formData.status || "Disponible"),
-      address: String(formData.address || ""),
-      nationality: String(formData.nationality || "Chilena"),
-      sex: String(formData.sex || "Masculino"),
-      licenses: Array.isArray(formData.licenses) ? formData.licenses.map(String) : [],
+      fullName: safeString(formData.fullName).toUpperCase(),
+      rut: safeString(formData.rut).toUpperCase(),
+      email: safeString(formData.email).toLowerCase(),
+      phone: safeString(formData.phone),
+      status: safeString(formData.status || "Disponible"),
+      address: safeString(formData.address),
+      nationality: safeString(formData.nationality || "Chilena"),
+      sex: safeString(formData.sex || "Masculino"),
+      licenses: Array.isArray(formData.licenses) ? formData.licenses : [],
       birthDate: formData.birthDate || null,
       licenseExpiryDate: formData.licenseExpiryDate || null,
       nextOccupationalExamDate: formData.nextOccupationalExamDate || null,
@@ -53,15 +51,15 @@ export async function updateDriver(db: Firestore, id: any, formData: any) {
     const driverId = resolveId(id);
 
     const driverData = {
-      fullName: String(formData.fullName || "").toUpperCase(),
-      rut: String(formData.rut || "").toUpperCase(),
-      email: String(formData.email || "").toLowerCase(),
-      phone: String(formData.phone || ""),
-      status: String(formData.status || "Disponible"),
-      address: String(formData.address || ""),
-      nationality: String(formData.nationality || "Chilena"),
-      sex: String(formData.sex || "Masculino"),
-      licenses: Array.isArray(formData.licenses) ? formData.licenses.map(String) : [],
+      fullName: safeString(formData.fullName).toUpperCase(),
+      rut: safeString(formData.rut).toUpperCase(),
+      email: safeString(formData.email).toLowerCase(),
+      phone: safeString(formData.phone),
+      status: safeString(formData.status || "Disponible"),
+      address: safeString(formData.address),
+      nationality: safeString(formData.nationality || "Chilena"),
+      sex: safeString(formData.sex || "Masculino"),
+      licenses: Array.isArray(formData.licenses) ? formData.licenses : [],
       birthDate: formData.birthDate || null,
       licenseExpiryDate: formData.licenseExpiryDate || null,
       nextOccupationalExamDate: formData.nextOccupationalExamDate || null,
