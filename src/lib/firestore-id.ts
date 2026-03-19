@@ -3,7 +3,6 @@
 /**
  * REGLA DE ORO — AI GUARDRAILS
  * Garantiza que cualquier ID enviado a Firestore sea un string válido.
- * Previene el error crítico "TypeError: e.indexOf is not a function" en el SDK.
  */
 export function safeId(id: any): string {
   if (id === null || id === undefined) {
@@ -12,25 +11,13 @@ export function safeId(id: any): string {
   
   if (typeof id === 'string') {
     const trimmed = id.trim();
-    if (trimmed === '' || trimmed === 'undefined' || trimmed === 'null' || trimmed === '[object Object]') {
-        return `id_${Date.now()}`;
-    }
-    return trimmed;
+    return (trimmed === '' || trimmed === '[object Object]') ? `id_${Date.now()}` : trimmed;
   }
   
   if (typeof id === 'number') {
     return String(id);
   }
   
-  if (typeof id === 'object') {
-    if (typeof id.id === 'string') return id.id;
-    if (typeof id.uid === 'string') return id.uid;
-  }
-
   const finalId = String(id).trim();
-  if (finalId === '[object Object]' || !finalId) {
-      return `id_${Date.now()}`;
-  }
-  
-  return finalId;
+  return (finalId === '[object Object]' || !finalId) ? `id_${Date.now()}` : finalId;
 }

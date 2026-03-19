@@ -54,6 +54,7 @@ export function DriverForm({ driver }: { driver?: any }) {
   useEffect(() => {
     if (!driver) return;
 
+    // Reset quirúrgico para asegurar compatibilidad de tipos
     form.reset({
       fullName: String(driver.fullName || ""),
       rut: String(driver.rut || ""),
@@ -68,11 +69,16 @@ export function DriverForm({ driver }: { driver?: any }) {
   }, [driver, form]);
 
   async function onSubmit(values: any) {
-    if (!firestore) return;
+    if (!firestore) {
+      toast({ variant: 'destructive', title: 'ERROR DE SISTEMA', description: 'Firebase no disponible.' });
+      return;
+    }
 
     try {
-      if (driver?.id) {
-        await updateDriver(firestore, driver.id, values);
+      if (driver && driver.id) {
+        // Aseguramos que el ID sea string
+        const safeDriverId = String(driver.id);
+        await updateDriver(firestore, safeDriverId, values);
         toast({ title: 'CONDUCTOR ACTUALIZADO' });
       } else {
         await addDriver(firestore, values);
@@ -85,8 +91,10 @@ export function DriverForm({ driver }: { driver?: any }) {
       console.error("SUBMIT ERROR:", error);
       toast({
         variant: 'destructive',
-        title: 'ERROR DE SISTEMA',
-        description: "Error al procesar los datos en Firestore."
+        title: 'ERROR AL GUARDAR',
+        description: error.message?.includes('indexOf') 
+          ? "Error crítico de tipos en el SDK. Contacte a soporte." 
+          : "No se pudo procesar la solicitud en Firestore."
       });
     }
   }

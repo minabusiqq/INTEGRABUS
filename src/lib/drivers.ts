@@ -5,30 +5,33 @@ import {
   addDoc,
   doc,
   updateDoc,
-  deleteDoc,
+  setDoc,
   Firestore,
   serverTimestamp,
 } from 'firebase/firestore';
-import { safeId } from './firestore-id';
 
 /**
- * RECONSTRUCCIÓN MAESTRA CONDUCTORES - SIN SANITIZADORES QUE ROMPAN TIMESTAMPS
+ * RECONSTRUCCIÓN MAESTRA CONDUCTORES
+ * Blindaje total contra errores de tipo en el SDK de Firebase.
  */
 
-function cleanData(obj: any) {
-    const newObj: any = {};
+function cleanDataForFirestore(obj: any) {
+    const clean: any = {};
     Object.keys(obj).forEach(key => {
-        if (obj[key] !== undefined) {
-            newObj[key] = obj[key];
+        const value = obj[key];
+        if (value !== undefined && value !== null) {
+            // Aseguramos que los tipos básicos sean correctos
+            if (typeof value === 'string') clean[key] = value.trim();
+            else clean[key] = value;
         }
     });
-    return newObj;
+    return clean;
 }
 
 export async function addDriver(db: Firestore, formData: any): Promise<string> {
   if (!db) throw new Error("Firestore instance missing");
   
-  const dataToSave = cleanData({
+  const dataToSave = cleanDataForFirestore({
     fullName: String(formData.fullName || "").toUpperCase(),
     rut: String(formData.rut || "").toUpperCase(),
     email: String(formData.email || "").toLowerCase(),
@@ -42,15 +45,19 @@ export async function addDriver(db: Firestore, formData: any): Promise<string> {
   });
 
   const docRef = await addDoc(collection(db, "drivers"), dataToSave);
-  return safeId(docRef.id);
+  return String(docRef.id);
 }
 
 export async function updateDriver(db: Firestore, id: any, formData: any) {
   if (!db) throw new Error("Firestore instance missing");
-  const docId = safeId(id);
+  
+  // REGLA CRITICA: Casting forzado a String para evitar indexOf error
+  const docId = String(id);
+  if (docId === "[object Object]" || !docId) throw new Error("Invalid Driver ID");
+
   const driverRef = doc(db, "drivers", docId);
 
-  const dataToUpdate = cleanData({
+  const dataToUpdate = cleanDataForFirestore({
     fullName: String(formData.fullName || "").toUpperCase(),
     rut: String(formData.rut || "").toUpperCase(),
     email: String(formData.email || "").toLowerCase(),
