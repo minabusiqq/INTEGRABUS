@@ -78,8 +78,8 @@ export default function DriversPage() {
                           .filter((driver) => driver && driver.id)
                           .map((driver) => {
                             const id = String(driver.id || "");
-                            const name = String(driver.fullName || "SIN NOMBRE");
-                            const rut = String(driver.rut || "");
+                            const name = String(driver.fullName || "SIN NOMBRE")
+                            const rut = String(driver.rut || "")
                             return (
                               <SelectItem key={id} value={id}>
                                 {name} ({rut})
