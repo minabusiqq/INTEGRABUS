@@ -4,6 +4,7 @@ import * as z from 'zod';
 
 /**
  * ESQUEMA DE CONDUCTOR - VERSIÓN BLINDADA
+ * Se mantiene como un objeto Zod puro para evitar error t._parse
  */
 export const driverFormSchema = z.object({
   fullName: z.string().min(1, 'Nombres y apellidos son requeridos.'),

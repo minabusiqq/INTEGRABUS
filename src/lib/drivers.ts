@@ -10,66 +10,58 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 import { safeId } from './firestore-id';
-import { sanitizeFirestoreData } from '@/firebase/firestore-sanitizer';
 
 /**
- * RECONSTRUCCIÓN MAESTRA CONDUCTORES
+ * RECONSTRUCCIÓN MAESTRA CONDUCTORES - SIN SANITIZADORES QUE ROMPAN TIMESTAMPS
  */
 
-export async function addDriver(db: Firestore, formData: any): Promise<string> {
-  try {
-    const dataToSave = sanitizeFirestoreData({
-      fullName: String(formData.fullName || "").toUpperCase(),
-      rut: String(formData.rut || "").toUpperCase(),
-      email: String(formData.email || "").toLowerCase(),
-      phone: String(formData.phone || ""),
-      status: String(formData.status || "Disponible"),
-      address: String(formData.address || ""),
-      nationality: String(formData.nationality || "Chilena"),
-      sex: String(formData.sex || "Masculino"),
-      birthDate: formData.birthDate || null,
-      createdAt: serverTimestamp(),
+function cleanData(obj: any) {
+    const newObj: any = {};
+    Object.keys(obj).forEach(key => {
+        if (obj[key] !== undefined) {
+            newObj[key] = obj[key];
+        }
     });
+    return newObj;
+}
 
-    const docRef = await addDoc(collection(db, "drivers"), dataToSave);
-    return safeId(docRef.id);
-  } catch (error) {
-    console.error("CRITICAL FIREBASE ADD ERROR:", error);
-    throw error;
-  }
+export async function addDriver(db: Firestore, formData: any): Promise<string> {
+  if (!db) throw new Error("Firestore instance missing");
+  
+  const dataToSave = cleanData({
+    fullName: String(formData.fullName || "").toUpperCase(),
+    rut: String(formData.rut || "").toUpperCase(),
+    email: String(formData.email || "").toLowerCase(),
+    phone: String(formData.phone || ""),
+    status: String(formData.status || "Disponible"),
+    address: String(formData.address || ""),
+    nationality: String(formData.nationality || "Chilena"),
+    sex: String(formData.sex || "Masculino"),
+    birthDate: formData.birthDate || null,
+    createdAt: serverTimestamp(),
+  });
+
+  const docRef = await addDoc(collection(db, "drivers"), dataToSave);
+  return safeId(docRef.id);
 }
 
 export async function updateDriver(db: Firestore, id: any, formData: any) {
-  try {
-    const docId = safeId(id);
-    const driverRef = doc(db, "drivers", docId);
+  if (!db) throw new Error("Firestore instance missing");
+  const docId = safeId(id);
+  const driverRef = doc(db, "drivers", docId);
 
-    const dataToUpdate = sanitizeFirestoreData({
-      fullName: String(formData.fullName || "").toUpperCase(),
-      rut: String(formData.rut || "").toUpperCase(),
-      email: String(formData.email || "").toLowerCase(),
-      phone: String(formData.phone || ""),
-      status: String(formData.status || "Disponible"),
-      address: String(formData.address || ""),
-      nationality: String(formData.nationality || "Chilena"),
-      sex: String(formData.sex || "Masculino"),
-      birthDate: formData.birthDate || null,
-      updatedAt: serverTimestamp(),
-    });
+  const dataToUpdate = cleanData({
+    fullName: String(formData.fullName || "").toUpperCase(),
+    rut: String(formData.rut || "").toUpperCase(),
+    email: String(formData.email || "").toLowerCase(),
+    phone: String(formData.phone || ""),
+    status: String(formData.status || "Disponible"),
+    address: String(formData.address || ""),
+    nationality: String(formData.nationality || "Chilena"),
+    sex: String(formData.sex || "Masculino"),
+    birthDate: formData.birthDate || null,
+    updatedAt: serverTimestamp(),
+  });
 
-    await updateDoc(driverRef, dataToUpdate);
-  } catch (error) {
-    console.error("CRITICAL FIREBASE UPDATE ERROR:", error);
-    throw error;
-  }
-}
-
-export async function removeDriver(db: Firestore, id: any) {
-  try {
-    const docId = safeId(id);
-    await deleteDoc(doc(db, "drivers", docId));
-  } catch (error) {
-    console.error("CRITICAL FIREBASE DELETE ERROR:", error);
-    throw error;
-  }
+  await updateDoc(driverRef, dataToUpdate);
 }
