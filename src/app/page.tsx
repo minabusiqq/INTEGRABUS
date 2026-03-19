@@ -11,7 +11,6 @@ import { PageShell } from '@/components/page-shell';
 import { MiniDashStats } from '@/components/minidash/minidash-stats';
 import { NewChecklistAlerts } from '@/components/dashboard/new-checklist-alerts';
 import { ExpiringDocumentsAlerts } from '@/components/dashboard/expiring-documents-alerts';
-import { ExpiringDriverDocumentsAlerts } from '@/components/dashboard/expiring-driver-documents-alerts';
 import { FuelDashboard } from '@/components/dashboard/fuel-dashboard';
 import { FleetStatusList } from '@/components/dashboard/fleet-status-list';
 import { TalksDashboard } from '@/components/dashboard/talks-dashboard';
@@ -37,7 +36,7 @@ export default function Dashboard() {
     () => (firestore ? collection(firestore, 'drivers') : null), 
     [firestore]
   );
-  const { data: drivers, isLoading: isLoadingDrivers } = useCollection<Driver>(driversQuery);
+  const { data: drivers } = useCollection<Driver>(driversQuery);
   
   const talksQuery = useMemoFirebase(
     () => (firestore ? query(collection(firestore, 'talks'), orderBy('date', 'desc')) : null), 
@@ -102,14 +101,14 @@ export default function Dashboard() {
       <div className="space-y-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto pb-20">
         <MiniDashStats />
         
-        {/* GRID 3X2 SOLDADO - LAS 6 CARDS INAMOVIBLES */}
+        {/* GRID ACTUALIZADO SIN EXPEDIENTES DE PERSONAL (LICENCIAS/EXAMENES) */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 auto-rows-fr">
           <BirthdayAlerts drivers={drivers || []} />
           <NewChecklistAlerts />
           <NovedadAlerts novedades={novedades || []} />
           <DriverComplianceAlert schedules={schedules || []} records={records || []} drivers={drivers || []} />
           <ExpiringDocumentsAlerts vehicles={vehicles || []} isLoading={isLoadingVehicles} />
-          <ExpiringDriverDocumentsAlerts drivers={drivers || []} isLoading={isLoadingDrivers} />
+          {/* Se ha eliminado ExpiringDriverDocumentsAlerts para remover rastro de licencias/exámenes */}
         </div>
         
         <div className="space-y-8 mt-12">
