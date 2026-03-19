@@ -15,14 +15,11 @@ export function sanitizeFirestoreData(obj: any): any {
 
   if (obj instanceof Date) return obj;
 
-  // Manejo de arrays
   if (Array.isArray(obj)) {
     return obj.map((item) => sanitizeFirestoreData(item));
   }
 
-  // Manejo de objetos
   if (typeof obj === "object") {
-    // Si detectamos que es un Timestamp de Firestore (tiene seconds y nanoseconds), lo dejamos pasar
     if (obj.seconds !== undefined && obj.nanoseconds !== undefined) {
       return obj;
     }

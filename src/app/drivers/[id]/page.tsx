@@ -22,18 +22,19 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import { safeId } from '@/lib/firestore-id';
 
 export default function DriverDetailsPage() {
   const params = useParams();
-  // SAFE ID NORMALIZATION
-  const driverId = String(Array.isArray(params?.id) ? params.id[0] : params?.id || "");
+  // NORMALIZACIÓN SEGURA DE ID
+  const driverId = safeId(Array.isArray(params?.id) ? params.id[0] : params?.id);
   
   const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
 
   const driverDocRef = useMemoFirebase(
-    () => (firestore && driverId !== "" ? doc(firestore, 'drivers', driverId) : null),
+    () => (firestore && driverId ? doc(firestore, 'drivers', driverId) : null),
     [firestore, driverId]
   );
 
@@ -42,11 +43,8 @@ export default function DriverDetailsPage() {
   const handleDelete = async () => {
     if (!firestore || !driverId) return;
     try {
-      // Strictly follows the safe pattern for Delete
-      const driverDoc = doc(firestore, "drivers", String(driverId));
-      await deleteDoc(driverDoc);
-      
-      toast({ title: 'Conductor Eliminado' });
+      await deleteDoc(doc(firestore, "drivers", driverId));
+      toast({ title: 'CONDUCTOR ELIMINADO' });
       router.push('/drivers');
     } catch (error) {
       toast({ variant: 'destructive', title: 'Error al eliminar' });
@@ -55,10 +53,10 @@ export default function DriverDetailsPage() {
 
   if (isLoading) {
     return (
-      <PageShell pageTitle="Cargando...">
+      <PageShell pageTitle="Cargando expediente...">
         <div className="space-y-6">
-          <Skeleton className="h-32 w-full" />
-          <Skeleton className="h-64 w-full" />
+          <Skeleton className="h-32 w-full rounded-xl" />
+          <Skeleton className="h-64 w-full rounded-xl" />
         </div>
       </PageShell>
     );
@@ -68,8 +66,8 @@ export default function DriverDetailsPage() {
 
   return (
     <PageShell
-      pageTitle="Detalles del Conductor"
-      description={`Gestión del expediente de ${driver.fullName}`}
+      pageTitle="Expediente del Conductor"
+      description={`Visualización de datos maestros para ${driver.fullName}`}
       secondaryAction={
         <div className='flex items-center gap-2'>
             <Button variant="outline" onClick={() => router.back()}><ArrowLeft className="mr-2 h-4 w-4" /> Volver</Button>
@@ -79,28 +77,28 @@ export default function DriverDetailsPage() {
     >
        <DriverDetails driver={driver} />
         <div className="mt-8 flex flex-wrap items-center gap-4 border-t pt-6">
-          <Button asChild>
+          <Button asChild className="font-black uppercase tracking-widest text-xs h-11 px-6 shadow-md">
             <Link href={`/archivo-maestro/conductores/${driver.id}`}>
-              <FileArchive className="mr-2 h-4 w-4" /> Archivo Maestro
+              <FileArchive className="mr-2 h-4 w-4" /> Archivo Maestro Digital
             </Link>
           </Button>
-          <Button asChild variant="outline">
+          <Button asChild variant="outline" className="font-bold uppercase tracking-widest text-xs h-11 px-6 border-2">
             <Link href={`/drivers/edit/${driver.id}`}>
-              <Pencil className="mr-2 h-4 w-4" /> Editar Datos
+              <Pencil className="mr-2 h-4 w-4" /> Editar Información
             </Link>
           </Button>
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button variant="destructive"><Trash2 className="mr-2 h-4 w-4" /> Eliminar</Button>
+              <Button variant="destructive" className="font-bold uppercase tracking-widest text-xs h-11 px-6"><Trash2 className="mr-2 h-4 w-4" /> Eliminar</Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>¿Confirmas la eliminación?</AlertDialogTitle>
-                <AlertDialogDescription>Esta acción eliminará permanentemente a {driver.fullName} del sistema.</AlertDialogDescription>
+                <AlertDialogTitle className="font-black text-red-600 uppercase">¿Confirmas la eliminación?</AlertDialogTitle>
+                <AlertDialogDescription className="font-medium">Esta acción es irreversible y eliminará todo el historial de {driver.fullName} del sistema IntegraBus.</AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                <AlertDialogAction onClick={handleDelete} className="bg-destructive text-white">Eliminar</AlertDialogAction>
+                <AlertDialogCancel className="font-bold uppercase text-xs">Cancelar</AlertDialogCancel>
+                <AlertDialogAction onClick={handleDelete} className="bg-red-600 text-white font-black uppercase text-xs">Confirmar Eliminación</AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>

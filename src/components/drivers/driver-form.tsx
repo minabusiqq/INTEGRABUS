@@ -54,11 +54,7 @@ export function DriverForm({ driver }: { driver?: any }) {
   useEffect(() => {
     if (!driver) return;
 
-    /**
-     * CIRUGÍA DE RESET:
-     * Reseteamos campo por campo para evitar inyectar el objeto Firestore completo
-     * (con sus IDs y métodos internos) en React Hook Form, lo cual causa el crash indexOf.
-     */
+    // CIRUGÍA DE RESET: Forzamos strings para evitar error indexOf en el renderizado
     form.reset({
       fullName: String(driver.fullName || ""),
       rut: String(driver.rut || ""),
@@ -76,14 +72,12 @@ export function DriverForm({ driver }: { driver?: any }) {
     if (!firestore) return;
 
     try {
-      const driverId = driver?.id ? String(driver.id) : null;
-
-      if (driverId) {
-        await updateDriver(firestore, driverId, values);
-        toast({ title: 'CONDUCTOR ACTUALIZADO' });
+      if (driver?.id) {
+        await updateDriver(firestore, driver.id, values);
+        toast({ title: 'CONDUCTOR ACTUALIZADO CON ÉXITO' });
       } else {
         await addDriver(firestore, values);
-        toast({ title: 'CONDUCTOR REGISTRADO' });
+        toast({ title: 'CONDUCTOR REGISTRADO CON ÉXITO' });
       }
       
       router.push('/drivers');
@@ -92,8 +86,8 @@ export function DriverForm({ driver }: { driver?: any }) {
       console.error("SUBMIT ERROR:", error);
       toast({
         variant: 'destructive',
-        title: 'ERROR AL GUARDAR',
-        description: error.message || "Fallo interno al procesar los datos."
+        title: 'ERROR DE SISTEMA',
+        description: "No se pudo procesar la solicitud. Revisa la conexión."
       });
     }
   }
@@ -101,49 +95,49 @@ export function DriverForm({ driver }: { driver?: any }) {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8 pb-20">
-        <Card className="border-t-4 border-t-primary shadow-md">
+        <Card className="border-t-4 border-t-primary shadow-lg overflow-hidden">
           <CardHeader className="bg-muted/10 border-b">
             <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
-                <UserIcon className="h-4 w-4 text-primary" /> Información de Identificación
+                <UserIcon className="h-4 w-4 text-primary" /> Información del Personal
             </CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pt-6">
             <FormField control={form.control} name="fullName" render={({ field }) => ( 
                 <FormItem className="md:col-span-2">
-                    <FormLabel className="text-[10px] font-bold uppercase text-muted-foreground">Nombre Completo</FormLabel>
-                    <FormControl><Input className="uppercase font-bold h-11" {...field} /></FormControl>
+                    <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Nombres y Apellidos</FormLabel>
+                    <FormControl><Input className="uppercase font-bold h-11 border-2 focus:border-primary" {...field} /></FormControl>
                     <FormMessage />
                 </FormItem> 
             )} />
             <FormField control={form.control} name="rut" render={({ field }) => ( 
                 <FormItem>
-                    <FormLabel className="text-[10px] font-bold uppercase text-muted-foreground">RUT</FormLabel>
-                    <FormControl><Input className="uppercase font-mono font-bold h-11" {...field} /></FormControl>
+                    <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">RUT</FormLabel>
+                    <FormControl><Input className="uppercase font-mono font-bold h-11 border-2" {...field} /></FormControl>
                     <FormMessage />
                 </FormItem> 
             )} />
             <FormField control={form.control} name="email" render={({ field }) => ( 
                 <FormItem>
-                    <FormLabel className="text-[10px] font-bold uppercase text-muted-foreground">Email</FormLabel>
-                    <FormControl><Input type="email" className="h-11" {...field} /></FormControl>
+                    <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Correo Electrónico</FormLabel>
+                    <FormControl><Input type="email" className="h-11 border-2" {...field} /></FormControl>
                     <FormMessage />
                 </FormItem> 
             )} />
             <FormField control={form.control} name="phone" render={({ field }) => ( 
                 <FormItem>
-                    <FormLabel className="text-[10px] font-bold uppercase text-muted-foreground">Teléfono</FormLabel>
-                    <FormControl><Input className="h-11" {...field} /></FormControl>
+                    <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Teléfono</FormLabel>
+                    <FormControl><Input className="h-11 border-2" {...field} /></FormControl>
                     <FormMessage />
                 </FormItem> 
             )} />
             <FormField control={form.control} name="status" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[10px] font-bold uppercase text-muted-foreground">Estado</FormLabel>
+                  <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Estado Operativo</FormLabel>
                   <Select
                     value={String(field.value || "Disponible")}
                     onValueChange={(v)=>field.onChange(String(v))}
                   >
-                    <FormControl><SelectTrigger className="h-11 font-bold"><SelectValue /></SelectTrigger></FormControl>
+                    <FormControl><SelectTrigger className="h-11 font-bold border-2"><SelectValue /></SelectTrigger></FormControl>
                     <SelectContent>
                       <SelectItem value="Disponible">DISPONIBLE</SelectItem>
                       <SelectItem value="En Ruta">EN RUTA</SelectItem>
@@ -157,24 +151,24 @@ export function DriverForm({ driver }: { driver?: any }) {
             />
              <FormField control={form.control} name="address" render={({ field }) => ( 
                 <FormItem className="md:col-span-2">
-                    <FormLabel className="text-[10px] font-bold uppercase text-muted-foreground">Dirección</FormLabel>
-                    <FormControl><Input className="h-11" {...field} /></FormControl>
+                    <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Dirección Habitacional</FormLabel>
+                    <FormControl><Input className="h-11 border-2" {...field} /></FormControl>
                     <FormMessage />
                 </FormItem> 
             )} />
              <FormField control={form.control} name="birthDate" render={({ field }) => ( 
                 <FormItem>
-                    <FormLabel className="text-[10px] font-bold uppercase text-muted-foreground">F. Nacimiento</FormLabel>
-                    <FormControl><Input type="date" className="h-11" {...field} /></FormControl>
+                    <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Fecha de Nacimiento</FormLabel>
+                    <FormControl><Input type="date" className="h-11 border-2" {...field} /></FormControl>
                     <FormMessage />
                 </FormItem> 
             )} />
           </CardContent>
         </Card>
 
-        <div className="flex justify-end gap-4 p-6 bg-white border rounded-xl shadow-xl">
+        <div className="flex justify-end gap-4 p-6 bg-white border-2 rounded-xl shadow-xl">
           <Button type="button" variant="ghost" onClick={() => router.back()} className="font-bold uppercase text-xs">Cancelar</Button>
-          <Button type="submit" disabled={isSubmitting} className="px-12 font-black h-12 uppercase tracking-widest text-sm bg-[#1A4A8D] text-white">
+          <Button type="submit" disabled={isSubmitting} className="px-12 font-black h-12 uppercase tracking-widest text-sm bg-primary text-white hover:scale-105 transition-transform">
             {isSubmitting ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <Save className="mr-2 h-4 w-4" />}
             {driver?.id ? 'Actualizar Registro' : 'Registrar Conductor'}
           </Button>

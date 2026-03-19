@@ -9,36 +9,16 @@ import {
   Firestore,
   serverTimestamp,
 } from 'firebase/firestore';
+import { safeId } from './firestore-id';
+import { sanitizeFirestoreData } from '@/firebase/firestore-sanitizer';
 
 /**
- * REGLA DE ORO — AI GUARDRAILS
- * Garantiza que el ID sea siempre un string para evitar error indexOf en el SDK.
+ * RECONSTRUCCIÓN MAESTRA CONDUCTORES
  */
-function resolveId(id: any): string {
-  if (!id) return "";
-  if (typeof id === "string") return id;
-  if (typeof id === "object" && id.id) return String(id.id);
-  const strId = String(id);
-  if (strId === "[object Object]") return "";
-  return strId;
-}
-
-/**
- * Limpia el objeto de valores undefined antes de enviarlo a Firestore
- */
-function cleanData(data: any) {
-  const result: any = {};
-  Object.keys(data).forEach(key => {
-    if (data[key] !== undefined && typeof data[key] !== 'function') {
-      result[key] = data[key];
-    }
-  });
-  return result;
-}
 
 export async function addDriver(db: Firestore, formData: any): Promise<string> {
   try {
-    const driverData = cleanData({
+    const dataToSave = sanitizeFirestoreData({
       fullName: String(formData.fullName || "").toUpperCase(),
       rut: String(formData.rut || "").toUpperCase(),
       email: String(formData.email || "").toLowerCase(),
@@ -51,22 +31,20 @@ export async function addDriver(db: Firestore, formData: any): Promise<string> {
       createdAt: serverTimestamp(),
     });
 
-    const docRef = await addDoc(collection(db, "drivers"), driverData);
-    return String(docRef.id);
+    const docRef = await addDoc(collection(db, "drivers"), dataToSave);
+    return safeId(docRef.id);
   } catch (error) {
-    console.error("ERROR FIREBASE ADD:", error);
+    console.error("CRITICAL FIREBASE ADD ERROR:", error);
     throw error;
   }
 }
 
 export async function updateDriver(db: Firestore, id: any, formData: any) {
   try {
-    const docId = resolveId(id);
-    if (!docId || docId === "") {
-      throw new Error("ID de conductor inválido para actualizar");
-    }
+    const docId = safeId(id);
+    const driverRef = doc(db, "drivers", docId);
 
-    const driverData = cleanData({
+    const dataToUpdate = sanitizeFirestoreData({
       fullName: String(formData.fullName || "").toUpperCase(),
       rut: String(formData.rut || "").toUpperCase(),
       email: String(formData.email || "").toLowerCase(),
@@ -79,21 +57,19 @@ export async function updateDriver(db: Firestore, id: any, formData: any) {
       updatedAt: serverTimestamp(),
     });
 
-    // MANTATORY PATTERN FROM GUARDRAILS: Asegurar ID como String
-    const driverRef = doc(db, "drivers", docId);
-    await updateDoc(driverRef, driverData);
+    await updateDoc(driverRef, dataToUpdate);
   } catch (error) {
-    console.error("ERROR FIREBASE UPDATE:", error);
+    console.error("CRITICAL FIREBASE UPDATE ERROR:", error);
     throw error;
   }
 }
 
 export async function removeDriver(db: Firestore, id: any) {
   try {
-    const docId = resolveId(id);
-    if (!docId) return;
+    const docId = safeId(id);
     await deleteDoc(doc(db, "drivers", docId));
   } catch (error) {
-    console.error("ERROR FIREBASE DELETE:", error);
+    console.error("CRITICAL FIREBASE DELETE ERROR:", error);
+    throw error;
   }
 }
