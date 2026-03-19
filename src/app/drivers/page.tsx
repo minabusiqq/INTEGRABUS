@@ -72,7 +72,6 @@ export default function DriversPage() {
                       <SelectTrigger className="w-full h-12 text-lg">
                         <SelectValue placeholder="Busca por nombre..." />
                       </SelectTrigger>
-                      {/* PARCHE FINAL REAL DEL SISTEMA - SELECT COMPLETO */}
                       <SelectContent> 
                         <SelectItem value="none"> Seleccione conductor </SelectItem>
                         {Array.isArray(drivers) && drivers

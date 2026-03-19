@@ -4,8 +4,6 @@ import * as z from 'zod';
 
 /**
  * ESQUEMA DE CONDUCTOR - VERSIÓN BLINDADA
- * Se eliminó el rastro de licencias y exámenes.
- * Se corrigió el error de parseo en el campo 'phone'.
  */
 export const driverFormSchema = z.object({
   fullName: z.string().min(1, 'Nombres y apellidos son requeridos.'),

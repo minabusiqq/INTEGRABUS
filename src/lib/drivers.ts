@@ -11,14 +11,16 @@ import {
 } from 'firebase/firestore';
 
 /**
- * REGLA DE ORO: Blindaje de ID
+ * REGLA DE ORO — AI GUARDRAILS
  * Garantiza que el ID sea siempre un string para evitar error indexOf en el SDK.
  */
-function safeId(id: any): string {
+function resolveId(id: any): string {
   if (!id) return "";
   if (typeof id === "string") return id;
   if (typeof id === "object" && id.id) return String(id.id);
-  return String(id);
+  const strId = String(id);
+  if (strId === "[object Object]") return "";
+  return strId;
 }
 
 /**
@@ -27,7 +29,6 @@ function safeId(id: any): string {
 function cleanData(data: any) {
   const result: any = {};
   Object.keys(data).forEach(key => {
-    // Solo permitimos campos que NO sean undefined y que NO sean objetos complejos accidentales
     if (data[key] !== undefined && typeof data[key] !== 'function') {
       result[key] = data[key];
     }
@@ -60,8 +61,10 @@ export async function addDriver(db: Firestore, formData: any): Promise<string> {
 
 export async function updateDriver(db: Firestore, id: any, formData: any) {
   try {
-    const driverId = safeId(id);
-    if (!driverId) throw new Error("ID de conductor inválido para actualizar");
+    const docId = resolveId(id);
+    if (!docId || docId === "") {
+      throw new Error("ID de conductor inválido para actualizar");
+    }
 
     const driverData = cleanData({
       fullName: String(formData.fullName || "").toUpperCase(),
@@ -76,7 +79,8 @@ export async function updateDriver(db: Firestore, id: any, formData: any) {
       updatedAt: serverTimestamp(),
     });
 
-    const driverRef = doc(db, "drivers", driverId);
+    // MANTATORY PATTERN FROM GUARDRAILS
+    const driverRef = doc(db, "drivers", docId);
     await updateDoc(driverRef, driverData);
   } catch (error) {
     console.error("ERROR FIREBASE UPDATE:", error);
@@ -86,9 +90,9 @@ export async function updateDriver(db: Firestore, id: any, formData: any) {
 
 export async function removeDriver(db: Firestore, id: any) {
   try {
-    const driverId = safeId(id);
-    if (!driverId) return;
-    await deleteDoc(doc(db, "drivers", driverId));
+    const docId = resolveId(id);
+    if (!docId) return;
+    await deleteDoc(doc(db, "drivers", docId));
   } catch (error) {
     console.error("ERROR FIREBASE DELETE:", error);
   }
