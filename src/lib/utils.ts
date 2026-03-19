@@ -45,19 +45,6 @@ export function normalizeDate(date: any): string {
 }
 
 /**
- * Normaliza licencias de objeto a array para evitar errores de indexOf
- */
-export function normalizeLicencias(value: any): string[] {
-  if (!value) return [];
-  if (Array.isArray(value)) return value;
-  if (typeof value === "object") {
-    return Object.keys(value).filter(k => value[k] === true);
-  }
-  if (typeof value === "string") return [value];
-  return [];
-}
-
-/**
  * Garantiza que el valor sea un string usable por React
  */
 export function safeString(value: any): string {

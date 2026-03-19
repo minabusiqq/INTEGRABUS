@@ -19,22 +19,14 @@ import { DocumentUploader } from '@/components/drivers/document-uploader';
 import { PLACEHOLDER_DRIVER_IMAGE } from '@/lib/constants';
 
 // Definición centralizada de los documentos del conductor.
-// Esta lista se genera a partir de las propiedades del tipo `Driver`.
 const documentDefinitions = [
     { key: 'photoUrl', title: "Foto de Perfil", description: "Sube la foto del conductor.", storagePath: "profile", isMultiple: false },
-    { key: 'licenciaConducirUrl', title: "Licencia de Conducir", description: "Ambos lados en PDF.", storagePath: "documentos", isMultiple: false },
     { key: 'cedulaIdentidadUrl', title: "Cédula de Identidad", description: "Anverso y reverso en PDF.", storagePath: "documentos", isMultiple: false },
     { key: 'hojaDeVidaConductorUrl', title: "Hoja de Vida Conductor", description: "Documento oficial del ministerio.", storagePath: "documentos", isMultiple: false },
     { key: 'certificadoAntecedentesPenalesUrl', title: "Cert. Antecedentes", description: "Para fines especiales.", storagePath: "documentos", isMultiple: false },
     { key: 'cvUrl', title: "Currículum Vitae (CV)", description: "CV actualizado.", storagePath: "documentos", isMultiple: false },
     { key: 'contratoTrabajoUrl', title: "Contrato de Trabajo", description: "Copia del contrato.", storagePath: "documentos", isMultiple: false },
     { key: 'previsionUrl', title: "Cert. Previsión", description: "AFP y Salud.", storagePath: "documentos", isMultiple: false },
-
-    { key: 'informeEvaluacionPreocupacionalUrl', title: "Examen Preocupacional", description: "Informe de evaluación.", storagePath: "examenes", isMultiple: false },
-    { key: 'resultadoExamenDrogasUrl', title: "Examen de Drogas", description: "Resultado examen de drogas/alcohol.", storagePath: "examenes", isMultiple: false },
-    { key: 'psicosensotecnicoUrl', title: "Examen Psicosensotécnico", description: "Riguroso y/o Básico.", storagePath: "examenes", isMultiple: false },
-    { key: 'informeEvaluacionPreocupacionalGranAlturaUrl', title: "Examen Gran Altura", description: "Evaluación para trabajos en altura.", storagePath: "examenes", isMultiple: false },
-    { key: 'informeEvaluacionPsicolaboralUrl', title: "Examen Psicolaboral", description: "Informe de la evaluación.", storagePath: "examenes", isMultiple: false },
     
     { key: 'acreditacionTeckUrl', title: "Acreditación TECK", description: "Certificado de acreditación.", storagePath: "acreditaciones", isMultiple: false },
     { key: 'acreditacionCollahuasiUrl', title: "Acreditación Collahuasi", description: "Certificado de acreditación.", storagePath: "acreditaciones", isMultiple: false },

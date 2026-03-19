@@ -21,16 +21,13 @@ import {
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Loader, Save, User as UserIcon, Briefcase } from 'lucide-react';
+import { Loader, Save, User as UserIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useFirestore } from '@/firebase/provider';
 import { useToast } from '@/hooks/use-toast';
 import { addDriver, updateDriver } from '@/lib/drivers';
 import { driverFormSchema } from '@/lib/schemas';
 import { normalizeDate, safeString } from '@/lib/utils';
-
-const LICENSE_TYPES = ['A1', 'A2', 'A3', 'A4', 'A5', 'B', 'C', 'D', 'E'];
 
 export function DriverForm({ driver }: { driver?: any }) {
   const router = useRouter();
@@ -49,11 +46,6 @@ export function DriverForm({ driver }: { driver?: any }) {
       sex: "Masculino",
       status: "Disponible",
       email: "",
-      licenses: [],
-      licenseExpiryDate: "",
-      nextOccupationalExamDate: "",
-      proximosExamenesGranAlturaGeografica: "",
-      proximaEvaluacionPsicolaboral: "",
     },
   });
 
@@ -62,7 +54,6 @@ export function DriverForm({ driver }: { driver?: any }) {
   useEffect(() => {
     if (!driver) return;
 
-    // CIRUGÍA DE RESET: Solo cargamos los campos que el formulario espera.
     form.reset({
       fullName: driver.fullName || "",
       rut: driver.rut || "",
@@ -73,11 +64,6 @@ export function DriverForm({ driver }: { driver?: any }) {
       sex: driver.sex || "Masculino",
       status: driver.status || "Disponible",
       email: driver.email || "",
-      licenses: Array.isArray(driver.licenses) ? driver.licenses : [],
-      licenseExpiryDate: normalizeDate(driver.licenseExpiryDate),
-      nextOccupationalExamDate: normalizeDate(driver.nextOccupationalExamDate),
-      proximosExamenesGranAlturaGeografica: normalizeDate(driver.proximosExamenesGranAlturaGeografica),
-      proximaEvaluacionPsicolaboral: normalizeDate(driver.proximaEvaluacionPsicolaboral),
     });
   }, [driver, form]);
 
@@ -181,60 +167,6 @@ export function DriverForm({ driver }: { driver?: any }) {
                     <FormMessage />
                 </FormItem> 
             )} />
-          </CardContent>
-        </Card>
-
-        <Card className="border-t-4 border-t-blue-600 shadow-md">
-          <CardHeader className="bg-muted/10 border-b">
-            <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
-                <Briefcase className="h-4 w-4 text-blue-600" /> Control de Licencias y Exámenes
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-8 pt-6">
-            <FormField
-              control={form.control}
-              name="licenses"
-              render={({ field }) => (
-                <FormItem>
-                  <div className="p-5 rounded-xl border-2 border-dashed bg-slate-50">
-                    <div className="flex flex-wrap gap-3">
-                      {LICENSE_TYPES.map((type) => (
-                        <div key={type} className="flex items-center space-x-2 bg-white px-4 py-2.5 rounded-lg border shadow-sm">
-                          <Checkbox
-                            id={`lic-${type}`}
-                            checked={Array.isArray(field.value) && field.value.includes(type)}
-                            onCheckedChange={(checked) => {
-                              const current = Array.isArray(field.value) ? field.value : [];
-                              const updated = checked
-                                ? [...current, type]
-                                : current.filter((val: string) => val !== type);
-                              field.onChange(updated);
-                            }}
-                          />
-                          <label htmlFor={`lic-${type}`} className="text-xs font-black cursor-pointer uppercase">{type}</label>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
-                <FormField control={form.control} name="licenseExpiryDate" render={({ field }) => ( 
-                    <FormItem><FormLabel className="text-[9px] font-black uppercase">Venc. Licencia</FormLabel><FormControl><Input type="date" className="h-11" {...field} /></FormControl></FormItem> 
-                )} />
-                <FormField control={form.control} name="nextOccupationalExamDate" render={({ field }) => ( 
-                    <FormItem><FormLabel className="text-[9px] font-black uppercase">Prox. Ocupacional</FormLabel><FormControl><Input type="date" className="h-11" {...field} /></FormControl></FormItem> 
-                )} />
-                <FormField control={form.control} name="proximosExamenesGranAlturaGeografica" render={({ field }) => ( 
-                    <FormItem><FormLabel className="text-[9px] font-black uppercase">Prox. Gran Altura</FormLabel><FormControl><Input type="date" className="h-11" {...field} /></FormControl></FormItem> 
-                )} />
-                <FormField control={form.control} name="proximaEvaluacionPsicolaboral" render={({ field }) => ( 
-                    <FormItem><FormLabel className="text-[9px] font-black uppercase">Prox. Psicolaboral</FormLabel><FormControl><Input type="date" className="h-11" {...field} /></FormControl></FormItem> 
-                )} />
-            </div>
           </CardContent>
         </Card>
 

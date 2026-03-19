@@ -15,9 +15,6 @@ import {
   Home,
   Phone,
   Mail,
-  FileText,
-  CalendarDays,
-  ShieldCheck,
 } from 'lucide-react';
 import { PLACEHOLDER_DRIVER_IMAGE } from '@/lib/constants';
 import { format } from 'date-fns';
@@ -90,32 +87,6 @@ export function DriverDetails({ driver }: { driver: Driver }) {
             <DetailItem icon={User} label="Sexo" value={driver.sex} />
             <DetailItem icon={Cake} label="Fecha de Nacimiento" value={toLocalDate(driver.birthDate)} />
             <DetailItem icon={Home} label="Dirección" value={driver.address} />
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader><CardTitle className="text-lg">Licencias y Exámenes</CardTitle></CardHeader>
-          <CardContent className="space-y-6">
-            <div>
-              <h4 className="mb-2 flex items-center text-xs font-medium text-muted-foreground uppercase">
-                <FileText className="mr-2 h-4 w-4" /> Tipos de Licencia
-              </h4>
-              <div className="flex flex-wrap gap-2">
-                {driver.licenses && driver.licenses.length > 0 ? (
-                  driver.licenses.map((license) => (
-                    <Badge key={license} variant="secondary" className="font-bold">{license}</Badge>
-                  ))
-                ) : (
-                  <span className="text-sm text-muted-foreground italic">No registra licencias</span>
-                )}
-              </div>
-            </div>
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 pt-4 border-t">
-               <DetailItem icon={CalendarDays} label="Vencimiento Licencia" value={toLocalDate(driver.licenseExpiryDate)} />
-               <DetailItem icon={ShieldCheck} label="Próximo Ocupacional" value={toLocalDate(driver.nextOccupationalExamDate)} />
-               <DetailItem icon={CalendarDays} label="Próximo Gran Altura" value={toLocalDate(driver.proximosExamenesGranAlturaGeografica)} />
-               <DetailItem icon={CalendarDays} label="Próxima Ev. Psicolaboral" value={toLocalDate(driver.proximaEvaluacionPsicolaboral)} />
-            </div>
           </CardContent>
         </Card>
       </div>

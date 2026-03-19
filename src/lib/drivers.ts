@@ -29,12 +29,7 @@ export async function addDriver(db: Firestore, formData: any): Promise<string> {
       address: safeString(formData.address),
       nationality: safeString(formData.nationality || "Chilena"),
       sex: safeString(formData.sex || "Masculino"),
-      licenses: Array.isArray(formData.licenses) ? formData.licenses : [],
       birthDate: formData.birthDate || null,
-      licenseExpiryDate: formData.licenseExpiryDate || null,
-      nextOccupationalExamDate: formData.nextOccupationalExamDate || null,
-      proximosExamenesGranAlturaGeografica: formData.proximosExamenesGranAlturaGeografica || null,
-      proximaEvaluacionPsicolaboral: formData.proximaEvaluacionPsicolaboral || null,
       createdAt: serverTimestamp(),
     };
 
@@ -59,12 +54,7 @@ export async function updateDriver(db: Firestore, id: any, formData: any) {
       address: safeString(formData.address),
       nationality: safeString(formData.nationality || "Chilena"),
       sex: safeString(formData.sex || "Masculino"),
-      licenses: Array.isArray(formData.licenses) ? formData.licenses : [],
       birthDate: formData.birthDate || null,
-      licenseExpiryDate: formData.licenseExpiryDate || null,
-      nextOccupationalExamDate: formData.nextOccupationalExamDate || null,
-      proximosExamenesGranAlturaGeografica: formData.proximosExamenesGranAlturaGeografica || null,
-      proximaEvaluacionPsicolaboral: formData.proximaEvaluacionPsicolaboral || null,
       updatedAt: serverTimestamp(),
     };
 

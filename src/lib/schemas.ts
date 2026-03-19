@@ -37,9 +37,4 @@ export const driverFormSchema = z.object({
     'En proceso de acreditación',
   ]),
   email: z.string().email('Email inválido.'),
-  licenses: z.array(z.string()).default([]),
-  licenseExpiryDate: z.string().optional().nullable(),
-  nextOccupationalExamDate: z.string().optional().nullable(),
-  proximosExamenesGranAlturaGeografica: z.string().optional().nullable(),
-  proximaEvaluacionPsicolaboral: z.string().optional().nullable(),
 });
