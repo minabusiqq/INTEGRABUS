@@ -8,27 +8,6 @@ export type VehicleType = 'Bus' | 'Minibus';
 export type MaintenanceType = 'Correctivo' | 'Preventivo' | 'Predictivo';
 export type MaintenanceStatus = 'En Progreso' | 'Finalizado';
 
-export type MaintenanceLog = {
-  id: string;
-  vehicleId: string;
-  vehicleBusNumber: string; 
-  vehicleLicensePlate: string;
-  maintenanceType: MaintenanceType;
-  status: MaintenanceStatus;
-  startDate: Timestamp;
-  estimatedEndDate?: Timestamp;
-  endDate?: Timestamp;
-  company: string;
-  mechanic: string;
-  mileage: number;
-  fuelLevel: string;
-  description: string;
-  finalReport?: string;
-  reportFileUrl?: string;
-  createdAt: any;
-  qrCodeUrl?: string; 
-};
-
 export type Vehicle = {
   id: string;
   busNumber: string;
@@ -48,16 +27,6 @@ export type Vehicle = {
   lastCirculationPermitDate?: string | null;
   nextCirculationPermitDate?: string | null;
   lastMaintenanceDate?: string | null;
-  lastTireMeasurementDetails?: string | null;
-  lastFuelLogDetails?: string | null;
-  technicalRevisionUrl?: string | null;
-  circulationPermitUrl?: string | null;
-  soapUrl?: string | null;
-  ds80Url?: string | null;
-  maintenanceUrls?: string[];
-  additionalInsuranceUrls?: string[];
-  otherDocumentsUrls?: string[];
-  customFields?: Record<string, string>;
 };
 
 export type DriverStatus =
@@ -97,35 +66,6 @@ export type Driver = {
     otrosDocumentosUrls?: string[];
 };
 
-export type TirePosition =
-  | 'front-left'
-  | 'front-right'
-  | 'rear-left-outer'
-  | 'rear-left-inner'
-  | 'rear-right-inner'
-  | 'rear-right-outer'
-  | 'rear-left'
-  | 'rear-right';
-
-export interface TireMeasurementData {
-  groove1: number;
-  groove2: number;
-  groove3: number;
-  brand: string;
-  vehicleMileage: number;
-  notes: string;
-  recommendations?: string;
-}
-
-export interface TireMeasurement extends TireMeasurementData {
-  id: string;
-  vehicleId: string;
-  tirePositionId: TirePosition;
-  tirePositionLabel: string;
-  measuredAt: Timestamp;
-  averageDepth: number;
-}
-
 export type ChecklistStatus = 'pending' | 'approved' | 'rejected';
 
 export type Checklist = {
@@ -143,45 +83,8 @@ export type Checklist = {
     contract: string;
     fuelLevel: string;
     adblueLevel: string;
-    baseAlcoholTest: 'SI' | 'NO';
-    baseAlcoholTestResult?: 'POSITIVO' | 'NEGATIVO';
-    busAlcoholTest: 'SI' | 'NO';
-    busAlcoholTestResult?: 'POSITIVO' | 'NEGATIVO';
-    circulationPermit: 'SI' | 'NO';
-    mandatoryInsurance: 'SI' | 'NO';
-    technicalRevision: 'SI' | 'NO';
-    routeCard: 'SI' | 'NO';
-    registration: 'SI' | 'NO';
     lastMaintenanceDate: Timestamp | string;
     mileage: string;
-    driverSeatbelt: 'SI' | 'NO';
-    passengerSeatbelts: 'SI' | 'NO';
-    passengerSeatbeltsObservation?: string;
-    tachograph: 'SI' | 'NO';
-    drowsinessDetector: 'SI' | 'NO';
-    alcoholmeter: 'SI' | 'NO';
-    anchoredSeats: 'SI' | 'NO';
-    fireExtinguisher: 'SI' | 'NO';
-    armrests: 'SI' | 'NO';
-    driverSeatCondition: 'SI' | 'NO';
-    frontLights: 'SI' | 'NO';
-    rearLights: 'SI' | 'NO';
-    reverseAlarm: 'SI' | 'NO';
-    reverseCamera: 'SI' | 'NO';
-    interiorLights: 'SI' | 'NO';
-    steering: 'SI' | 'NO';
-    windshieldWipers: 'SI' | 'NO';
-    brakes: 'SI' | 'NO';
-    tiresGoodCondition: 'SI' | 'NO';
-    tiresObservation?: string;
-    spareTire: 'SI' | 'NO';
-    windshield: 'SI' | 'NO';
-    doorsAndCabin: 'SI' | 'NO';
-    fitToDrive: 'SI' | 'NO';
-    medication: 'SI' | 'NO';
-    noAlcohol: 'SI' | 'NO';
-    knowsWhoToInform: 'SI' | 'NO';
-    rested8Hours: 'SI' | 'NO';
     observations?: string;
     approvedBy?: string;
     approverRut?: string;
@@ -195,31 +98,15 @@ export type FuelLog = {
   timestamp: any;
   mileage: number;
   liters: number;
-  pricePerLiter?: number;
-  kilometersTraveled?: number;
-  litersPerKm?: number;
   kmPerLiter?: number;
-  previousMileage?: number;
+  litersPerKm?: number;
 };
-
-export interface KpiEntry {
-  id: string;
-  driverId: string;
-  evaluationType: 'daily' | 'weekly' | 'monthly';
-  createdAt: any;
-  kpiValues: Record<string, number>;
-  overallScore: number;
-}
-
-export type KpiEntryData = Omit<KpiEntry, 'id' | 'createdAt'>;
 
 export interface UserProfile {
     uid: string;
     email: string;
     role: 'admin' | 'viewer';
     createdAt: any;
-    displayName?: string;
-    photoURL?: string;
 }
 
 export interface ServiceSchedule {
@@ -240,7 +127,6 @@ export interface ServiceSchedule {
     driver1Id: string;
     driver2Id?: string;
     status: 'Programado' | 'Confirmado' | 'En Curso' | 'En Ruta' | 'Completado' | 'Cancelado' | 'Retrasado';
-    rejectionReason?: string;
 }
 
 export interface MiniDashData {
@@ -256,19 +142,13 @@ export interface MiniDashData {
 
 export interface AlcoholTest {
     id: string;
-    driverId?: string;
     driverName: string;
     driverRut: string;
     timestamp: string;
     resultValue: number;
     resultUnit: string;
-    deviceName?: string;
-    deviceSerial?: string;
-    location?: string;
     uploadBatchId: string;
 }
-
-export type AlcoholTestUploadData = Omit<AlcoholTest, 'id'>;
 
 export interface Talk {
   id: string;
@@ -280,13 +160,10 @@ export interface Talk {
   createdAt: Timestamp;
 }
 
-export type NovedadType = 'incidente' | 'falla_mecanica';
-export type NovedadStatus = 'alerta_roja' | 'investigacion' | 'plan_de_accion' | 'cerrado' | 'alerta_amarilla' | 'registro_de_falla' | 'orden_de_trabajo';
-
 export interface Novedad {
   id: string;
-  type: NovedadType;
-  status: NovedadStatus;
+  type: 'incidente' | 'falla_mecanica';
+  status: string;
   createdAt: Timestamp;
   createdBy: string;
   incidentTimestamp: Timestamp; 
@@ -296,20 +173,7 @@ export interface Novedad {
   driver1Id: string;
   driver1Name: string;
   description: string;
-  severity?: 'alto_potencial' | 'leve';
-  conductorRelato?: string;
-  investigationDocs?: string[];
-  planDeAccionDocs?: string[];
-  informeTallerDocUrl?: string;
 }
-
-export type NovedadHistoryEntry = {
-  id: string;
-  timestamp: Timestamp;
-  status: NovedadStatus;
-  user: string;
-  notes?: string;
-};
 
 export interface Quote {
     id: string;
@@ -319,13 +183,6 @@ export interface Quote {
     razonSocial?: string;
     rutCliente?: string;
     servicios: any[];
-    tipoVehiculo?: string;
-    fechaInicio?: string;
-    consideraciones?: string;
     totalGeneral: number;
     status: 'Pendiente' | 'Aceptada' | 'Rechazada' | 'Facturada' | 'Pagada';
-    motivoRechazo?: string;
-    fechaActualizacion?: any;
 }
-
-export type QuoteFormData = Omit<Quote, 'id'>;

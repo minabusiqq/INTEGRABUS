@@ -22,19 +22,18 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { safeId } from '@/lib/firestore-id';
 
 export default function DriverDetailsPage() {
   const params = useParams();
-  // NORMALIZACIÓN SEGURA DE ID
-  const driverId = safeId(Array.isArray(params?.id) ? params.id[0] : params?.id);
+  // BLINDAJE DE ID
+  const driverId = String(Array.isArray(params?.id) ? params.id[0] : params?.id || "");
   
   const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
 
   const driverDocRef = useMemoFirebase(
-    () => (firestore && driverId ? doc(firestore, 'drivers', driverId) : null),
+    () => (firestore && driverId !== "" ? doc(firestore, 'drivers', driverId) : null),
     [firestore, driverId]
   );
 
@@ -44,10 +43,10 @@ export default function DriverDetailsPage() {
     if (!firestore || !driverId) return;
     try {
       await deleteDoc(doc(firestore, "drivers", driverId));
-      toast({ title: 'CONDUCTOR ELIMINADO' });
+      toast({ title: 'REGISTRO ELIMINADO' });
       router.push('/drivers');
     } catch (error) {
-      toast({ variant: 'destructive', title: 'Error al eliminar' });
+      toast({ variant: 'destructive', title: 'Fallo al eliminar' });
     }
   };
 
@@ -94,11 +93,11 @@ export default function DriverDetailsPage() {
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogTitle className="font-black text-red-600 uppercase">¿Confirmas la eliminación?</AlertDialogTitle>
-                <AlertDialogDescription className="font-medium">Esta acción es irreversible y eliminará todo el historial de {driver.fullName} del sistema IntegraBus.</AlertDialogDescription>
+                <AlertDialogDescription className="font-medium">Esta acción eliminará permanentemente al trabajador del sistema IntegraBus.</AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel className="font-bold uppercase text-xs">Cancelar</AlertDialogCancel>
-                <AlertDialogAction onClick={handleDelete} className="bg-red-600 text-white font-black uppercase text-xs">Confirmar Eliminación</AlertDialogAction>
+                <AlertDialogAction onClick={handleDelete} className="bg-red-600 text-white font-black uppercase text-xs">Confirmar</AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>

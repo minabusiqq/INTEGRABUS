@@ -8,7 +8,6 @@ import { PlusCircle, Search, UserCheck } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy } from 'firebase/firestore';
 import type { Driver } from '@/lib/types';
-import { Skeleton } from '@/components/ui/skeleton';
 import { DriverCard } from '@/components/drivers/driver-card';
 import {
   Select,
@@ -38,7 +37,7 @@ export default function DriversPage() {
   return (
     <PageShell
       pageTitle="Gestión de Conductores"
-      description="Selecciona un trabajador para gestionar su expediente."
+      description="Selecciona un trabajador para gestionar su expediente digital."
       action={
         <Button asChild>
           <Link href="/drivers/new">
@@ -51,8 +50,8 @@ export default function DriversPage() {
       <div className="space-y-8 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto">
         {isLoading ? (
           <div className="space-y-4">
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-64 w-full" />
+            <div className="h-12 w-full bg-muted animate-pulse rounded-md" />
+            <div className="h-64 w-full bg-muted animate-pulse rounded-md" />
           </div>
         ) : (
           <>
@@ -71,19 +70,14 @@ export default function DriversPage() {
                         <SelectValue placeholder="Busca por nombre..." />
                       </SelectTrigger>
                       <SelectContent> 
-                        <SelectItem value="none"> Seleccione conductor </SelectItem>
+                        <SelectItem value="none">-- Seleccione conductor --</SelectItem>
                         {Array.isArray(drivers) && drivers
                           .filter((driver) => driver && driver.id)
-                          .map((driver) => {
-                            const id = String(driver.id || "");
-                            const name = String(driver.fullName || "SIN NOMBRE")
-                            const rut = String(driver.rut || "")
-                            return (
+                          .map((driver) => (
                               <SelectItem key={String(driver.id)} value={String(driver.id || "")}>
-                                {name} ({rut})
+                                {String(driver.fullName || "SIN NOMBRE")} ({String(driver.rut || "")})
                               </SelectItem>
-                            );
-                          })
+                            ))
                         }
                       </SelectContent>
                     </Select>

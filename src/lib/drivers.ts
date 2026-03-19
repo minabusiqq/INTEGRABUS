@@ -12,6 +12,7 @@ import {
 /**
  * PERSISTENCIA BLINDADA CONDUCTORES
  * Sigue estrictamente la regla: docId = String(id)
+ * Elimina undefined para evitar crash del SDK.
  */
 
 function cleanData(obj: any) {
@@ -34,9 +35,11 @@ export async function addDriver(db: Firestore, formData: any): Promise<string> {
 }
 
 export async function updateDriver(db: Firestore, id: any, formData: any) {
-  // REGLA CRITICA: Casting forzado a String
+  // REGLA CRITICA: Casting forzado a String para evitar indexOf error
   const docId = String(id);
-  if (!docId || docId === "[object Object]") throw new Error("ID de conductor inválido");
+  if (!docId || docId === "[object Object]") {
+      throw new Error("ID de conductor inválido detectado en la persistencia.");
+  }
 
   const driverRef = doc(db, "drivers", docId);
   const dataToUpdate = cleanData({

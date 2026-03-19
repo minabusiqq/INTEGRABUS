@@ -2,14 +2,10 @@
 
 import * as z from 'zod';
 
-/**
- * ESQUEMA DE CONDUCTOR - VERSIÓN PURA ZOD
- * No envolver en String() para evitar error t._parse
- */
 export const driverFormSchema = z.object({
   fullName: z.string().min(1, 'Nombres y apellidos son requeridos.'),
   rut: z.string().min(1, 'RUT es requerido.'),
-  birthDate: z.string().nullable().optional(),
+  birthDate: z.string().optional().nullable(),
   address: z.string().min(1, 'La dirección es requerida.'),
   phone: z.string().min(1, 'El teléfono es requerido.'),
   nationality: z.string().min(1, 'La nacionalidad es requerida.'),

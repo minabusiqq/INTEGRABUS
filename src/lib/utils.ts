@@ -24,7 +24,6 @@ export function getVehicleDisplayName(vehicle: Pick<Vehicle, 'busNumber' | 'vehi
 export function normalizeDate(date: any): string {
   if (!date) return "";
 
-  // Si es objeto de Firestore
   if (date?.toDate && typeof date.toDate === 'function') {
     try {
       return date.toDate().toISOString().split("T")[0];
@@ -34,7 +33,6 @@ export function normalizeDate(date: any): string {
   }
 
   if (typeof date === "string") {
-    // Si viene en formato Chile DD/MM/YYYY
     if (date.includes("/")) {
       const parts = date.split("/");
       if (parts.length === 3) {
@@ -44,17 +42,8 @@ export function normalizeDate(date: any): string {
         return `${y}-${m}-${d}`;
       }
     }
-    // Si ya es ISO o similar, extraemos la parte YYYY-MM-DD
     return date.split("T")[0];
   }
 
   return "";
-}
-
-/**
- * SEGURIDAD DE STRINGS
- */
-export function safeString(value: any): string {
-  if (value === null || value === undefined) return "";
-  return String(value);
 }

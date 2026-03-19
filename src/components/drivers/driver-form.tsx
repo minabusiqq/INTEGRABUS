@@ -70,6 +70,7 @@ export function DriverForm({ driver }: { driver?: any }) {
     if (!firestore) return;
     try {
       if (driver && driver.id) {
+        // CIRUGIA DE ID: Forzado a String
         await updateDriver(firestore, String(driver.id), values);
         toast({ title: 'CONDUCTOR ACTUALIZADO' });
       } else {
@@ -83,7 +84,7 @@ export function DriverForm({ driver }: { driver?: any }) {
       toast({
         variant: 'destructive',
         title: 'ERROR AL GUARDAR',
-        description: error.message || "Error desconocido en Firestore"
+        description: error.message || "Fallo técnico en la base de datos."
       });
     }
   }
@@ -94,7 +95,7 @@ export function DriverForm({ driver }: { driver?: any }) {
         <Card className="border-t-4 border-t-primary shadow-lg">
           <CardHeader className="bg-muted/10 border-b">
             <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
-                <UserIcon className="h-4 w-4 text-primary" /> Información General
+                <UserIcon className="h-4 w-4 text-primary" /> Datos de Identidad
             </CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pt-6">
@@ -114,14 +115,14 @@ export function DriverForm({ driver }: { driver?: any }) {
             )} />
             <FormField control={form.control} name="email" render={({ field }) => ( 
                 <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Email</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Email de Contacto</FormLabel>
                     <FormControl><Input type="email" className="h-11" {...field} /></FormControl>
                     <FormMessage />
                 </FormItem> 
             )} />
             <FormField control={form.control} name="status" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Estado</FormLabel>
+                  <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Estado Operativo</FormLabel>
                   <Select
                     value={String(field.value || "Disponible")}
                     onValueChange={(v)=>field.onChange(String(v))}
@@ -142,6 +143,13 @@ export function DriverForm({ driver }: { driver?: any }) {
                 <FormItem>
                     <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Teléfono</FormLabel>
                     <FormControl><Input className="h-11" {...field} /></FormControl>
+                    <FormMessage />
+                </FormItem> 
+            )} />
+            <FormField control={form.control} name="birthDate" render={({ field }) => ( 
+                <FormItem>
+                    <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Fecha Nacimiento</FormLabel>
+                    <FormControl><Input type="date" className="h-11" {...field} value={field.value || ""} /></FormControl>
                     <FormMessage />
                 </FormItem> 
             )} />
