@@ -12,7 +12,7 @@ export type WithId<T> = T & { id: string };
 
 /**
  * Hook de Colección Blindado.
- * Asegura la inyección del ID del documento según PARCHE OBLIGATORIO.
+ * Asegura la inyección del ID del documento como STRING para evitar error indexOf.
  */
 export function useCollection<T = any>(query: Query<DocumentData> | null | undefined) {
   const [data, setData] = useState<WithId<T>[] | null>(null);
@@ -26,12 +26,12 @@ export function useCollection<T = any>(query: Query<DocumentData> | null | undef
     }
 
     const unsubscribe = onSnapshot(query, (snapshot: QuerySnapshot<DocumentData>) => {
-      // PARCHE FIRESTORE OBLIGATORIO: snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
+      // PARCHE FIRESTORE OBLIGATORIO: Inyección de ID forzado a String
       const result = snapshot.docs.map((doc) => {
         const docData = doc.data() as T;
         return {
-          id: String(doc.id),
           ...docData,
+          id: String(doc.id),
         } as WithId<T>;
       });
 

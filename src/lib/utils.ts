@@ -20,6 +20,7 @@ export function getVehicleDisplayName(vehicle: Pick<Vehicle, 'busNumber' | 'vehi
 
 /**
  * PARCHE FECHAS CHILE (DD/MM/YYYY -> YYYY-MM-DD)
+ * Normaliza cualquier entrada de fecha para ser usada en inputs HTML.
  */
 export function normalizeDate(date: any): string {
   if (!date) return ""

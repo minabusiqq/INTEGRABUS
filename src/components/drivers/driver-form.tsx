@@ -54,7 +54,11 @@ export function DriverForm({ driver }: { driver?: any }) {
   useEffect(() => {
     if (!driver) return;
 
-    // Reset quirúrgico: inyectamos datos limpios al formulario usando normalizeDate
+    /**
+     * CIRUGÍA DE RESET:
+     * Reseteamos campo por campo para evitar inyectar el objeto Firestore completo
+     * (con sus IDs y métodos internos) en React Hook Form, lo cual causa el crash indexOf.
+     */
     form.reset({
       fullName: String(driver.fullName || ""),
       rut: String(driver.rut || ""),

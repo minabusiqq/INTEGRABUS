@@ -79,7 +79,7 @@ export async function updateDriver(db: Firestore, id: any, formData: any) {
       updatedAt: serverTimestamp(),
     });
 
-    // MANTATORY PATTERN FROM GUARDRAILS
+    // MANTATORY PATTERN FROM GUARDRAILS: Asegurar ID como String
     const driverRef = doc(db, "drivers", docId);
     await updateDoc(driverRef, driverData);
   } catch (error) {
