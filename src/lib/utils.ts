@@ -1,7 +1,6 @@
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
 import type { Vehicle } from "./types";
-import { format } from "date-fns";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -23,25 +22,25 @@ export function getVehicleDisplayName(vehicle: Pick<Vehicle, 'busNumber' | 'vehi
  * PARCHE FECHAS CHILE (DD/MM/YYYY -> YYYY-MM-DD)
  */
 export function normalizeDate(date: any): string {
-  if (!date) return "";
+  if (!date) return ""
 
   if (typeof date === "string") {
     if (date.includes("/")) {
-      const [d, m, y] = date.split("/");
-      return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+      const [d, m, y] = date.split("/")
+      return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`
     }
-    return date.split("T")[0];
+    return date.split("T")[0]
   }
 
   if (date?.toDate) {
     try {
-      return date.toDate().toISOString().split("T")[0];
+      return date.toDate().toISOString().split("T")[0]
     } catch {
-      return "";
+      return ""
     }
   }
 
-  return "";
+  return ""
 }
 
 /**

@@ -27,6 +27,7 @@ import { useFirestore } from '@/firebase/provider';
 import { useToast } from '@/hooks/use-toast';
 import { addDriver, updateDriver } from '@/lib/drivers';
 import { driverFormSchema } from '@/lib/schemas';
+import { normalizeDate } from '@/lib/utils';
 
 export function DriverForm({ driver }: { driver?: any }) {
   const router = useRouter();
@@ -53,11 +54,11 @@ export function DriverForm({ driver }: { driver?: any }) {
   useEffect(() => {
     if (!driver) return;
 
-    // Reset quirúrgico: inyectamos datos limpios al formulario
+    // Reset quirúrgico: inyectamos datos limpios al formulario usando normalizeDate
     form.reset({
       fullName: String(driver.fullName || ""),
       rut: String(driver.rut || ""),
-      birthDate: driver.birthDate ? String(driver.birthDate).split('T')[0] : "",
+      birthDate: normalizeDate(driver.birthDate),
       address: String(driver.address || ""),
       phone: String(driver.phone || ""),
       nationality: String(driver.nationality || "Chilena"),
