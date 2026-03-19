@@ -2,6 +2,29 @@
 
 import * as z from 'zod';
 
+/**
+ * ESQUEMA DE CONDUCTOR - VERSIÓN BLINDADA
+ * Se eliminó el rastro de licencias y exámenes.
+ * Se corrigió el error de parseo en el campo 'phone'.
+ */
+export const driverFormSchema = z.object({
+  fullName: z.string().min(1, 'Nombres y apellidos son requeridos.'),
+  rut: z.string().min(1, 'RUT es requerido.'),
+  birthDate: z.string().nullable().optional(),
+  address: z.string().min(1, 'La dirección es requerida.'),
+  phone: z.string().min(1, 'El teléfono es requerido.'),
+  nationality: z.string().min(1, 'La nacionalidad es requerida.'),
+  sex: z.string().min(1, 'El sexo es requerido.'),
+  status: z.enum([
+    'Disponible',
+    'En Ruta',
+    'Enfermo con licencia médica',
+    'En proceso de exámenes para aprobación',
+    'En proceso de acreditación',
+  ]),
+  email: z.string().email('Email inválido.'),
+});
+
 export const vehicleFormSchema = z.object({
   busNumber: z.string().min(1, 'El número de bus es requerido'),
   licensePlate: z.string().min(1, 'La patente es requerida'),
@@ -19,22 +42,4 @@ export const vehicleFormSchema = z.object({
   nextInsuranceDate: z.string().optional().nullable(),
   lastCirculationPermitDate: z.string().optional().nullable(),
   nextCirculationPermitDate: z.string().optional().nullable(),
-});
-
-export const driverFormSchema = z.object({
-  fullName: z.string().min(1, 'Nombres y apellidos son requeridos.'),
-  rut: z.string().min(1, 'RUT es requerido.'),
-  birthDate: z.string().nullable().optional(),
-  address: z.string().min(1, 'La dirección es requerida.'),
-  phone: String(z.string().min(1, 'El teléfono es requerido.')),
-  nationality: z.string().min(1, 'La nacionalidad es requerida.'),
-  sex: z.string().min(1, 'El sexo es requerido.'),
-  status: z.enum([
-    'Disponible',
-    'En Ruta',
-    'Enfermo con licencia médica',
-    'En proceso de exámenes para aprobación',
-    'En proceso de acreditación',
-  ]),
-  email: z.string().email('Email inválido.'),
 });

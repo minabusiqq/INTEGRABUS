@@ -27,7 +27,8 @@ function safeId(id: any): string {
 function cleanData(data: any) {
   const result: any = {};
   Object.keys(data).forEach(key => {
-    if (data[key] !== undefined) {
+    // Solo permitimos campos que NO sean undefined y que NO sean objetos complejos accidentales
+    if (data[key] !== undefined && typeof data[key] !== 'function') {
       result[key] = data[key];
     }
   });

@@ -53,7 +53,7 @@ export function DriverForm({ driver }: { driver?: any }) {
   useEffect(() => {
     if (!driver) return;
 
-    // Reset quirúrgico: solo cargamos campos del esquema para evitar contaminar con IDs u objetos
+    // Reset quirúrgico: inyectamos datos limpios al formulario
     form.reset({
       fullName: String(driver.fullName || ""),
       rut: String(driver.rut || ""),
@@ -71,7 +71,6 @@ export function DriverForm({ driver }: { driver?: any }) {
     if (!firestore) return;
 
     try {
-      // Forzamos el ID a string si estamos editando
       const driverId = driver?.id ? String(driver.id) : null;
 
       if (driverId) {
