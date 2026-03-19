@@ -3,8 +3,8 @@
 import * as z from 'zod';
 
 /**
- * ESQUEMA DE CONDUCTOR - VERSIÓN BLINDADA
- * Se mantiene como un objeto Zod puro para evitar error t._parse
+ * ESQUEMA DE CONDUCTOR - VERSIÓN PURA ZOD
+ * No envolver en String() para evitar error t._parse
  */
 export const driverFormSchema = z.object({
   fullName: z.string().min(1, 'Nombres y apellidos son requeridos.'),
@@ -34,7 +34,6 @@ export const vehicleFormSchema = z.object({
   chassisNumber: z.string().min(1, 'El número de chasis es requerido'),
   engineNumber: z.string().min(1, 'El número de motor es requerido'),
   status: z.enum(['Active', 'In Route', 'Maintenance', 'Retired']),
-
   lastTechnicalRevisionDate: z.string().optional().nullable(),
   nextTechnicalRevisionDate: z.string().optional().nullable(),
   lastInsuranceDate: z.string().optional().nullable(),

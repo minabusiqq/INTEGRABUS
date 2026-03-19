@@ -1,7 +1,5 @@
 'use client';
 
-export const dynamic = "force-dynamic";
-
 import React, { useState, useMemo } from 'react';
 import { PageShell } from '@/components/page-shell';
 import { Button } from '@/components/ui/button';
@@ -81,7 +79,7 @@ export default function DriversPage() {
                             const name = String(driver.fullName || "SIN NOMBRE")
                             const rut = String(driver.rut || "")
                             return (
-                              <SelectItem key={id} value={id}>
+                              <SelectItem key={String(driver.id)} value={String(driver.id || "")}>
                                 {name} ({rut})
                               </SelectItem>
                             );

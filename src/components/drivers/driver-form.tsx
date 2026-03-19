@@ -27,7 +27,6 @@ import { useFirestore } from '@/firebase/provider';
 import { useToast } from '@/hooks/use-toast';
 import { addDriver, updateDriver } from '@/lib/drivers';
 import { driverFormSchema } from '@/lib/schemas';
-import { normalizeDate } from '@/lib/utils';
 
 export function DriverForm({ driver }: { driver?: any }) {
   const router = useRouter();
@@ -52,39 +51,31 @@ export function DriverForm({ driver }: { driver?: any }) {
   const { isSubmitting } = form.formState;
 
   useEffect(() => {
-    if (!driver) return;
-
-    // Reset quirúrgico para asegurar compatibilidad de tipos
-    form.reset({
-      fullName: String(driver.fullName || ""),
-      rut: String(driver.rut || ""),
-      birthDate: normalizeDate(driver.birthDate),
-      address: String(driver.address || ""),
-      phone: String(driver.phone || ""),
-      nationality: String(driver.nationality || "Chilena"),
-      sex: String(driver.sex || "Masculino"),
-      status: String(driver.status || "Disponible"),
-      email: String(driver.email || ""),
-    });
+    if (driver) {
+      form.reset({
+        fullName: String(driver.fullName || ""),
+        rut: String(driver.rut || ""),
+        birthDate: driver.birthDate || "",
+        address: String(driver.address || ""),
+        phone: String(driver.phone || ""),
+        nationality: String(driver.nationality || "Chilena"),
+        sex: String(driver.sex || "Masculino"),
+        status: String(driver.status || "Disponible"),
+        email: String(driver.email || ""),
+      });
+    }
   }, [driver, form]);
 
   async function onSubmit(values: any) {
-    if (!firestore) {
-      toast({ variant: 'destructive', title: 'ERROR DE SISTEMA', description: 'Firebase no disponible.' });
-      return;
-    }
-
+    if (!firestore) return;
     try {
       if (driver && driver.id) {
-        // Aseguramos que el ID sea string
-        const safeDriverId = String(driver.id);
-        await updateDriver(firestore, safeDriverId, values);
+        await updateDriver(firestore, String(driver.id), values);
         toast({ title: 'CONDUCTOR ACTUALIZADO' });
       } else {
         await addDriver(firestore, values);
         toast({ title: 'CONDUCTOR REGISTRADO' });
       }
-      
       router.push('/drivers');
       router.refresh();
     } catch (error: any) {
@@ -92,9 +83,7 @@ export function DriverForm({ driver }: { driver?: any }) {
       toast({
         variant: 'destructive',
         title: 'ERROR AL GUARDAR',
-        description: error.message?.includes('indexOf') 
-          ? "Error crítico de tipos en el SDK. Contacte a soporte." 
-          : "No se pudo procesar la solicitud en Firestore."
+        description: error.message || "Error desconocido en Firestore"
       });
     }
   }
@@ -105,35 +94,28 @@ export function DriverForm({ driver }: { driver?: any }) {
         <Card className="border-t-4 border-t-primary shadow-lg">
           <CardHeader className="bg-muted/10 border-b">
             <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
-                <UserIcon className="h-4 w-4 text-primary" /> Información del Trabajador
+                <UserIcon className="h-4 w-4 text-primary" /> Información General
             </CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pt-6">
             <FormField control={form.control} name="fullName" render={({ field }) => ( 
                 <FormItem className="md:col-span-2">
                     <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Nombres y Apellidos</FormLabel>
-                    <FormControl><Input className="uppercase font-bold h-11 border-2" {...field} /></FormControl>
+                    <FormControl><Input className="uppercase font-bold h-11" {...field} /></FormControl>
                     <FormMessage />
                 </FormItem> 
             )} />
             <FormField control={form.control} name="rut" render={({ field }) => ( 
                 <FormItem>
                     <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">RUT</FormLabel>
-                    <FormControl><Input className="uppercase font-mono font-bold h-11 border-2" {...field} /></FormControl>
+                    <FormControl><Input className="uppercase font-mono font-bold h-11" {...field} /></FormControl>
                     <FormMessage />
                 </FormItem> 
             )} />
             <FormField control={form.control} name="email" render={({ field }) => ( 
                 <FormItem>
                     <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Email</FormLabel>
-                    <FormControl><Input type="email" className="h-11 border-2" {...field} /></FormControl>
-                    <FormMessage />
-                </FormItem> 
-            )} />
-            <FormField control={form.control} name="phone" render={({ field }) => ( 
-                <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Teléfono</FormLabel>
-                    <FormControl><Input className="h-11 border-2" {...field} /></FormControl>
+                    <FormControl><Input type="email" className="h-11" {...field} /></FormControl>
                     <FormMessage />
                 </FormItem> 
             )} />
@@ -144,7 +126,7 @@ export function DriverForm({ driver }: { driver?: any }) {
                     value={String(field.value || "Disponible")}
                     onValueChange={(v)=>field.onChange(String(v))}
                   >
-                    <FormControl><SelectTrigger className="h-11 font-bold border-2"><SelectValue /></SelectTrigger></FormControl>
+                    <FormControl><SelectTrigger className="h-11 font-bold"><SelectValue /></SelectTrigger></FormControl>
                     <SelectContent>
                       <SelectItem value="Disponible">DISPONIBLE</SelectItem>
                       <SelectItem value="En Ruta">EN RUTA</SelectItem>
@@ -156,26 +138,19 @@ export function DriverForm({ driver }: { driver?: any }) {
                 </FormItem>
               )}
             />
-             <FormField control={form.control} name="address" render={({ field }) => ( 
-                <FormItem className="md:col-span-2">
-                    <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Dirección</FormLabel>
-                    <FormControl><Input className="h-11 border-2" {...field} /></FormControl>
-                    <FormMessage />
-                </FormItem> 
-            )} />
-             <FormField control={form.control} name="birthDate" render={({ field }) => ( 
+            <FormField control={form.control} name="phone" render={({ field }) => ( 
                 <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">F. Nacimiento</FormLabel>
-                    <FormControl><Input type="date" className="h-11 border-2" {...field} /></FormControl>
+                    <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Teléfono</FormLabel>
+                    <FormControl><Input className="h-11" {...field} /></FormControl>
                     <FormMessage />
                 </FormItem> 
             )} />
           </CardContent>
         </Card>
 
-        <div className="flex justify-end gap-4 p-6 bg-white border-2 rounded-xl shadow-xl">
+        <div className="flex justify-end gap-4 p-6 bg-white border rounded-xl shadow-xl">
           <Button type="button" variant="ghost" onClick={() => router.back()} className="font-bold uppercase text-xs">Cerrar</Button>
-          <Button type="submit" disabled={isSubmitting} className="px-12 font-black h-12 uppercase tracking-widest text-sm bg-primary text-white shadow-lg">
+          <Button type="submit" disabled={isSubmitting} className="px-12 font-black h-12 uppercase tracking-widest text-sm">
             {isSubmitting ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <Save className="mr-2 h-4 w-4" />}
             {driver?.id ? 'Actualizar Registro' : 'Registrar'}
           </Button>
