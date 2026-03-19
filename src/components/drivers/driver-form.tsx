@@ -27,7 +27,6 @@ import { useFirestore } from '@/firebase/provider';
 import { useToast } from '@/hooks/use-toast';
 import { addDriver, updateDriver } from '@/lib/drivers';
 import { driverFormSchema } from '@/lib/schemas';
-import { normalizeDate, safeString } from '@/lib/utils';
 
 export function DriverForm({ driver }: { driver?: any }) {
   const router = useRouter();
@@ -54,16 +53,17 @@ export function DriverForm({ driver }: { driver?: any }) {
   useEffect(() => {
     if (!driver) return;
 
+    // Reset quirúrgico: solo cargamos campos del esquema para evitar contaminar con IDs u objetos
     form.reset({
-      fullName: driver.fullName || "",
-      rut: driver.rut || "",
-      birthDate: normalizeDate(driver.birthDate),
-      address: driver.address || "",
-      phone: driver.phone || "",
-      nationality: driver.nationality || "Chilena",
-      sex: driver.sex || "Masculino",
-      status: driver.status || "Disponible",
-      email: driver.email || "",
+      fullName: String(driver.fullName || ""),
+      rut: String(driver.rut || ""),
+      birthDate: driver.birthDate ? String(driver.birthDate).split('T')[0] : "",
+      address: String(driver.address || ""),
+      phone: String(driver.phone || ""),
+      nationality: String(driver.nationality || "Chilena"),
+      sex: String(driver.sex || "Masculino"),
+      status: String(driver.status || "Disponible"),
+      email: String(driver.email || ""),
     });
   }, [driver, form]);
 
@@ -71,27 +71,25 @@ export function DriverForm({ driver }: { driver?: any }) {
     if (!firestore) return;
 
     try {
-      const payload = {
-        ...values,
-        fullName: safeString(values.fullName).toUpperCase(),
-        rut: safeString(values.rut).toUpperCase(),
-        email: safeString(values.email).toLowerCase(),
-      };
+      // Forzamos el ID a string si estamos editando
+      const driverId = driver?.id ? String(driver.id) : null;
 
-      if (driver?.id) {
-        await updateDriver(firestore, String(driver.id), payload);
+      if (driverId) {
+        await updateDriver(firestore, driverId, values);
         toast({ title: 'CONDUCTOR ACTUALIZADO' });
       } else {
-        await addDriver(firestore, payload);
+        await addDriver(firestore, values);
         toast({ title: 'CONDUCTOR REGISTRADO' });
       }
+      
       router.push('/drivers');
       router.refresh();
     } catch (error: any) {
+      console.error("SUBMIT ERROR:", error);
       toast({
         variant: 'destructive',
         title: 'ERROR AL GUARDAR',
-        description: error.message
+        description: error.message || "Fallo interno al procesar los datos."
       });
     }
   }

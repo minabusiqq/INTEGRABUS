@@ -9,29 +9,45 @@ import {
   Firestore,
   serverTimestamp,
 } from 'firebase/firestore';
-import { safeString } from './utils';
 
-function resolveId(id: any): string {
-  if (!id) throw new Error("ID de conductor no válido");
+/**
+ * REGLA DE ORO: Blindaje de ID
+ * Garantiza que el ID sea siempre un string para evitar error indexOf en el SDK.
+ */
+function safeId(id: any): string {
+  if (!id) return "";
   if (typeof id === "string") return id;
   if (typeof id === "object" && id.id) return String(id.id);
   return String(id);
 }
 
+/**
+ * Limpia el objeto de valores undefined antes de enviarlo a Firestore
+ */
+function cleanData(data: any) {
+  const result: any = {};
+  Object.keys(data).forEach(key => {
+    if (data[key] !== undefined) {
+      result[key] = data[key];
+    }
+  });
+  return result;
+}
+
 export async function addDriver(db: Firestore, formData: any): Promise<string> {
   try {
-    const driverData = {
-      fullName: safeString(formData.fullName).toUpperCase(),
-      rut: safeString(formData.rut).toUpperCase(),
-      email: safeString(formData.email).toLowerCase(),
-      phone: safeString(formData.phone),
-      status: safeString(formData.status || "Disponible"),
-      address: safeString(formData.address),
-      nationality: safeString(formData.nationality || "Chilena"),
-      sex: safeString(formData.sex || "Masculino"),
+    const driverData = cleanData({
+      fullName: String(formData.fullName || "").toUpperCase(),
+      rut: String(formData.rut || "").toUpperCase(),
+      email: String(formData.email || "").toLowerCase(),
+      phone: String(formData.phone || ""),
+      status: String(formData.status || "Disponible"),
+      address: String(formData.address || ""),
+      nationality: String(formData.nationality || "Chilena"),
+      sex: String(formData.sex || "Masculino"),
       birthDate: formData.birthDate || null,
       createdAt: serverTimestamp(),
-    };
+    });
 
     const docRef = await addDoc(collection(db, "drivers"), driverData);
     return String(docRef.id);
@@ -43,20 +59,21 @@ export async function addDriver(db: Firestore, formData: any): Promise<string> {
 
 export async function updateDriver(db: Firestore, id: any, formData: any) {
   try {
-    const driverId = resolveId(id);
+    const driverId = safeId(id);
+    if (!driverId) throw new Error("ID de conductor inválido para actualizar");
 
-    const driverData = {
-      fullName: safeString(formData.fullName).toUpperCase(),
-      rut: safeString(formData.rut).toUpperCase(),
-      email: safeString(formData.email).toLowerCase(),
-      phone: safeString(formData.phone),
-      status: safeString(formData.status || "Disponible"),
-      address: safeString(formData.address),
-      nationality: safeString(formData.nationality || "Chilena"),
-      sex: safeString(formData.sex || "Masculino"),
+    const driverData = cleanData({
+      fullName: String(formData.fullName || "").toUpperCase(),
+      rut: String(formData.rut || "").toUpperCase(),
+      email: String(formData.email || "").toLowerCase(),
+      phone: String(formData.phone || ""),
+      status: String(formData.status || "Disponible"),
+      address: String(formData.address || ""),
+      nationality: String(formData.nationality || "Chilena"),
+      sex: String(formData.sex || "Masculino"),
       birthDate: formData.birthDate || null,
       updatedAt: serverTimestamp(),
-    };
+    });
 
     const driverRef = doc(db, "drivers", driverId);
     await updateDoc(driverRef, driverData);
@@ -68,7 +85,8 @@ export async function updateDriver(db: Firestore, id: any, formData: any) {
 
 export async function removeDriver(db: Firestore, id: any) {
   try {
-    const driverId = resolveId(id);
+    const driverId = safeId(id);
+    if (!driverId) return;
     await deleteDoc(doc(db, "drivers", driverId));
   } catch (error) {
     console.error("ERROR FIREBASE DELETE:", error);

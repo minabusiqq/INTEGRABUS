@@ -26,7 +26,7 @@ export const driverFormSchema = z.object({
   rut: z.string().min(1, 'RUT es requerido.'),
   birthDate: z.string().nullable().optional(),
   address: z.string().min(1, 'La dirección es requerida.'),
-  phone: z.string().min(1, 'El teléfono es requerido.'),
+  phone: String(z.string().min(1, 'El teléfono es requerido.')),
   nationality: z.string().min(1, 'La nacionalidad es requerida.'),
   sex: z.string().min(1, 'El sexo es requerido.'),
   status: z.enum([
