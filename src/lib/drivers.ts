@@ -2,20 +2,18 @@
 
 import {
   collection,
-  addDoc,
   doc,
+  setDoc,
   updateDoc,
   Firestore,
   serverTimestamp,
 } from 'firebase/firestore';
 
 /**
- * PERSISTENCIA BLINDADA CONDUCTORES
- * Sigue estrictamente la regla: docId = String(id)
- * Elimina undefined para evitar crash del SDK.
+ * LIMPIEZA NUCLEAR DE DATOS
+ * Elimina cualquier rastro de undefined que rompa el SDK de Firestore.
  */
-
-function cleanData(obj: any) {
+function sanitizeData(obj: any) {
     const clean: any = {};
     Object.keys(obj).forEach(key => {
         if (obj[key] !== undefined && obj[key] !== null) {
@@ -25,27 +23,43 @@ function cleanData(obj: any) {
     return clean;
 }
 
+/**
+ * PERSISTENCIA BLINDADA CONDUCTORES
+ * Sigue estrictamente la regla: docId = String(id)
+ */
 export async function addDriver(db: Firestore, formData: any): Promise<string> {
-  const dataToSave = cleanData({
+  if (!db) throw new Error("Database not available");
+  
+  const colRef = collection(db, "drivers");
+  const newDocRef = doc(colRef);
+  
+  const dataToSave = sanitizeData({
     ...formData,
+    id: String(newDocRef.id),
     createdAt: serverTimestamp(),
   });
-  const docRef = await addDoc(collection(db, "drivers"), dataToSave);
-  return String(docRef.id);
+
+  await setDoc(newDocRef, dataToSave);
+  return String(newDocRef.id);
 }
 
 export async function updateDriver(db: Firestore, id: any, formData: any) {
-  // REGLA CRITICA: Casting forzado a String para evitar indexOf error
+  if (!db) throw new Error("Database not available");
+  
+  // REGLA CRITICA: Casting forzado a String para evitar e.indexOf error
   const docId = String(id);
-  if (!docId || docId === "[object Object]") {
-      throw new Error("ID de conductor inválido detectado en la persistencia.");
+  
+  if (!docId || docId === "" || docId === "[object Object]") {
+      console.error("FATAL: Se intentó actualizar un conductor con un ID inválido:", id);
+      throw new Error("ID de conductor corrupto detectado.");
   }
 
   const driverRef = doc(db, "drivers", docId);
-  const dataToUpdate = cleanData({
+  const dataToUpdate = sanitizeData({
     ...formData,
     updatedAt: serverTimestamp(),
   });
 
-  await updateDoc(driverRef, dataToUpdate);
+  // Usamos setDoc con merge para mayor estabilidad en el SDK
+  await setDoc(driverRef, dataToUpdate, { merge: true });
 }

@@ -21,8 +21,6 @@ import {
   Fuel,
   Truck,
   Users,
-  CalendarDays,
-  Zap,
   FlaskConical,
   FileArchive,
   Calculator,
@@ -64,10 +62,6 @@ export function LayoutClient({ children }: { children: ReactNode }) {
         <Sidebar className='hide-on-print'>
             <SidebarHeader>
                 <div className="flex items-center justify-center p-4">
-                    {/* 
-                        REGLA: Blindaje de imagen contra error 404.
-                        Si la URL no es válida, no intenta cargar la imagen.
-                    */}
                     {integrabusLogoUrl && !integrabusLogoUrl.includes('/images/logo.png') ? (
                         <img src={integrabusLogoUrl} alt="Integrabus Logo" className="h-12 object-contain" />
                     ) : (

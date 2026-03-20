@@ -52,6 +52,7 @@ export function DriverForm({ driver }: { driver?: any }) {
 
   useEffect(() => {
     if (driver) {
+      // CIRUGIA DE DATOS: Aseguramos que solo strings entren al formulario
       form.reset({
         fullName: String(driver.fullName || ""),
         rut: String(driver.rut || ""),
@@ -67,11 +68,16 @@ export function DriverForm({ driver }: { driver?: any }) {
   }, [driver, form]);
 
   async function onSubmit(values: any) {
-    if (!firestore) return;
+    if (!firestore) {
+        toast({ variant: 'destructive', title: 'Error de Sistema' });
+        return;
+    }
+
     try {
       if (driver && driver.id) {
-        // CIRUGIA DE ID: Forzado a String
-        await updateDriver(firestore, String(driver.id), values);
+        // BLINDAJE DE ID: Casting forzado a String antes de persistencia
+        const cleanId = String(driver.id);
+        await updateDriver(firestore, cleanId, values);
         toast({ title: 'CONDUCTOR ACTUALIZADO' });
       } else {
         await addDriver(firestore, values);
@@ -158,7 +164,7 @@ export function DriverForm({ driver }: { driver?: any }) {
 
         <div className="flex justify-end gap-4 p-6 bg-white border rounded-xl shadow-xl">
           <Button type="button" variant="ghost" onClick={() => router.back()} className="font-bold uppercase text-xs">Cerrar</Button>
-          <Button type="submit" disabled={isSubmitting} className="px-12 font-black h-12 uppercase tracking-widest text-sm">
+          <Button type="submit" disabled={isSubmitting} className="px-12 font-black h-12 uppercase tracking-widest text-sm bg-primary text-white hover:bg-primary/90">
             {isSubmitting ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <Save className="mr-2 h-4 w-4" />}
             {driver?.id ? 'Actualizar Registro' : 'Registrar'}
           </Button>

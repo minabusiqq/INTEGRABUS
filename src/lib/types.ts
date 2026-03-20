@@ -5,9 +5,6 @@ import { Timestamp } from "firebase/firestore";
 export type VehicleStatus = 'Active' | 'In Route' | 'Maintenance' | 'Retired';
 export type VehicleType = 'Bus' | 'Minibus';
 
-export type MaintenanceType = 'Correctivo' | 'Preventivo' | 'Predictivo';
-export type MaintenanceStatus = 'En Progreso' | 'Finalizado';
-
 export type Vehicle = {
   id: string;
   busNumber: string;

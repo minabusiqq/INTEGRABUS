@@ -23,7 +23,7 @@ export function useDoc<T = any>(memoizedDocRef: DocumentReference<DocumentData> 
 
     const unsubscribe = onSnapshot(memoizedDocRef, (snapshot: DocumentSnapshot<DocumentData>) => {
       if (snapshot.exists()) {
-        // REGLA CRITICA: ID forzado a String en la fuente
+        // REGLA CRITICA: ID forzado a String en la fuente para evitar indexOf error
         setData({ 
           ...(snapshot.data() as T), 
           id: String(snapshot.id) 
