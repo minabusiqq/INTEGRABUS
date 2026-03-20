@@ -100,14 +100,6 @@ export function LayoutClient({ children }: { children: ReactNode }) {
                       </SidebarMenuItem>
                       <SidebarMenuItem className="pl-5">
                       <SidebarMenuButton asChild>
-                          <Link href="/schedules" prefetch={false} onClick={handleLinkClick}>
-                          <CalendarDays />
-                          Programación
-                          </Link>
-                      </SidebarMenuButton>
-                      </SidebarMenuItem>
-                      <SidebarMenuItem className="pl-5">
-                      <SidebarMenuButton asChild>
                           <Link href="/approvals" prefetch={false} onClick={handleLinkClick}>
                           <ClipboardCheck />
                           Aprobación Checklist

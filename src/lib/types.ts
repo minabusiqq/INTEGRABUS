@@ -27,6 +27,14 @@ export type Vehicle = {
   lastCirculationPermitDate?: string | null;
   nextCirculationPermitDate?: string | null;
   lastMaintenanceDate?: string | null;
+  technicalRevisionUrl?: string | null;
+  circulationPermitUrl?: string | null;
+  soapUrl?: string | null;
+  ds80Url?: string | null;
+  maintenanceUrls?: string[];
+  additionalInsuranceUrls?: string[];
+  otherDocumentsUrls?: string[];
+  customFields?: Record<string, string>;
 };
 
 export type DriverStatus =
@@ -107,26 +115,6 @@ export interface UserProfile {
     email: string;
     role: 'admin' | 'viewer';
     createdAt: any;
-}
-
-export interface ServiceSchedule {
-    id: string;
-    createdAt: any;
-    date: string;
-    timeAtBase: string;
-    timeAtPosition: string;
-    serviceStartTime: string;
-    estimatedArrivalTime: string;
-    origin: string;
-    destination: string;
-    intermediateStops?: string;
-    serviceDescription: string;
-    client: string;
-    spotServiceDetails?: string;
-    vehicleId: string;
-    driver1Id: string;
-    driver2Id?: string;
-    status: 'Programado' | 'Confirmado' | 'En Curso' | 'En Ruta' | 'Completado' | 'Cancelado' | 'Retrasado';
 }
 
 export interface MiniDashData {

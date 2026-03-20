@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 import React, { useEffect, useState } from 'react';
 import { useCollection, useMemoFirebase, useFirestore, useUser } from '@/firebase';
 import { collection, query, orderBy, getDocs, collectionGroup } from 'firebase/firestore';
-import type { Vehicle, Driver, ServiceSchedule, AlcoholTest, Novedad, Talk } from '@/lib/types';
+import type { Vehicle, Driver, AlcoholTest, Novedad, Talk } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PageShell } from '@/components/page-shell';
 import { MiniDashStats } from '@/components/minidash/minidash-stats';
@@ -55,12 +55,6 @@ export default function Dashboard() {
     [firestore]
   );
   const { data: records } = useCollection<AlcoholTest>(alcoholTestsQuery);
-  
-  const schedulesQuery = useMemoFirebase(
-    () => (firestore ? query(collection(firestore, 'schedules'), orderBy('date', 'desc')) : null), 
-    [firestore]
-  );
-  const { data: schedules } = useCollection<ServiceSchedule>(schedulesQuery);
 
   useEffect(() => {
     async function fetchAggregatedData() {
@@ -101,14 +95,12 @@ export default function Dashboard() {
       <div className="space-y-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto pb-20">
         <MiniDashStats />
         
-        {/* GRID ACTUALIZADO SIN EXPEDIENTES DE PERSONAL (LICENCIAS/EXAMENES) */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 auto-rows-fr">
           <BirthdayAlerts drivers={drivers || []} />
           <NewChecklistAlerts />
           <NovedadAlerts novedades={novedades || []} />
-          <DriverComplianceAlert schedules={schedules || []} records={records || []} drivers={drivers || []} />
+          <DriverComplianceAlert schedules={[]} records={records || []} drivers={drivers || []} />
           <ExpiringDocumentsAlerts vehicles={vehicles || []} isLoading={isLoadingVehicles} />
-          {/* Se ha eliminado ExpiringDriverDocumentsAlerts para remover rastro de licencias/exámenes */}
         </div>
         
         <div className="space-y-8 mt-12">

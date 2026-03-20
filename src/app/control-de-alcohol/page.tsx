@@ -4,8 +4,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { UploadCloud, FileText, History, Trash2, Loader2 } from "lucide-react";
 import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
-import { collection, query, orderBy, where } from "firebase/firestore";
-import type { AlcoholTest, AlcoholTestUploadData, Driver, ServiceSchedule } from "@/lib/types";
+import { collection, query, orderBy } from "firebase/firestore";
+import type { AlcoholTest, AlcoholTestUploadData, Driver } from "@/lib/types";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { format } from 'date-fns';
@@ -25,7 +25,6 @@ import { useToast } from "@/hooks/use-toast";
 import { deleteAlcoholTest, addAlcoholTestsBatch } from "@/lib/pheobus";
 import { useState, useEffect } from "react";
 import * as XLSX from 'xlsx';
-import { DriverComplianceDashboard } from "@/components/control-de-alcohol/DriverComplianceDashboard";
 import { StaffComplianceDashboard } from "@/components/control-de-alcohol/StaffComplianceDashboard";
 import { AbsenceForm } from "@/components/control-de-alcohol/AbsenceForm";
 import { DailyComplianceChart } from "@/components/control-de-alcohol/DailyComplianceChart";
@@ -38,10 +37,6 @@ const initialAdministrativeStaff: any[] = [
     { name: 'Oliver Rojas', rut: '15694418-1' },
     { name: 'Felipe Acosta', rut: '18006825-2' },
     { name: 'Alejandro Ocaranza', rut: 'S/I' },
-];
-
-const initialInterns: any[] = [
-    { name: 'Matias Valenzuela', rut: '21371739-1' },
 ];
 
 function LoadingSkeleton() {
@@ -63,17 +58,11 @@ export default function ControlDeAlcoholPage() {
     const { toast } = useToast();
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
     const [isProcessing, setIsProcessing] = useState(false);
-    const [interns, setInterns] = useState<any[]>(initialInterns);
     
     // State for absence form dialog
     const [absenceFormOpen, setAbsenceFormOpen] = useState(false);
     const [selectedStaff, setSelectedStaff] = useState<any | null>(null);
     const [refreshAbsences, setRefreshAbsences] = useState(0);
-    const [today, setToday] = useState('');
-
-    useEffect(() => {
-        setToday(format(new Date(), 'yyyy-MM-dd'));
-    }, []);
 
     const alcoholTestsQuery = useMemoFirebase(
         () => firestore ? query(collection(firestore, 'alcoholTests'), orderBy('timestamp', 'desc')) : null,
@@ -87,24 +76,13 @@ export default function ControlDeAlcoholPage() {
     );
     const { data: drivers, isLoading: isLoadingDrivers } = useCollection<Driver>(driversQuery);
 
-    const schedulesQuery = useMemoFirebase(
-        () => (firestore && today) ? query(collection(firestore, 'schedules'), where('date', '==', today)) : null,
-        [firestore, today]
-    );
-    const { data: schedules, isLoading: isLoadingSchedules } = useCollection<ServiceSchedule>(schedulesQuery);
-
-    const isLoading = isLoadingTests || isLoadingDrivers || isLoadingSchedules;
+    const isLoading = isLoadingTests || isLoadingDrivers;
 
     const handleOpenAbsenceForm = (staff: { name: string, rut: string }) => {
         setSelectedStaff(staff);
         setAbsenceFormOpen(true);
     };
     
-    const handleDeleteIntern = (rut: string) => {
-        setInterns(prev => prev.filter(p => p.rut !== rut));
-        toast({ title: 'Practicante Eliminado', description: 'El practicante ha sido removido de la lista de seguimiento.' });
-    };
-
     const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
         if (file) {
@@ -248,25 +226,11 @@ export default function ControlDeAlcoholPage() {
                     <LoadingSkeleton />
                 ) : (
                     <>
-                        <DriverComplianceDashboard
-                            schedules={schedules || []}
-                            records={records || []}
-                            drivers={drivers || []}
-                            onJustify={(driver) => handleOpenAbsenceForm({ name: driver.fullName, rut: driver.rut })}
-                        />
                         <StaffComplianceDashboard 
                             title="Cumplimiento del Personal Administrativo"
                             staff={initialAdministrativeStaff}
                             records={records || []}
                             showDelete={false}
-                            onJustify={handleOpenAbsenceForm}
-                        />
-                         <StaffComplianceDashboard 
-                            title="Cumplimiento de Practicantes"
-                            staff={interns}
-                            records={records || []}
-                            onDeleteStaff={handleDeleteIntern}
-                            showDelete={true}
                             onJustify={handleOpenAbsenceForm}
                         />
                          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -397,4 +361,3 @@ export default function ControlDeAlcoholPage() {
         </PageShell>
     );
 }
-  
