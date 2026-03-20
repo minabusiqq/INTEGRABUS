@@ -2,6 +2,10 @@
 
 import * as z from 'zod';
 
+/**
+ * REGLA DE ORO: El esquema debe ser un objeto Zod puro.
+ * No envolver en String() ni transformar.
+ */
 export const driverFormSchema = z.object({
   fullName: z.string().min(1, 'Nombres y apellidos son requeridos.'),
   rut: z.string().min(1, 'RUT es requerido.'),

@@ -135,13 +135,13 @@ export default function ControlDeAlcoholPage() {
                     const timeValue = row[timeIndex];
 
                     if (!(dateValue instanceof Date) || typeof timeValue !== 'string') {
-                         console.warn(`Fila ${'headerRowIndex + index + 2'} ignorada: Fecha u hora no son del tipo esperado.`);
+                         console.warn(`Fila ${headerRowIndex + index + 2} ignorada: Fecha u hora no son del tipo esperado.`);
                          return acc;
                     }
 
                     const timeParts = timeValue.split(':');
                     if (timeParts.length < 2) { // Allow for HH:mm or HH:mm:ss
-                        console.warn(`Fila ${'headerRowIndex + index + 2'} ignorada: Formato de hora inválido. Se recibió "${timeValue}"`);
+                        console.warn(`Fila ${headerRowIndex + index + 2} ignorada: Formato de hora inválido. Se recibió "${timeValue}"`);
                         return acc;
                     }
 
@@ -150,7 +150,7 @@ export default function ControlDeAlcoholPage() {
                     const seconds = timeParts.length > 2 ? parseInt(timeParts[2], 10) : 0;
 
                     if (isNaN(hours) || isNaN(minutes) || isNaN(seconds)) {
-                        console.warn(`Fila ${'headerRowIndex + index + 2'} ignorada: Componentes de hora inválidos.`);
+                        console.warn(`Fila ${headerRowIndex + index + 2} ignorada: Componentes de hora inválidos.`);
                         return acc;
                     }
 
@@ -158,7 +158,7 @@ export default function ControlDeAlcoholPage() {
                     finalDate.setHours(hours, minutes, seconds);
 
                     if (isNaN(finalDate.getTime())) {
-                        console.warn(`Fila ${'headerRowIndex + index + 2'} ignorada: Fecha/hora final inválida.`);
+                        console.warn(`Fila ${headerRowIndex + index + 2} ignorada: Fecha/hora final inválida.`);
                         return acc;
                     }
                     

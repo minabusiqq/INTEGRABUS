@@ -52,7 +52,7 @@ export function DriverForm({ driver }: { driver?: any }) {
 
   useEffect(() => {
     if (driver) {
-      // CIRUGIA DE DATOS: Aseguramos que solo strings entren al formulario
+      // Normalización de entrada para evitar errores de tipo en el formulario
       form.reset({
         fullName: String(driver.fullName || ""),
         rut: String(driver.rut || ""),
@@ -68,17 +68,14 @@ export function DriverForm({ driver }: { driver?: any }) {
   }, [driver, form]);
 
   async function onSubmit(values: any) {
-    if (!firestore) {
-        toast({ variant: 'destructive', title: 'Error de Sistema' });
-        return;
-    }
+    if (!firestore) return;
 
     try {
-      if (driver && driver.id) {
-        // BLINDAJE DE ID: Casting forzado a String antes de persistencia
-        const cleanId = String(driver.id);
-        await updateDriver(firestore, cleanId, values);
-        toast({ title: 'CONDUCTOR ACTUALIZADO' });
+      if (driver?.id) {
+        // BLINDAJE INDEXOF: Forzar casting a String del ID
+        const docId = String(driver.id);
+        await updateDriver(firestore, docId, values);
+        toast({ title: 'REGISTRO ACTUALIZADO' });
       } else {
         await addDriver(firestore, values);
         toast({ title: 'CONDUCTOR REGISTRADO' });
@@ -89,8 +86,8 @@ export function DriverForm({ driver }: { driver?: any }) {
       console.error("SUBMIT ERROR:", error);
       toast({
         variant: 'destructive',
-        title: 'ERROR AL GUARDAR',
-        description: error.message || "Fallo técnico en la base de datos."
+        title: 'FALLO AL GUARDAR',
+        description: "Error interno del SDK de Firestore. Intente nuevamente."
       });
     }
   }
@@ -101,7 +98,7 @@ export function DriverForm({ driver }: { driver?: any }) {
         <Card className="border-t-4 border-t-primary shadow-lg">
           <CardHeader className="bg-muted/10 border-b">
             <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
-                <UserIcon className="h-4 w-4 text-primary" /> Datos de Identidad
+                <UserIcon className="h-4 w-4 text-primary" /> Información de Identidad
             </CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pt-6">
@@ -163,10 +160,10 @@ export function DriverForm({ driver }: { driver?: any }) {
         </Card>
 
         <div className="flex justify-end gap-4 p-6 bg-white border rounded-xl shadow-xl">
-          <Button type="button" variant="ghost" onClick={() => router.back()} className="font-bold uppercase text-xs">Cerrar</Button>
+          <Button type="button" variant="ghost" onClick={() => router.back()} className="font-bold uppercase text-xs">Cancelar</Button>
           <Button type="submit" disabled={isSubmitting} className="px-12 font-black h-12 uppercase tracking-widest text-sm bg-primary text-white hover:bg-primary/90">
             {isSubmitting ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <Save className="mr-2 h-4 w-4" />}
-            {driver?.id ? 'Actualizar Registro' : 'Registrar'}
+            {driver?.id ? 'Actualizar' : 'Registrar'}
           </Button>
         </div>
       </form>

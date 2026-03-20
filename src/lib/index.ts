@@ -7,7 +7,6 @@ export * from './checklist';
 export * from './data';
 export * from './drivers';
 export * from './fuel-actions';
-export * from './schedules';
 export * from './storage';
 export * from './tires';
 export * from './quotes';

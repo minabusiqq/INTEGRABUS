@@ -135,6 +135,8 @@ export interface AlcoholTest {
     uploadBatchId: string;
 }
 
+export type AlcoholTestUploadData = Omit<AlcoholTest, 'id'>;
+
 export interface Talk {
   id: string;
   date: Timestamp;

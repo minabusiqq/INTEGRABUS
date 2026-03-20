@@ -10,8 +10,8 @@ import {
 } from 'firebase/firestore';
 
 /**
- * LIMPIEZA NUCLEAR DE DATOS
- * Elimina cualquier rastro de undefined que rompa el SDK de Firestore.
+ * LIMPIEZA DE DATOS
+ * Elimina undefined para que el SDK de Firestore no colapse.
  */
 function sanitizeData(obj: any) {
     const clean: any = {};
@@ -24,8 +24,8 @@ function sanitizeData(obj: any) {
 }
 
 /**
- * PERSISTENCIA BLINDADA CONDUCTORES
- * Sigue estrictamente la regla: docId = String(id)
+ * PERSISTENCIA CONDUCTORES
+ * REGLA DE ORO: El ID siempre se fuerza a String.
  */
 export async function addDriver(db: Firestore, formData: any): Promise<string> {
   if (!db) throw new Error("Database not available");
@@ -46,12 +46,11 @@ export async function addDriver(db: Firestore, formData: any): Promise<string> {
 export async function updateDriver(db: Firestore, id: any, formData: any) {
   if (!db) throw new Error("Database not available");
   
-  // REGLA CRITICA: Casting forzado a String para evitar e.indexOf error
+  // BLINDAJE INDEXOF: Forzar casting a String
   const docId = String(id);
   
   if (!docId || docId === "" || docId === "[object Object]") {
-      console.error("FATAL: Se intentó actualizar un conductor con un ID inválido:", id);
-      throw new Error("ID de conductor corrupto detectado.");
+      throw new Error("ID de conductor inválido detectado.");
   }
 
   const driverRef = doc(db, "drivers", docId);
@@ -60,6 +59,5 @@ export async function updateDriver(db: Firestore, id: any, formData: any) {
     updatedAt: serverTimestamp(),
   });
 
-  // Usamos setDoc con merge para mayor estabilidad en el SDK
-  await setDoc(driverRef, dataToUpdate, { merge: true });
+  await updateDoc(driverRef, dataToUpdate);
 }

@@ -62,13 +62,7 @@ export function LayoutClient({ children }: { children: ReactNode }) {
         <Sidebar className='hide-on-print'>
             <SidebarHeader>
                 <div className="flex items-center justify-center p-4">
-                    {integrabusLogoUrl && !integrabusLogoUrl.includes('/images/logo.png') ? (
-                        <img src={integrabusLogoUrl} alt="Integrabus Logo" className="h-12 object-contain" />
-                    ) : (
-                        <div className="h-12 flex items-center justify-center">
-                            <span className="font-black text-xl text-white tracking-tighter">MINA<span className="text-blue-400">BUS</span></span>
-                        </div>
-                    )}
+                    <img src={integrabusLogoUrl} alt="Integrabus Logo" className="h-12" />
                 </div>
             </SidebarHeader>
             <SidebarContent>
@@ -139,7 +133,7 @@ export function LayoutClient({ children }: { children: ReactNode }) {
                  <SidebarMenuItem>
                     <SidebarMenuButton asChild>
                         <Link href="/flash-reports" prefetch={false} onClick={handleLinkClick}>
-                        <Zap />
+                        <AlertTriangle />
                         Reporte Flash
                         </Link>
                     </SidebarMenuButton>
@@ -229,7 +223,7 @@ export function LayoutClient({ children }: { children: ReactNode }) {
             </SidebarMenu>
             </SidebarContent>
             <SidebarFooter>
-                <div className='relative z-10 p-2 text-center text-xs text-sidebar-foreground/50 font-sans uppercase font-bold tracking-tighter'>
+                <div className='relative z-10 p-2 text-center text-xs text-sidebar-foreground/50'>
                     IntegraBus | MinaBus @2025
                 </div>
             </SidebarFooter>
@@ -250,8 +244,8 @@ export function LayoutClient({ children }: { children: ReactNode }) {
             <div className="flex-grow">
               <main>{children}</main>
             </div>
-            <footer className="w-full py-4 text-center text-xs text-muted-foreground font-sans uppercase font-black opacity-50">
-                IntegraBus | Sistema de Control de Flota MinaBus
+            <footer className="w-full py-4 text-center text-xs text-muted-foreground font-sans">
+                IntegraBus | MinaBus Todos los derechos reservados 2025@
             </footer>
         </SidebarInset>
     </>
