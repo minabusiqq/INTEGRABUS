@@ -53,13 +53,25 @@ export type Driver = {
     sex: string;
     status: DriverStatus;
     email: string;
+    licenses: string[];
+    licenseExpiryDate?: string | null;
+    nextOccupationalExamDate?: string | null;
+    proximosExamenesGranAlturaGeografica?: string | null;
+    proximaEvaluacionPsicolaboral?: string | null;
+    preOccupationalExamDate?: string | null;
     photoUrl?: string | null;
+    licenciaConducirUrl?: string | null;
     cedulaIdentidadUrl?: string | null;
     hojaDeVidaConductorUrl?: string | null;
     certificadoAntecedentesPenalesUrl?: string | null;
     cvUrl?: string | null;
     contratoTrabajoUrl?: string | null;
     previsionUrl?: string | null;
+    informeEvaluacionPreocupacionalUrl?: string | null;
+    resultadoExamenDrogasUrl?: string | null;
+    psicosensotecnicoUrl?: string | null;
+    informeEvaluacionPreocupacionalGranAlturaUrl?: string | null;
+    informeEvaluacionPsicolaboralUrl?: string | null;
     acreditacionTeckUrl?: string | null;
     acreditacionCollahuasiUrl?: string | null;
     acreditacionQuebradaBlancaUrl?: string | null;
@@ -103,8 +115,11 @@ export type FuelLog = {
   timestamp: any;
   mileage: number;
   liters: number;
-  kmPerLiter?: number;
+  pricePerLiter?: number;
+  kilometersTraveled?: number;
   litersPerKm?: number;
+  kmPerLiter?: number;
+  previousMileage?: number;
 };
 
 export interface UserProfile {
@@ -135,18 +150,6 @@ export interface AlcoholTest {
     uploadBatchId: string;
 }
 
-export type AlcoholTestUploadData = Omit<AlcoholTest, 'id'>;
-
-export interface Talk {
-  id: string;
-  date: Timestamp;
-  topic: string;
-  presenter: string;
-  participants: { name: string, rut: string }[];
-  signatureSheetUrl: string | null;
-  createdAt: Timestamp;
-}
-
 export interface Novedad {
   id: string;
   type: 'incidente' | 'falla_mecanica';
@@ -172,4 +175,14 @@ export interface Quote {
     servicios: any[];
     totalGeneral: number;
     status: 'Pendiente' | 'Aceptada' | 'Rechazada' | 'Facturada' | 'Pagada';
+}
+
+export interface Absence {
+  id: string;
+  staffRut: string;
+  staffName: string;
+  startDate: Timestamp;
+  endDate: Timestamp;
+  reason: string;
+  createdAt: any;
 }
