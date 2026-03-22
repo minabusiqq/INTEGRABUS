@@ -29,6 +29,7 @@ export default function DriversPage() {
   
   const { data: drivers, isLoading } = useCollection<Driver>(driversQuery);
 
+  // REGLA DE ORO: Filtrado con casting forzado a String para evitar indexOf error
   const selectedDriver = useMemo(() => {
     if (!Array.isArray(drivers) || selectedDriverId === 'none') return null;
     return drivers.find(d => String(d.id) === selectedDriverId);
@@ -74,7 +75,7 @@ export default function DriversPage() {
                         {Array.isArray(drivers) && drivers
                           .filter((driver) => driver && driver.id)
                           .map((driver) => (
-                              <SelectItem key={String(driver.id)} value={String(driver.id || "")}>
+                              <SelectItem key={String(driver.id)} value={String(driver.id)}>
                                 {String(driver.fullName || "SIN NOMBRE")} ({String(driver.rut || "")})
                               </SelectItem>
                             ))

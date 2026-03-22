@@ -10,7 +10,7 @@ import {
 } from 'firebase/firestore';
 
 /**
- * LIMPIEZA DE DATOS
+ * LIMPIEZA DE DATOS RADICAL
  * Elimina undefined para que el SDK de Firestore no colapse.
  */
 function sanitizeData(obj: any) {
@@ -24,33 +24,35 @@ function sanitizeData(obj: any) {
 }
 
 /**
- * PERSISTENCIA CONDUCTORES
- * REGLA DE ORO: El ID siempre se fuerza a String.
+ * PERSISTENCIA CONDUCTORES - BLINDAJE TOTAL
+ * REGLA DE ORO: El ID siempre se fuerza a String antes de doc().
  */
 export async function addDriver(db: Firestore, formData: any): Promise<string> {
   if (!db) throw new Error("Database not available");
   
   const colRef = collection(db, "drivers");
   const newDocRef = doc(colRef);
+  const docId = String(newDocRef.id);
   
   const dataToSave = sanitizeData({
     ...formData,
-    id: String(newDocRef.id),
+    id: docId,
     createdAt: serverTimestamp(),
   });
 
   await setDoc(newDocRef, dataToSave);
-  return String(newDocRef.id);
+  return docId;
 }
 
 export async function updateDriver(db: Firestore, id: any, formData: any) {
   if (!db) throw new Error("Database not available");
   
-  // BLINDAJE INDEXOF: Forzar casting a String
+  // BLINDAJE ANTI-CRASH: Forzar casting a String
   const docId = String(id);
   
   if (!docId || docId === "" || docId === "[object Object]") {
-      throw new Error("ID de conductor inválido detectado.");
+      console.error("ERROR CRITICO: Se intentó guardar un conductor con ID inválido:", id);
+      throw new Error("ID de conductor inválido detectado en la persistencia.");
   }
 
   const driverRef = doc(db, "drivers", docId);

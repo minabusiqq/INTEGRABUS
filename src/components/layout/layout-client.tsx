@@ -32,13 +32,41 @@ import {
 import Link from 'next/link';
 import { UserNav } from '@/components/user-nav';
 import { usePathname } from 'next/navigation';
-import { type ReactNode } from 'react';
+import { type ReactNode, useState, useEffect } from 'react';
 import { PageHeaderWave } from '@/components/ui/page-header-wave';
 import { ClientOnly } from '@/components/client-only';
 import { useSettings } from '@/firebase/settings-provider';
 import { SelfDestruct } from '@/components/admin/self-destruct';
 
 const PUBLIC_PATHS = ['/login', '/signup', '/checklist'];
+
+/**
+ * ERROR BOUNDARY CLIENTE
+ * Captura errores de renderizado para evitar ChunkLoadError visuales.
+ */
+function UIErrorBoundary({ children }: { children: ReactNode }) {
+  const [hasError, setHasError] = useState(false);
+  useEffect(() => {
+    const handleError = (e: ErrorEvent) => {
+      if (e.message.includes('ChunkLoadError')) setHasError(true);
+    };
+    window.addEventListener('error', handleError);
+    return () => window.removeEventListener('error', handleError);
+  }, []);
+
+  if (hasError) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-slate-50 p-4 text-center">
+        <div className="max-w-md bg-white p-8 rounded-xl shadow-lg border-t-4 border-red-600">
+          <h2 className="text-xl font-black mb-4">ERROR DE CARGA</h2>
+          <p className="text-sm text-slate-600 mb-6">Se detectó un fallo al cargar los recursos del sistema. Por favor, recarga la aplicación.</p>
+          <button onClick={() => window.location.reload()} className="bg-primary text-white px-6 py-2 rounded font-bold">REINTENTAR</button>
+        </div>
+      </div>
+    );
+  }
+  return children;
+}
 
 export function LayoutClient({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -58,7 +86,7 @@ export function LayoutClient({ children }: { children: ReactNode }) {
   }
 
   return (
-    <>
+    <UIErrorBoundary>
         <Sidebar className='hide-on-print'>
             <SidebarHeader>
                 <div className="flex items-center justify-center p-4">
@@ -248,6 +276,6 @@ export function LayoutClient({ children }: { children: ReactNode }) {
                 IntegraBus | MinaBus Todos los derechos reservados 2025@
             </footer>
         </SidebarInset>
-    </>
+    </UIErrorBoundary>
   );
 }
