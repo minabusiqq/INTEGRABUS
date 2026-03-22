@@ -54,11 +54,15 @@ export type Driver = {
     status: DriverStatus;
     email: string;
     licenses: string[];
+    
+    // Fechas
     licenseExpiryDate?: string | null;
     nextOccupationalExamDate?: string | null;
     proximosExamenesGranAlturaGeografica?: string | null;
     proximaEvaluacionPsicolaboral?: string | null;
     preOccupationalExamDate?: string | null;
+
+    // Documentos Individuales
     photoUrl?: string | null;
     licenciaConducirUrl?: string | null;
     cedulaIdentidadUrl?: string | null;
@@ -67,14 +71,20 @@ export type Driver = {
     cvUrl?: string | null;
     contratoTrabajoUrl?: string | null;
     previsionUrl?: string | null;
+
+    // Exámenes
     informeEvaluacionPreocupacionalUrl?: string | null;
     resultadoExamenDrogasUrl?: string | null;
     psicosensotecnicoUrl?: string | null;
     informeEvaluacionPreocupacionalGranAlturaUrl?: string | null;
     informeEvaluacionPsicolaboralUrl?: string | null;
+    
+    // Acreditaciones y otros (single)
     acreditacionTeckUrl?: string | null;
     acreditacionCollahuasiUrl?: string | null;
     acreditacionQuebradaBlancaUrl?: string | null;
+    
+    // Documentos Múltiples (Arrays)
     cursosMutualUrls?: string[];
     cursosCmdicUrls?: string[];
     cursosTeckUrls?: string[];
