@@ -8,7 +8,6 @@ import { format } from 'date-fns';
 /**
  * SERVICIO PROFESIONAL DE EXPORTACIÓN DE AUDITORÍA
  * Genera un archivo .xlsx con metadatos y vínculos a documentos en Storage.
- * Blindado contra errores de tipo y valores nulos.
  */
 export function exportDatabaseToExcel(drivers: any[]) {
   if (!drivers || !Array.isArray(drivers) || drivers.length === 0) {
@@ -19,7 +18,15 @@ export function exportDatabaseToExcel(drivers: any[]) {
   try {
     const data = drivers.map(d => {
       // Helper para normalizar strings y evitar crashes
-      const s = (val: any) => val ? String(val) : "";
+      const s = (val: any) => {
+          if (val === null || val === undefined) return "";
+          if (typeof val === 'object') {
+              if (val.seconds) return format(new Date(val.seconds * 1000), 'dd/MM/yyyy HH:mm');
+              return JSON.stringify(val);
+          }
+          return String(val);
+      };
+      
       const joinUrls = (urls: any) => Array.isArray(urls) ? urls.join(' | ') : s(urls);
 
       return {
