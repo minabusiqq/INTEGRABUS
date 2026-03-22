@@ -70,6 +70,7 @@ export function DriverForm({ driver }: { driver?: any }) {
     if (!firestore) return;
 
     try {
+      // REGLA DE ORO: Casting forzado de ID a String para evitar indexOf error
       if (driver?.id) {
         const docId = String(driver.id);
         await updateDriver(firestore, docId, values);
@@ -85,7 +86,7 @@ export function DriverForm({ driver }: { driver?: any }) {
       toast({
         variant: 'destructive',
         title: 'FALLO AL GUARDAR',
-        description: "Error interno del SDK de Firestore. Intente nuevamente."
+        description: "Error interno del SDK de Firestore. El sistema ha bloqueado un tipo de dato incompatible."
       });
     }
   }
@@ -159,9 +160,9 @@ export function DriverForm({ driver }: { driver?: any }) {
 
         <div className="flex justify-end gap-4 p-6 bg-white border rounded-xl shadow-xl">
           <Button type="button" variant="ghost" onClick={() => router.back()} className="font-bold uppercase text-xs">Cancelar</Button>
-          <Button type="submit" disabled={isSubmitting} className="px-12 font-black h-12 uppercase tracking-widest text-sm bg-primary text-white hover:bg-primary/90">
+          <Button type="submit" disabled={isSubmitting} className="px-12 font-black h-12 uppercase tracking-widest text-sm bg-primary text-white hover:bg-primary/90 shadow-lg">
             {isSubmitting ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <Save className="mr-2 h-4 w-4" />}
-            {driver?.id ? 'Actualizar' : 'Registrar'}
+            {driver?.id ? 'Actualizar Trabajador' : 'Guardar Registro'}
           </Button>
         </div>
       </form>

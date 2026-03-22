@@ -99,7 +99,7 @@ export default function Dashboard() {
           <BirthdayAlerts drivers={drivers || []} />
           <NewChecklistAlerts />
           <NovedadAlerts novedades={novedades || []} />
-          <DriverComplianceAlert schedules={[]} records={records || []} drivers={drivers || []} />
+          <DriverComplianceAlert records={records || []} drivers={drivers || []} />
           <ExpiringDocumentsAlerts vehicles={vehicles || []} isLoading={isLoadingVehicles} />
         </div>
         

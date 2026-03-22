@@ -150,10 +150,25 @@ export interface AlcoholTest {
     uploadBatchId: string;
 }
 
+export type AlcoholTestUploadData = Omit<AlcoholTest, 'id'>;
+
+export interface Talk {
+  id: string;
+  date: Timestamp;
+  topic: string;
+  presenter: string;
+  participants: { name: string, rut: string }[];
+  signatureSheetUrl: string | null;
+  createdAt: Timestamp;
+}
+
+export type NovedadType = 'incidente' | 'falla_mecanica';
+export type NovedadStatus = 'alerta_roja' | 'investigacion' | 'plan_de_accion' | 'cerrado' | 'alerta_amarilla' | 'registro_de_falla' | 'orden_de_trabajo';
+
 export interface Novedad {
   id: string;
-  type: 'incidente' | 'falla_mecanica';
-  status: string;
+  type: NovedadType;
+  status: NovedadStatus;
   createdAt: Timestamp;
   createdBy: string;
   incidentTimestamp: Timestamp; 
@@ -163,7 +178,20 @@ export interface Novedad {
   driver1Id: string;
   driver1Name: string;
   description: string;
+  severity?: 'alto_potencial' | 'leve';
+  conductorRelato?: string;
+  investigationDocs?: string[];
+  planDeAccionDocs?: string[];
+  informeTallerDocUrl?: string;
 }
+
+export type NovedadHistoryEntry = {
+  id: string;
+  timestamp: Timestamp;
+  status: NovedadStatus;
+  user: string;
+  notes?: string;
+};
 
 export interface Quote {
     id: string;

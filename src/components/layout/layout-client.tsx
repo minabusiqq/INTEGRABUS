@@ -40,10 +40,6 @@ import { SelfDestruct } from '@/components/admin/self-destruct';
 
 const PUBLIC_PATHS = ['/login', '/signup', '/checklist'];
 
-/**
- * ERROR BOUNDARY CLIENTE
- * Captura errores de renderizado para evitar ChunkLoadError visuales.
- */
 function UIErrorBoundary({ children }: { children: ReactNode }) {
   const [hasError, setHasError] = useState(false);
   useEffect(() => {
@@ -59,7 +55,7 @@ function UIErrorBoundary({ children }: { children: ReactNode }) {
       <div className="flex h-screen items-center justify-center bg-slate-50 p-4 text-center">
         <div className="max-w-md bg-white p-8 rounded-xl shadow-lg border-t-4 border-red-600">
           <h2 className="text-xl font-black mb-4">ERROR DE CARGA</h2>
-          <p className="text-sm text-slate-600 mb-6">Se detectó un fallo al cargar los recursos del sistema. Por favor, recarga la aplicación.</p>
+          <p className="text-sm text-slate-600 mb-6">Se detectó un fallo al cargar los recursos del sistema.</p>
           <button onClick={() => window.location.reload()} className="bg-primary text-white px-6 py-2 rounded font-bold">REINTENTAR</button>
         </div>
       </div>
