@@ -7,20 +7,8 @@ import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
 import { collection, query, orderBy } from "firebase/firestore";
 import type { AlcoholTest, AlcoholTestUploadData, Driver } from "@/lib/types";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Skeleton } from "@/components/ui/skeleton";
 import { format } from 'date-fns';
 import { es } from "date-fns/locale";
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
 import { useToast } from "@/hooks/use-toast";
 import { deleteAlcoholTest, addAlcoholTestsBatch } from "@/lib/pheobus";
 import { useState } from "react";

@@ -19,6 +19,7 @@ import {
 import { Card, CardContent } from '@/components/ui/card';
 import { fetchAllDrivers } from '@/lib/drivers';
 import { useToast } from '@/hooks/use-toast';
+import { format } from 'date-fns';
 import * as XLSX from 'xlsx';
 import { saveAs } from 'file-saver';
 
@@ -42,6 +43,7 @@ export default function DriversPage() {
 
   /**
    * EXPORTACIÓN PROFESIONAL A EXCEL
+   * FIX: Importado 'format' para evitar colapso de la función.
    */
   const handleExportExcel = async () => {
     if (!firestore) return;
@@ -49,7 +51,6 @@ export default function DriversPage() {
     try {
         const rawData = await fetchAllDrivers(firestore);
         
-        // Formatear datos para el Excel
         const excelData = rawData.map(d => ({
             'NOMBRE COMPLETO': String(d.fullName || '').toUpperCase(),
             'RUT': String(d.rut || '').toUpperCase(),
@@ -66,26 +67,13 @@ export default function DriversPage() {
         const workbook = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(workbook, worksheet, "Conductores");
 
-        // Estilo básico de columnas
-        const colWidths = [
-            { wch: 40 }, // Nombre
-            { wch: 15 }, // RUT
-            { wch: 25 }, // Email
-            { wch: 15 }, // Telefono
-            { wch: 20 }, // Estado
-            { wch: 15 }, // Nacionalidad
-            { wch: 15 }, // Sexo
-            { wch: 15 }, // Fecha
-            { wch: 40 }  // Direccion
-        ];
-        worksheet['!cols'] = colWidths;
-
         const excelBuffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
         const dataBlob = new Blob([excelBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
         
-        saveAs(dataBlob, `maestro_conductores_integrabus_${format(new Date(), 'dd-MM-yyyy')}.xlsx`);
+        const dateStr = format(new Date(), 'dd-MM-yyyy');
+        saveAs(dataBlob, `base_conductores_integrabus_${dateStr}.xlsx`);
         
-        toast({ title: "Excel generado correctamente", description: "El archivo se ha descargado en tu equipo." });
+        toast({ title: "Excel generado correctamente" });
     } catch (e) {
         console.error("Excel Error:", e);
         toast({ variant: 'destructive', title: "Fallo en la exportación" });
@@ -97,14 +85,14 @@ export default function DriversPage() {
   return (
     <PageShell
       pageTitle="Gestión de Conductores"
-      description="Selecciona un trabajador para gestionar su expediente digital o exporta la base de datos."
+      description="Selecciona un trabajador para gestionar su expediente o exporta la base completa a Excel."
       action={
         <div className="flex gap-2">
-            <Button variant="outline" onClick={handleExportExcel} disabled={isExporting} className="font-bold border-2">
+            <Button variant="outline" onClick={handleExportExcel} disabled={isExporting} className="font-bold border-2 h-11 px-6">
                 {isExporting ? <Loader2 className="animate-spin mr-2 h-4 w-4" /> : <FileDown className="mr-2 h-4 w-4 text-green-600" />}
-                Descargar Excel
+                Exportar Excel
             </Button>
-            <Button asChild className="font-black uppercase tracking-tighter">
+            <Button asChild className="font-black uppercase tracking-widest text-xs h-11 px-6">
                 <Link href="/drivers/new">
                     <PlusCircle className="mr-2 h-4 w-4" />
                     Nuevo Conductor
@@ -155,7 +143,7 @@ export default function DriversPage() {
                 <div className="flex flex-col items-center justify-center py-20 border-2 border-dashed rounded-xl bg-muted/30">
                   <Search className="h-16 w-16 text-muted-foreground/20 mb-4" />
                   <h3 className="text-xl font-black text-muted-foreground/40 uppercase tracking-tighter">Módulo de Conductores</h3>
-                  <p className="text-sm text-muted-foreground/50">Selecciona un trabajador de la lista superior para ver su información.</p>
+                  <p className="text-sm text-muted-foreground/50 text-center">Selecciona un trabajador de la lista superior para ver su información.</p>
                 </div>
               )}
             </div>
