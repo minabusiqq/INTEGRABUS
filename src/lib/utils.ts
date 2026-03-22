@@ -1,4 +1,3 @@
-
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
 import type { Vehicle } from "./types";
@@ -26,10 +25,12 @@ export function getVehicleDisplayName(vehicle: Pick<Vehicle, 'busNumber' | 'vehi
 
 /**
  * NORMALIZADOR DE FECHAS SEGURO
+ * Maneja Timestamps de Firestore, Cadenas ISO y formatos manuales.
  */
 export function normalizeDate(date: any): string {
   if (!date) return "";
 
+  // Caso 1: Timestamp de Firestore
   if (date?.toDate && typeof date.toDate === 'function') {
     try {
       return date.toDate().toISOString().split("T")[0];
@@ -38,7 +39,16 @@ export function normalizeDate(date: any): string {
     }
   }
 
+  // Caso 2: Objeto Date nativo
+  if (date instanceof Date) {
+    return date.toISOString().split("T")[0];
+  }
+
+  // Caso 3: String (ISO o formato local)
   if (typeof date === "string") {
+    if (date.includes("T")) {
+      return date.split("T")[0];
+    }
     if (date.includes("/")) {
       const parts = date.split("/");
       if (parts.length === 3) {
@@ -48,7 +58,7 @@ export function normalizeDate(date: any): string {
         return `${y}-${m}-${d}`;
       }
     }
-    return date.split("T")[0];
+    return date;
   }
 
   return "";

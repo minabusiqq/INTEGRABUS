@@ -1,4 +1,3 @@
-
 'use client';
 
 import {
@@ -17,18 +16,25 @@ import { saveAs } from 'file-saver';
 
 /**
  * Sanitizador de datos para conductores.
- * Fuerza strings y limpia incompatibilidades.
+ * Fuerza strings y limpia incompatibilidades para evitar errores de tipo en el SDK.
  */
 function sanitizeDriverData(obj: any) {
     const clean: any = {};
     Object.keys(obj).forEach(key => {
         const value = obj[key];
+        
+        // REGLA: Los campos de texto y fechas siempre deben ser Strings
         if (value !== undefined && value !== null) {
-            // Nombres y RUT siempre en mayúsculas para profesionalismo
             if (key === 'fullName' || key === 'rut' || key === 'nationality') {
                 clean[key] = String(value).toUpperCase();
-            } else {
+            } else if (key === 'birthDate') {
+                // Aseguramos que la fecha sea un String limpio (sin ISO completo si no es necesario)
+                const dateStr = String(value);
+                clean[key] = dateStr.includes('T') ? dateStr.split('T')[0] : dateStr;
+            } else if (Array.isArray(value)) {
                 clean[key] = value;
+            } else {
+                clean[key] = String(value);
             }
         } else {
             clean[key] = "";
@@ -50,6 +56,7 @@ export async function addDriver(db: Firestore, formData: any): Promise<string> {
     createdAt: serverTimestamp(),
   });
 
+  // Forzar ID como string para evitar el error indexOf interno del SDK
   await setDoc(doc(db, "drivers", docId), dataToSave, { merge: true });
   return docId;
 }

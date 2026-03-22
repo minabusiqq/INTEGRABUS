@@ -52,10 +52,14 @@ export function DriverForm({ driver }: { driver?: any }) {
 
   useEffect(() => {
     if (driver) {
+      // FIX: Formateo de fecha ISO a yyyy-MM-dd para el input nativo
+      const rawDate = driver.birthDate ? String(driver.birthDate) : "";
+      const formattedDate = rawDate.includes('T') ? rawDate.split('T')[0] : rawDate;
+
       form.reset({
         fullName: String(driver.fullName || ""),
         rut: String(driver.rut || ""),
-        birthDate: driver.birthDate || "",
+        birthDate: formattedDate,
         address: String(driver.address || ""),
         phone: String(driver.phone || ""),
         nationality: String(driver.nationality || "Chilena"),
@@ -70,13 +74,18 @@ export function DriverForm({ driver }: { driver?: any }) {
     if (!firestore) return;
 
     try {
-      // REGLA DE ORO: Casting forzado de ID a String para evitar indexOf error
+      // REGLA DE ORO: Garantizar que la fecha sea un String puro antes del submit
+      const submissionData = {
+          ...values,
+          birthDate: String(values.birthDate || ""),
+      };
+
       if (driver?.id) {
         const docId = String(driver.id);
-        await updateDriver(firestore, docId, values);
+        await updateDriver(firestore, docId, submissionData);
         toast({ title: 'REGISTRO ACTUALIZADO' });
       } else {
-        await addDriver(firestore, values);
+        await addDriver(firestore, submissionData);
         toast({ title: 'CONDUCTOR REGISTRADO' });
       }
       router.push('/drivers');
@@ -86,7 +95,7 @@ export function DriverForm({ driver }: { driver?: any }) {
       toast({
         variant: 'destructive',
         title: 'FALLO AL GUARDAR',
-        description: "Error interno del SDK de Firestore. El sistema ha bloqueado un tipo de dato incompatible."
+        description: "Error interno del sistema. Verifique los datos ingresados."
       });
     }
   }
