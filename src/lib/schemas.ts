@@ -1,18 +1,20 @@
+
 'use client';
 
 import * as z from 'zod';
 
 /**
- * REGLA DE ORO: El esquema debe ser un objeto Zod puro.
+ * ESQUEMA DE CONDUCTORES - BLINDADO
+ * Se utiliza un objeto Zod puro para evitar colapsos en el motor de validación.
  */
 export const driverFormSchema = z.object({
-  fullName: z.string().min(1, 'Nombres y apellidos son requeridos.'),
-  rut: z.string().min(1, 'RUT es requerido.'),
+  fullName: z.string().min(1, 'El nombre es obligatorio.'),
+  rut: z.string().min(1, 'El RUT es obligatorio.'),
   birthDate: z.string().optional().nullable(),
-  address: z.string().min(1, 'La dirección es requerida.'),
-  phone: z.string().min(1, 'El teléfono es requerido.'),
-  nationality: z.string().min(1, 'La nacionalidad es requerida.'),
-  sex: z.string().min(1, 'El sexo es requerido.'),
+  address: z.string().min(1, 'La dirección es obligatoria.'),
+  phone: z.string().min(1, 'El teléfono es obligatorio.'),
+  nationality: z.string().min(1, 'La nacionalidad es obligatoria.'),
+  sex: z.string().min(1, 'El sexo es obligatorio.'),
   status: z.enum([
     'Disponible',
     'En Ruta',
