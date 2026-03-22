@@ -19,6 +19,16 @@ const statusLabels: { [key: string]: string } = {
   cerrado: 'Cerrado',
 };
 
+// Función auxiliar para convertir cualquier formato de fecha de Firestore a Date
+const ensureDate = (val: any): Date => {
+  if (!val) return new Date();
+  if (val instanceof Date) return val;
+  if (typeof val.toDate === 'function') return val.toDate();
+  if (val.seconds !== undefined) return new Date(val.seconds * 1000);
+  const parsed = new Date(val);
+  return isNaN(parsed.getTime()) ? new Date() : parsed;
+};
+
 export function generatePrintableNovedadReportHTML({ novedad, history, minabusLogoUrl }: PrintableNovedadReportProps): string {
     const reportDate = format(new Date(), "dd 'de' MMMM, yyyy", { locale: es });
     
@@ -33,14 +43,19 @@ export function generatePrintableNovedadReportHTML({ novedad, history, minabusLo
         <h3 style="font-size: 14pt; font-weight: bold; color: #1A4A8D; border-bottom: 2px solid #36a9e1; padding-bottom: 6px; margin-top: 24px; margin-bottom: 12px;">${title}</h3>
     `;
 
-    const historyRows = (history || []).map(entry => `
-        <tr style="break-inside: avoid; border-bottom: 1px solid #eee; background-color: #fff;">
-            <td style="padding: 8px; white-space: nowrap;">${format(entry.timestamp.toDate(), "dd/MM/yy HH:mm", { locale: es })}</td>
-            <td style="padding: 8px;">${statusLabels[entry.status] || entry.status}</td>
-            <td style="padding: 8px;">${entry.user ? 'Sistema' : 'N/A'}</td>
-            <td style="padding: 8px;">${entry.notes || '-'}</td>
-        </tr>
-    `).join('');
+    const historyRows = (history || []).map(entry => {
+        const entryDate = ensureDate(entry.timestamp);
+        return `
+            <tr style="break-inside: avoid; border-bottom: 1px solid #eee; background-color: #fff;">
+                <td style="padding: 8px; white-space: nowrap;">${format(entryDate, "dd/MM/yy HH:mm", { locale: es })}</td>
+                <td style="padding: 8px;">${statusLabels[entry.status] || entry.status}</td>
+                <td style="padding: 8px;">${entry.user ? 'Sistema' : 'N/A'}</td>
+                <td style="padding: 8px;">${entry.notes || '-'}</td>
+            </tr>
+        `;
+    }).join('');
+
+    const incidentDate = ensureDate(novedad.incidentTimestamp);
 
     const historySection = `
         ${sectionTitle("Historial de Cambios de Estado")}
@@ -85,7 +100,7 @@ export function generatePrintableNovedadReportHTML({ novedad, history, minabusLo
                 ${sectionTitle("Detalles del Evento")}
                 <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;">
                     ${detailItem("Tipo de Novedad", novedad.type === 'incidente' ? 'Incidente de Seguridad' : 'Falla Mecánica')}
-                    ${detailItem("Fecha del Evento", format(novedad.incidentTimestamp.toDate(), "dd 'de' MMMM, yyyy HH:mm", { locale: es }))}
+                    ${detailItem("Fecha del Evento", format(incidentDate, "dd 'de' MMMM, yyyy HH:mm", { locale: es }))}
                     ${detailItem("Vehículo", `${novedad.vehicleBusNumber} (${novedad.vehicleLicensePlate})`)}
                     ${detailItem("Conductor", novedad.driver1Name)}
                     ${novedad.type === 'incidente' && detailItem("Severidad", (novedad as any).severity)}
@@ -94,9 +109,9 @@ export function generatePrintableNovedadReportHTML({ novedad, history, minabusLo
                 ${sectionTitle("Descripción")}
                 <p style="font-size: 11pt; padding: 8px; background: #f9fafb; border-radius: 4px;">${novedad.description}</p>
                 
-                ${novedad.type === 'falla_mecanica' && novedad.conductorRelato ? `
+                ${novedad.type === 'falla_mecanica' && (novedad as any).conductorRelato ? `
                     ${sectionTitle("Relato del Conductor (Falla)")}
-                    <p style="font-size: 11pt; padding: 8px; background: #f9fafb; border-radius: 4px;">${novedad.conductorRelato}</p>
+                    <p style="font-size: 11pt; padding: 8px; background: #f9fafb; border-radius: 4px;">${(novedad as any).conductorRelato}</p>
                 ` : ''}
                 
                 ${novedad.type === 'incidente' && (novedad as any).planDeAccion ? `
@@ -109,7 +124,7 @@ export function generatePrintableNovedadReportHTML({ novedad, history, minabusLo
                     <p style="font-size: 11pt; padding: 8px; background: #f9fafb; border-radius: 4px;">${novedad.recommendations}</p>
                 ` : ''}
 
-                ${historySection}
+                ${historyRows.length > 0 ? historySection : ''}
             </main>
             
             <footer style="padding-top: 12px; border-top: 1px solid #ccc; text-align: center; font-size: 9pt; color: #777; flex-shrink: 0; margin-top: auto;">

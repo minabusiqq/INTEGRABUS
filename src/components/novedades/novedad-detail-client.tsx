@@ -51,12 +51,18 @@ const statusLabels: { [key: string]: string } = {
   cerrado: 'Cerrado',
 };
 
+// Helper para Date robusto
+const ensureDate = (val: any): Date => {
+  if (!val) return new Date();
+  if (val instanceof Date) return val;
+  if (typeof val.toDate === 'function') return val.toDate();
+  if (val.seconds !== undefined) return new Date(val.seconds * 1000);
+  return new Date(val);
+};
 
 const NovedadHistory = ({ history, isLoading }: { history: NovedadHistoryEntry[] | null, isLoading: boolean }) => {
     const { user } = useUser();
-    // In a real app, you would fetch user emails based on UIDs, here we simplify.
-    const userEmail = user?.email || 'Desconocido';
-
+    const userEmail = user?.email || 'Sistema';
 
     return (
         <Card>
@@ -76,14 +82,19 @@ const NovedadHistory = ({ history, isLoading }: { history: NovedadHistoryEntry[]
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {history?.map(entry => (
-                                    <TableRow key={entry.id}>
-                                        <TableCell className="text-xs whitespace-nowrap">{entry.timestamp?.toDate ? format(entry.timestamp.toDate(), "dd/MM/yy HH:mm", { locale: es }) : 'N/A'}</TableCell>
-                                        <TableCell><Badge variant="secondary" className="whitespace-nowrap">{statusLabels[entry.status] || entry.status}</Badge></TableCell>
-                                        <TableCell className="text-xs">{userEmail}</TableCell>
-                                        <TableCell className="text-xs">{entry.notes}</TableCell>
-                                    </TableRow>
-                                ))}
+                                {history?.map(entry => {
+                                    const entryDate = ensureDate(entry.timestamp);
+                                    return (
+                                        <TableRow key={entry.id}>
+                                            <TableCell className="text-xs whitespace-nowrap">
+                                                {format(entryDate, "dd/MM/yy HH:mm", { locale: es })}
+                                            </TableCell>
+                                            <TableCell><Badge variant="secondary" className="whitespace-nowrap">{statusLabels[entry.status] || entry.status}</Badge></TableCell>
+                                            <TableCell className="text-xs">{userEmail}</TableCell>
+                                            <TableCell className="text-xs">{entry.notes}</TableCell>
+                                        </TableRow>
+                                    );
+                                })}
                             </TableBody>
                         </Table>
                     </div>
@@ -131,6 +142,8 @@ export function NovedadDetailClient({ novedad }: { novedad: Novedad }) {
         }
     };
 
+    const incidentDate = ensureDate(novedad.incidentTimestamp);
+
     return (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className='lg:col-span-2 space-y-6'>
@@ -140,7 +153,7 @@ export function NovedadDetailClient({ novedad }: { novedad: Novedad }) {
                             <div>
                                 <CardTitle className="text-2xl">{isIncidente ? 'Incidente' : 'Falla Mecánica'}</CardTitle>
                                 <CardDescription>
-                                    Fecha del Evento: {novedad.incidentTimestamp?.toDate ? format(novedad.incidentTimestamp.toDate(), "dd 'de' MMMM, yyyy HH:mm", { locale: es }) : 'N/A'}
+                                    Fecha del Evento: {format(incidentDate, "dd 'de' MMMM, yyyy HH:mm", { locale: es })}
                                 </CardDescription>
                             </div>
                             <Badge className={statusStyles[novedad.status] || 'bg-gray-200'}>
@@ -170,7 +183,7 @@ export function NovedadDetailClient({ novedad }: { novedad: Novedad }) {
                         <CardTitle className='text-base'>Acciones del Reporte</CardTitle>
                     </CardHeader>
                     <CardContent className="flex flex-col gap-2">
-                        <Button variant="outline" onClick={handlePrint}>
+                        <Button variant="outline" onClick={handlePrint} className="w-full">
                             <Printer className="mr-2 h-4 w-4" />
                             Imprimir Informe
                         </Button>
@@ -190,7 +203,7 @@ export function NovedadDetailClient({ novedad }: { novedad: Novedad }) {
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>
                                     <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                    <AlertDialogAction onClick={handleDelete}>Sí, eliminar</AlertDialogAction>
+                                    <AlertDialogAction onClick={handleDelete} className="bg-red-600 text-white">Sí, eliminar</AlertDialogAction>
                                 </AlertDialogFooter>
                             </AlertDialogContent>
                         </AlertDialog>

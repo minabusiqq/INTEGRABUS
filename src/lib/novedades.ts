@@ -15,6 +15,7 @@ import type { Novedad } from './types';
 
 /**
  * Agrega una novedad limpiando campos undefined para evitar errores de SDK.
+ * BLINDAJE: Casting forzado de IDs a String.
  */
 export async function addNovedad(
   db: Firestore,
@@ -35,14 +36,16 @@ export async function addNovedad(
 
   try {
     const docRef = await addDoc(collectionRef, dataToSave);
-    const historyRef = doc(collection(db, `novedades/${docRef.id}/history`));
+    const docId = String(docRef.id);
+    
+    const historyRef = doc(collection(db, `novedades/${docId}/history`));
     await setDoc(historyRef, {
         timestamp: Timestamp.now(),
         status: novedadData.status || 'alerta_roja',
-        user: novedadData.createdBy,
+        user: String(novedadData.createdBy || "Sistema"),
         notes: "Caso creado.",
     });
-    return docRef.id;
+    return docId;
   } catch (e: any) {
     console.error("Error SDK addNovedad:", e);
     throw e;
@@ -51,14 +54,16 @@ export async function addNovedad(
 
 /**
  * Actualiza una novedad y registra en el historial.
+ * BLINDAJE: ID forzado a String para prevenir error indexOf.
  */
 export async function updateNovedad(
   db: Firestore,
-  novedadId: string,
+  id: any,
   updateData: Partial<Novedad>,
   userId: string,
   historyNotes: string
 ): Promise<void> {
+  const novedadId = String(id);
   const novedadRef = doc(db, 'novedades', novedadId);
   const historyRef = doc(collection(db, `novedades/${novedadId}/history`));
   const batch = writeBatch(db);
@@ -72,8 +77,8 @@ export async function updateNovedad(
   batch.set(historyRef, {
     timestamp: Timestamp.now(),
     status: updateData.status || 'investigacion',
-    user: userId,
-    notes: historyNotes,
+    user: String(userId),
+    notes: String(historyNotes),
   });
   
   await batch.commit();
@@ -81,7 +86,9 @@ export async function updateNovedad(
 
 /**
  * Elimina una novedad.
+ * BLINDAJE: ID forzado a String.
  */
-export async function deleteNovedad(db: Firestore, novedadId: string): Promise<void> {
+export async function deleteNovedad(db: Firestore, id: any): Promise<void> {
+  const novedadId = String(id);
   await deleteDoc(doc(db, 'novedades', novedadId));
 }
