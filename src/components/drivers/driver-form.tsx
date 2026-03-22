@@ -52,7 +52,6 @@ export function DriverForm({ driver }: { driver?: any }) {
 
   useEffect(() => {
     if (driver) {
-      // Normalización de entrada para evitar errores de tipo en el formulario
       form.reset({
         fullName: String(driver.fullName || ""),
         rut: String(driver.rut || ""),
@@ -72,7 +71,6 @@ export function DriverForm({ driver }: { driver?: any }) {
 
     try {
       if (driver?.id) {
-        // BLINDAJE INDEXOF: Forzar casting a String del ID
         const docId = String(driver.id);
         await updateDriver(firestore, docId, values);
         toast({ title: 'REGISTRO ACTUALIZADO' });
