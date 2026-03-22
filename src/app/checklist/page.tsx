@@ -26,10 +26,33 @@ import { useRouter } from 'next/navigation';
 import { Loader, ClipboardCheck } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { addChecklist } from '@/lib/checklist';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore } from '@/firebase';
 import { getVehicleDisplayName } from '@/lib/utils';
-import { collection, query, orderBy } from 'firebase/firestore';
-import type { Driver, Vehicle } from '@/lib/types';
+
+// DATOS ESTÁTICOS - AISLAMIENTO TOTAL DEL MÓDULO CONDUCTORES
+const STATIC_DRIVERS = [
+    { id: '12.395.920-5', fullName: 'LIDIA SUSANA ALMENDARES MERCADO', rut: '12.395.920-5' },
+    { id: '10.290.262-9', fullName: 'ERNESTO SIMON GOMEZ MAMANI', rut: '10.290.262-9' },
+    { id: '14.103.703-k', fullName: 'JAVIER ISAIAS FIGUEROA ZARATE', rut: '14.103.703-k' },
+    { id: '12.436.101-k', fullName: 'JUAN ARNOLDO LECAROS GALVEZ', rut: '12.436.101-k' },
+    { id: '9.927.173-6', fullName: 'LUIS SEGUNDO ARAYA FRITIS', rut: '9.927.173-6' },
+    { id: '6.590.682-1', fullName: 'GUILLERMO RICARDO BRAVO GODOY', rut: '6.590.682-1' },
+    { id: '6.088.942-2', fullName: 'MARIO OLGUIN MARTINEZ', rut: '6.088.942-2' },
+    { id: '10.631.154-4', fullName: 'MARCELO ISMAEL OTAIZA VARAS', rut: '10.631.154-4' },
+    { id: '7.488.223-4', fullName: 'CARLOS RODOLFO VALENZUELA SEURA', rut: '7.488.223-4' },
+    { id: '11.821.831-0', fullName: 'JOHN ALEX ANGULO GONZALEZ', rut: '11.821.831-0' },
+];
+
+// DATOS ESTÁTICOS - AISLAMIENTO TOTAL DEL MÓDULO FLOTA (CONTRATO B101-M102)
+const STATIC_FLEET = [
+    { id: 'B101', busNumber: 'B101', licensePlate: 'VFKZ32', type: 'Bus' },
+    { id: 'B102', busNumber: 'B102', licensePlate: 'VFKZ29', type: 'Bus' },
+    { id: 'B103', busNumber: 'B103', licensePlate: 'VPHT98', type: 'Bus' },
+    { id: 'B104', busNumber: 'B104', licensePlate: 'VPHV27', type: 'Bus' },
+    { id: 'B105', busNumber: 'B105', licensePlate: 'TPBG57', type: 'Bus' },
+    { id: 'M101', busNumber: 'M101', licensePlate: 'VCFJ74', type: 'Minibus' },
+    { id: 'M102', busNumber: 'M102', licensePlate: 'VCFJ73', type: 'Minibus' },
+];
 
 const checklistSchema = z.object({
   vehicleId: z.string({ required_error: 'Debe seleccionar un bus.' }),
@@ -50,31 +73,6 @@ export default function ChecklistPage() {
   const { toast } = useToast();
   const router = useRouter();
   const firestore = useFirestore();
-
-  const driversQuery = useMemoFirebase(
-    () => (firestore ? query(collection(firestore, 'drivers'), orderBy('fullName')) : null),
-    [firestore]
-  );
-  const { data: drivers, isLoading: isLoadingDrivers } = useCollection<Driver>(driversQuery);
-
-  const vehiclesQuery = useMemoFirebase(
-    () => (firestore ? query(collection(firestore, 'vehicles'), orderBy('busNumber')) : null),
-    [firestore]
-  );
-  const { data: vehiclesData, isLoading: isLoadingVehicles } = useCollection<Vehicle>(vehiclesQuery);
-
-  const sortedVehicles = useMemo(() => {
-    if (!vehiclesData) return [];
-    const order = ['B101', 'B102', 'B103', 'B104', 'B105', 'M101', 'M102'];
-    return [...vehiclesData].sort((a, b) => {
-      const indexA = order.indexOf(String(a.busNumber));
-      const indexB = order.indexOf(String(b.busNumber));
-      if (indexA !== -1 && indexB !== -1) return indexA - indexB;
-      if (indexA !== -1) return -1;
-      if (indexB !== -1) return 1;
-      return String(a.busNumber).localeCompare(String(b.busNumber), undefined, { numeric: true });
-    });
-  }, [vehiclesData]);
 
   const form = useForm<ChecklistFormValues>({
     resolver: zodResolver(checklistSchema),
@@ -104,8 +102,8 @@ export default function ChecklistPage() {
     if (!firestore) return;
 
     try {
-      const driver = drivers?.find(d => String(d.id) === String(values.driverId));
-      const vehicle = sortedVehicles.find(v => String(v.id) === String(values.vehicleId));
+      const driver = STATIC_DRIVERS.find(d => d.id === values.driverId);
+      const vehicle = STATIC_FLEET.find(v => v.id === values.vehicleId);
 
       if (!driver || !vehicle) {
         toast({ variant: 'destructive', title: 'Error de Datos', description: 'Selección no válida.' });
@@ -116,18 +114,18 @@ export default function ChecklistPage() {
         db: firestore,
         checklistData: {
             ...values,
-            driverName: String(driver.fullName),
-            driverRut: String(driver.rut),
-            vehicleBusNumber: String(vehicle.busNumber),
-            vehicleLicensePlate: String(vehicle.licensePlate),
+            driverName: driver.fullName,
+            driverRut: driver.rut,
+            vehicleBusNumber: vehicle.busNumber,
+            vehicleLicensePlate: vehicle.licensePlate,
         }
       });
 
-      toast({ title: 'Checklist Enviado' });
+      toast({ title: 'Checklist Enviado Correctamente' });
       router.push(`/checklist/${checklistId}`);
 
     } catch (error) {
-      toast({ variant: 'destructive', title: 'Error al enviar' });
+      toast({ variant: 'destructive', title: 'Error al enviar el formulario' });
     }
   }
 
@@ -139,7 +137,7 @@ export default function ChecklistPage() {
                 <span style={{color: '#36a9e1'}}>Integra</span><span style={{color: '#808285'}}>bus</span>
             </h1>
           <p className="text-muted-foreground mt-4 max-w-2xl">
-            Inspección Pre-Uso de Vehículos. Complete todos los campos.
+            Inspección Pre-Uso de Vehículos. Complete todos los campos requeridos para el control de seguridad.
           </p>
         </div>
         <Form {...form}>
@@ -158,16 +156,16 @@ export default function ChecklistPage() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Vehículo</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value} disabled={isLoadingVehicles}>
+                      <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                           <SelectTrigger className="h-12 border-primary/20">
-                            <SelectValue placeholder={isLoadingVehicles ? "Cargando..." : "Selecciona un bus"} />
+                            <SelectValue placeholder="Selecciona un bus" />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {sortedVehicles.map(v => (
-                            <SelectItem key={v.id} value={String(v.id)}>
-                                {getVehicleDisplayName(v)} | {String(v.licensePlate)}
+                          {STATIC_FLEET.map(v => (
+                            <SelectItem key={v.id} value={v.id}>
+                                {getVehicleDisplayName(v.busNumber)} | {v.licensePlate}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -182,15 +180,15 @@ export default function ChecklistPage() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Realizado Por</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value} disabled={isLoadingDrivers}>
+                      <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                           <SelectTrigger className="h-12 border-primary/20">
-                            <SelectValue placeholder={isLoadingDrivers ? "Cargando..." : "Selecciona conductor"} />
+                            <SelectValue placeholder="Selecciona conductor" />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {drivers?.map(d => (
-                            <SelectItem key={d.id} value={String(d.id)}>{String(d.fullName)}</SelectItem>
+                          {STATIC_DRIVERS.map(d => (
+                            <SelectItem key={d.id} value={d.id}>{d.fullName}</SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
@@ -254,7 +252,7 @@ export default function ChecklistPage() {
             </Card>
 
             <div className="flex justify-end">
-              <Button type="submit" disabled={isSubmitting} className="h-14 px-12 text-lg font-bold rounded-xl shadow-xl hover:scale-105 transition-transform">
+              <Button type="submit" disabled={isSubmitting} className="h-14 px-12 text-lg font-bold rounded-xl shadow-xl hover:scale-105 transition-transform bg-primary text-white">
                 {isSubmitting && <Loader className="mr-2 h-5 w-5 animate-spin" />}
                 ENVIAR CHECKLIST
               </Button>
