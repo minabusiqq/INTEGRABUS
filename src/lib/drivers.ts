@@ -12,10 +12,9 @@ import {
   query,
   orderBy,
 } from 'firebase/firestore';
+import JSZip from 'jszip';
+import { saveAs } from 'file-saver';
 
-/**
- * BLINDAJE DE DATOS PARA FIRESTORE
- */
 function sanitizeData(obj: any) {
     const clean: any = {};
     Object.keys(obj).forEach(key => {
@@ -78,47 +77,67 @@ export async function fetchAllDrivers(db: Firestore) {
 }
 
 /**
- * DESCARGA MASIVA DE DOCUMENTOS
- * Recolecta todas las URLs de archivos y las descarga individualmente.
+ * DESCARGA MASIVA "EN MASA" (.ZIP)
+ * Crea un archivo comprimido con toda la documentación.
  */
-export async function downloadAllDriverDocs(driver: any) {
+export async function downloadAllDriverDocsZip(driver: any) {
+    const zip = new JSZip();
     const docFields = [
-        'photoUrl', 'licenciaConducirUrl', 'cedulaIdentidadUrl', 'hojaDeVidaConductorUrl', 
-        'certificadoAntecedentesPenalesUrl', 'cvUrl', 'contratoTrabajoUrl', 'previsionUrl',
-        'informeEvaluacionPreocupacionalUrl', 'resultadoExamenDrogasUrl', 'psicosensotecnicoUrl',
-        'informeEvaluacionPreocupacionalGranAlturaUrl', 'informeEvaluacionPsicolaboralUrl',
-        'acreditacionTeckUrl', 'acreditacionCollahuasiUrl', 'acreditacionQuebradaBlancaUrl',
-        'cursosMutualUrls', 'cursosCmdicUrls', 'cursosTeckUrls', 'licenciasInternasUrls',
-        'certificacionesUrls', 'otrosDocumentosUrls'
+        { key: 'photoUrl', label: 'FOTO_PERFIL' },
+        { key: 'licenciaConducirUrl', label: 'LICENCIA' },
+        { key: 'cedulaIdentidadUrl', label: 'CEDULA' },
+        { key: 'hojaDeVidaConductorUrl', label: 'HOJA_VIDA' },
+        { key: 'certificadoAntecedentesPenalesUrl', label: 'ANTECEDENTES' },
+        { key: 'cvUrl', label: 'CURRICULUM' },
+        { key: 'contratoTrabajoUrl', label: 'CONTRATO' },
+        { key: 'previsionUrl', label: 'PREVISION' },
+        { key: 'informeEvaluacionPreocupacionalUrl', label: 'EXAMEN_OCUPACIONAL' },
+        { key: 'resultadoExamenDrogasUrl', label: 'EXAMEN_DROGAS' },
+        { key: 'psicosensotecnicoUrl', label: 'PSICOSENSOTECNICO' },
+        { key: 'informeEvaluacionPreocupacionalGranAlturaUrl', label: 'EXAMEN_ALTURA' },
+        { key: 'informeEvaluacionPsicolaboralUrl', label: 'EVAL_PSICOLABORAL' },
+        { key: 'acreditacionTeckUrl', label: 'ACRED_TECK' },
+        { key: 'acreditacionCollahuasiUrl', label: 'ACRED_COLLAHUASI' },
+        { key: 'acreditacionQuebradaBlancaUrl', label: 'ACRED_QB' },
+        { key: 'cursosMutualUrls', label: 'CURSO_MUTUAL' },
+        { key: 'cursosCmdicUrls', label: 'CURSO_CMDIC' },
+        { key: 'cursosTeckUrls', label: 'CURSO_TECK' },
+        { key: 'licenciasInternasUrls', label: 'LIC_INTERNA' },
+        { key: 'certificacionesUrls', label: 'CERTIFICACION' },
+        { key: 'otrosDocumentosUrls', label: 'OTRO_DOC' }
     ];
 
-    const urls: string[] = [];
-    docFields.forEach(field => {
-        const val = driver[field];
+    const fetchPromises = [];
+
+    for (const field of docFields) {
+        const val = driver[field.key];
         if (typeof val === 'string' && val.startsWith('http')) {
-            urls.push(val);
+            fetchPromises.push(addFileToZip(zip, val, field.label));
         } else if (Array.isArray(val)) {
-            val.forEach(url => {
-                if (typeof url === 'string' && url.startsWith('http')) urls.push(url);
+            val.forEach((url, idx) => {
+                if (typeof url === 'string' && url.startsWith('http')) {
+                    fetchPromises.push(addFileToZip(zip, url, `${field.label}_${idx + 1}`));
+                }
             });
         }
-    });
-
-    if (urls.length === 0) {
-        throw new Error("Este conductor no tiene archivos cargados para descargar.");
     }
 
-    // Descarga secuencial por seguridad del navegador
-    for (let i = 0; i < urls.length; i++) {
-        const url = urls[i];
-        const link = document.createElement('a');
-        link.href = url;
-        link.target = '_blank';
-        link.download = `doc-${i+1}`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        // Pequeño retardo para evitar bloqueos del navegador
-        await new Promise(resolve => setTimeout(resolve, 500));
+    if (fetchPromises.length === 0) {
+        throw new Error("No hay archivos cargados para descargar.");
+    }
+
+    await Promise.all(fetchPromises);
+    const content = await zip.generateAsync({ type: "blob" });
+    saveAs(content, `EXPEDIENTE_${String(driver.fullName).replace(/\s+/g, '_')}.zip`);
+}
+
+async function addFileToZip(zip: JSZip, url: string, label: string) {
+    try {
+        const response = await fetch(url);
+        const blob = await response.blob();
+        const extension = url.split(/[#?]/)[0].split('.').pop() || 'pdf';
+        zip.file(`${label}.${extension}`, blob);
+    } catch (e) {
+        console.error(`Error al incluir archivo ${label}:`, e);
     }
 }

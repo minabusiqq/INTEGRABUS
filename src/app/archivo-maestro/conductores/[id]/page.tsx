@@ -19,7 +19,7 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { DocumentUploader } from '@/components/drivers/document-uploader';
 import { PLACEHOLDER_DRIVER_IMAGE } from '@/lib/constants';
-import { downloadAllDriverDocs } from '@/lib/drivers';
+import { downloadAllDriverDocsZip } from '@/lib/drivers';
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 
@@ -51,7 +51,6 @@ export default function ArchivoMaestroConductorPage() {
   const { toast } = useToast();
   const [isDownloading, setIsDownloading] = useState(false);
   
-  // REGLA CRITICA: Casting ID a String
   const driverId = String(Array.isArray(params.id) ? params.id[0] : params.id || "");
   const firestore = useFirestore();
 
@@ -62,13 +61,13 @@ export default function ArchivoMaestroConductorPage() {
   
   const { data: driver, isLoading } = useDoc<Driver>(driverDocRef);
 
-  const handleDownloadAll = async () => {
+  const handleDownloadMassive = async () => {
       if (!driver) return;
       setIsDownloading(true);
-      toast({ title: "Iniciando descarga masiva...", description: "El navegador podría pedir permisos para múltiples descargas." });
+      toast({ title: "Generando archivo comprimido...", description: "Por favor espere un momento." });
       try {
-          await downloadAllDriverDocs(driver);
-          toast({ title: "Descarga completada" });
+          await downloadAllDriverDocsZip(driver);
+          toast({ title: "Descarga Masiva Exitosa" });
       } catch (e: any) {
           toast({ variant: "destructive", title: "Error", description: e.message });
       } finally {
@@ -90,7 +89,7 @@ export default function ArchivoMaestroConductorPage() {
 
   return (
     <PageShell
-      pageTitle="Archivo Maestro del Conductor"
+      pageTitle="Archivo Maestro"
       description={`Gestión documental total para ${driver.fullName}.`}
       secondaryAction={
         <div className='flex items-center gap-2'>
@@ -99,7 +98,7 @@ export default function ArchivoMaestroConductorPage() {
         </div>
       }
     >
-        <Card className="mb-6 border-t-4 border-t-primary overflow-hidden shadow-xl">
+        <Card className="mb-6 border-t-4 border-t-primary shadow-xl overflow-hidden">
             <CardHeader className="flex flex-col sm:flex-row items-center gap-6 p-8 bg-muted/5">
                 <div className="h-32 w-32 border-4 border-white shadow-lg rounded-full flex-shrink-0 overflow-hidden">
                     <img src={photoSrc} alt={driver.fullName} className="h-full w-full object-cover" />
@@ -107,14 +106,14 @@ export default function ArchivoMaestroConductorPage() {
                 <div className="flex-1 text-center sm:text-left">
                     <CardTitle className="text-3xl font-black uppercase tracking-tight text-primary">{driver.fullName}</CardTitle>
                     <CardDescription className="text-lg font-bold">RUT: {driver.rut}</CardDescription>
-                    <div className="mt-4 flex flex-wrap justify-center sm:justify-start gap-3">
+                    <div className="mt-4">
                         <Button 
-                            onClick={handleDownloadAll} 
+                            onClick={handleDownloadMassive} 
                             disabled={isDownloading}
                             className="bg-blue-600 hover:bg-blue-700 text-white font-black h-12 px-8 uppercase tracking-widest shadow-lg"
                         >
                             {isDownloading ? <Loader2 className="animate-spin mr-2 h-5 w-5" /> : <DownloadCloud className="mr-2 h-5 w-5" />}
-                            Descargar Todo el Expediente (.zip)
+                            DESCARGAR TODO EN MASA (.ZIP)
                         </Button>
                     </div>
                 </div>
