@@ -28,38 +28,38 @@ export default function Dashboard() {
   const [aggregatedData, setAggregatedData] = useState<{ fuelLogs: any[] }>({ fuelLogs: [] });
 
   const vehiclesQuery = useMemoFirebase(
-    () => (firestore ? collection(firestore, 'vehicles') : null), 
-    [firestore]
+    () => (firestore && user ? collection(firestore, 'vehicles') : null), 
+    [firestore, user]
   );
   const { data: vehicles, isLoading: isLoadingVehicles } = useCollection<Vehicle>(vehiclesQuery);
 
   const driversQuery = useMemoFirebase(
-    () => (firestore ? collection(firestore, 'drivers') : null), 
-    [firestore]
+    () => (firestore && user ? collection(firestore, 'drivers') : null), 
+    [firestore, user]
   );
   const { data: drivers } = useCollection<Driver>(driversQuery);
   
   const talksQuery = useMemoFirebase(
-    () => (firestore ? query(collection(firestore, 'talks'), orderBy('date', 'desc')) : null), 
-    [firestore]
+    () => (firestore && user ? query(collection(firestore, 'talks'), orderBy('date', 'desc')) : null), 
+    [firestore, user]
   );
   const { data: talks } = useCollection<Talk>(talksQuery);
 
   const novedadesQuery = useMemoFirebase(
-    () => (firestore ? query(collection(firestore, 'novedades'), orderBy('createdAt', 'desc')) : null), 
-    [firestore]
+    () => (firestore && user ? query(collection(firestore, 'novedades'), orderBy('createdAt', 'desc')) : null), 
+    [firestore, user]
   );
   const { data: novedades } = useCollection<Novedad>(novedadesQuery);
   
   const alcoholTestsQuery = useMemoFirebase(
-    () => (firestore ? query(collection(firestore, 'alcoholTests'), orderBy('timestamp', 'desc')) : null), 
-    [firestore]
+    () => (firestore && user ? query(collection(firestore, 'alcoholTests'), orderBy('timestamp', 'desc')) : null), 
+    [firestore, user]
   );
   const { data: records } = useCollection<AlcoholTest>(alcoholTestsQuery);
 
   useEffect(() => {
     async function fetchAggregatedData() {
-      if (!firestore) return;
+      if (!firestore || !user) return;
       try {
         const fuelLogSnapshots = await getDocs(query(collectionGroup(firestore, 'fuelLogs')));
         const allFuelLogs = fuelLogSnapshots.docs.map(doc => ({ id: String(doc.id), ...doc.data() }));
@@ -69,7 +69,7 @@ export default function Dashboard() {
       }
     }
     fetchAggregatedData();
-  }, [firestore]);
+  }, [firestore, user]);
 
   useEffect(() => {
       if (!isUserLoading && !user) {
@@ -91,7 +91,7 @@ export default function Dashboard() {
   return (
     <PageShell 
         pageTitle={<>Panel de Control <span className="text-[#36a9e1]">Mina</span><span className="text-[#808285]">Bus</span></>} 
-        description="Centro de Operaciones y Control de Seguridad Industrial"
+        description="Gestión Integral de Flotas y Seguridad Industrial"
     >
       <div className="space-y-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto pb-20">
         <MiniDashStats />

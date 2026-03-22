@@ -1,8 +1,9 @@
+
 'use client';
 
 /**
  * REGLA DE ORO - IDENTIDAD VISUAL
- * Se eliminan las referencias locales que causan error 404.
+ * URL única y estable del logo de MinaBus alojado en Firebase Storage.
  */
 export const LOGO_URL = "https://storage.googleapis.com/studio-3475394313-e6353.firebasestorage.app/LOGO%20MINABUS/logo.png";
 

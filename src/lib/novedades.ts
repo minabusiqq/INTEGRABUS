@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -8,17 +9,14 @@ import {
   Firestore,
   addDoc,
   deleteDoc,
-  updateDoc,
   setDoc,
   getDocs,
-  query,
-  orderBy
 } from 'firebase/firestore';
 import JSZip from 'jszip';
 import { saveAs } from 'file-saver';
 
 /**
- * Agrega una novedad blindando IDs.
+ * Agrega una novedad blindando IDs y sanitizando datos.
  */
 export async function addNovedad(db: Firestore, novedadData: any): Promise<string> {
   const collectionRef = collection(db, 'novedades');
@@ -73,7 +71,7 @@ export async function deleteNovedad(db: Firestore, id: any): Promise<void> {
 
 /**
  * DESCARGA MASIVA DE NOVEDADES EN MASA (.ZIP)
- * Recolecta TODOS los documentos de TODAS las novedades existentes.
+ * Recolecta todos los documentos adjuntos de todas las novedades.
  */
 export async function downloadAllNovedadesZip(db: Firestore) {
     const zip = new JSZip();
@@ -83,41 +81,45 @@ export async function downloadAllNovedadesZip(db: Firestore) {
     for (const docSnap of snapshot.docs) {
         const n = docSnap.data();
         const nId = String(docSnap.id).substring(0, 6);
-        const folderName = `${n.type === 'incidente' ? 'INC' : 'FALLA'}_${nId}_${n.vehicleBusNumber}`;
+        const bus = String(n.vehicleBusNumber || "SIN_BUS");
+        const folderName = `${n.type === 'incidente' ? 'INC' : 'PANA'}_${nId}_${bus}`;
         const folder = zip.folder(folderName);
 
-        // Investigación
+        if (!folder) continue;
+
+        // Adjuntos de Investigación
         if (Array.isArray(n.investigationDocs)) {
             n.investigationDocs.forEach((url: string, i: number) => {
-                if (url.startsWith('http')) fetchPromises.push(addFileToZipFolder(folder!, url, `INVESTIGACION_${i+1}`));
+                if (url.startsWith('http')) fetchPromises.push(addFileToZipFolder(folder, url, `INVESTIGACION_${i+1}`));
             });
         }
-        // Plan de Acción
+        // Adjuntos de Plan de Acción
         if (Array.isArray(n.planDeAccionDocs)) {
             n.planDeAccionDocs.forEach((url: string, i: number) => {
-                if (url.startsWith('http')) fetchPromises.push(addFileToZipFolder(folder!, url, `PLAN_ACCION_${i+1}`));
+                if (url.startsWith('http')) fetchPromises.push(addFileToZipFolder(folder, url, `PLAN_ACCION_${i+1}`));
             });
         }
-        // Informe Taller
+        // Informe de Taller
         if (typeof n.informeTallerDocUrl === 'string' && n.informeTallerDocUrl.startsWith('http')) {
-            fetchPromises.push(addFileToZipFolder(folder!, n.informeTallerDocUrl, `INFORME_TALLER`));
+            fetchPromises.push(addFileToZipFolder(folder, n.informeTallerDocUrl, `INFORME_TALLER`));
         }
     }
 
-    if (fetchPromises.length === 0) throw new Error("No hay documentos en las novedades para descargar.");
+    if (fetchPromises.length === 0) throw new Error("No existen archivos adjuntos en las novedades para descargar.");
 
     await Promise.all(fetchPromises);
     const content = await zip.generateAsync({ type: "blob" });
-    saveAs(content, `RESPALDO_TOTAL_NOVEDADES_${Date.now()}.zip`);
+    saveAs(content, `AUDITORIA_NOVEDADES_MINABUS_${Date.now()}.zip`);
 }
 
 async function addFileToZipFolder(folder: JSZip, url: string, label: string) {
     try {
         const response = await fetch(url);
+        if (!response.ok) return;
         const blob = await response.blob();
         const extension = url.split(/[#?]/)[0].split('.').pop() || 'pdf';
         folder.file(`${label}.${extension}`, blob);
     } catch (e) {
-        console.error(`Error al incluir archivo ${label}:`, e);
+        console.warn(`Error al incluir archivo ${label}:`, e);
     }
 }

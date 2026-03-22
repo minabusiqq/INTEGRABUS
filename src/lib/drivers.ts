@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -14,12 +15,21 @@ import {
 import JSZip from 'jszip';
 import { saveAs } from 'file-saver';
 
-function sanitizeData(obj: any) {
+/**
+ * Sanitizador de datos para conductores.
+ * Fuerza strings y limpia incompatibilidades.
+ */
+function sanitizeDriverData(obj: any) {
     const clean: any = {};
     Object.keys(obj).forEach(key => {
         const value = obj[key];
         if (value !== undefined && value !== null) {
-            clean[key] = value;
+            // Nombres y RUT siempre en mayúsculas para profesionalismo
+            if (key === 'fullName' || key === 'rut' || key === 'nationality') {
+                clean[key] = String(value).toUpperCase();
+            } else {
+                clean[key] = value;
+            }
         } else {
             clean[key] = "";
         }
@@ -34,7 +44,7 @@ export async function addDriver(db: Firestore, formData: any): Promise<string> {
   const newDocRef = doc(colRef);
   const docId = String(newDocRef.id);
   
-  const dataToSave = sanitizeData({
+  const dataToSave = sanitizeDriverData({
     ...formData,
     id: docId,
     createdAt: serverTimestamp(),
@@ -49,11 +59,11 @@ export async function updateDriver(db: Firestore, id: any, formData: any) {
   
   const docId = String(id);
   if (!docId || docId === "[object Object]") {
-      throw new Error("ID de conductor corrupto detectado.");
+      throw new Error("ID de conductor inválido detectado.");
   }
 
   const driverRef = doc(db, "drivers", docId);
-  const dataToUpdate = sanitizeData({
+  const dataToUpdate = sanitizeDriverData({
     ...formData,
     updatedAt: serverTimestamp(),
   });
@@ -76,15 +86,15 @@ export async function fetchAllDrivers(db: Firestore) {
 }
 
 /**
- * DESCARGA MASIVA "EN MASA" (.ZIP)
- * Crea un archivo comprimido con toda la documentación.
+ * DESCARGA EN MASA (.ZIP)
+ * Genera un archivo ZIP con todos los documentos del conductor.
  */
 export async function downloadAllDriverDocsZip(driver: any) {
     const zip = new JSZip();
     const docFields = [
         { key: 'photoUrl', label: 'FOTO_PERFIL' },
-        { key: 'licenciaConducirUrl', label: 'LICENCIA' },
         { key: 'cedulaIdentidadUrl', label: 'CEDULA' },
+        { key: 'licenciaConducirUrl', label: 'LICENCIA' },
         { key: 'hojaDeVidaConductorUrl', label: 'HOJA_VIDA' },
         { key: 'certificadoAntecedentesPenalesUrl', label: 'ANTECEDENTES' },
         { key: 'cvUrl', label: 'CURRICULUM' },
@@ -106,9 +116,9 @@ export async function downloadAllDriverDocsZip(driver: any) {
         { key: 'otrosDocumentosUrls', label: 'OTRO_DOC' }
     ];
 
-    const fetchPromises = [];
+    const fetchPromises: Promise<void>[] = [];
 
-    for (const field of docFields) {
+    docFields.forEach(field => {
         const val = driver[field.key];
         if (typeof val === 'string' && val.startsWith('http')) {
             fetchPromises.push(addFileToZip(zip, val, field.label));
@@ -119,24 +129,25 @@ export async function downloadAllDriverDocsZip(driver: any) {
                 }
             });
         }
-    }
+    });
 
     if (fetchPromises.length === 0) {
-        throw new Error("No hay archivos cargados para descargar.");
+        throw new Error("No hay documentos digitales cargados para este conductor.");
     }
 
     await Promise.all(fetchPromises);
     const content = await zip.generateAsync({ type: "blob" });
-    saveAs(content, `EXPEDIENTE_${String(driver.fullName).replace(/\s+/g, '_')}.zip`);
+    saveAs(content, `EXPEDIENTE_DIGITAL_${String(driver.fullName).replace(/\s+/g, '_')}.zip`);
 }
 
 async function addFileToZip(zip: JSZip, url: string, label: string) {
     try {
         const response = await fetch(url);
+        if (!response.ok) return;
         const blob = await response.blob();
         const extension = url.split(/[#?]/)[0].split('.').pop() || 'pdf';
         zip.file(`${label}.${extension}`, blob);
     } catch (e) {
-        console.error(`Error al incluir archivo ${label}:`, e);
+        console.warn(`Error al descargar archivo ${label}:`, e);
     }
 }
