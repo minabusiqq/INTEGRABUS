@@ -52,7 +52,7 @@ export function DriverForm({ driver }: { driver?: any }) {
 
   useEffect(() => {
     if (driver) {
-      // FIX: Formateo de fecha ISO a yyyy-MM-dd para el input nativo
+      // CORRECCIÓN SOLICITADA: Limpiar fecha ISO para input nativo date
       const rawDate = driver.birthDate ? String(driver.birthDate) : "";
       const formattedDate = rawDate.includes('T') ? rawDate.split('T')[0] : rawDate;
 
@@ -74,16 +74,18 @@ export function DriverForm({ driver }: { driver?: any }) {
     if (!firestore) return;
 
     try {
-      // REGLA DE ORO: Garantizar que la fecha sea un String puro antes del submit
+      // CORRECCIÓN SOLICITADA: Garantizar que la fecha sea un String antes de subir
       const submissionData = {
           ...values,
           birthDate: String(values.birthDate || ""),
+          fullName: String(values.fullName || "").toUpperCase(),
+          rut: String(values.rut || "").toUpperCase(),
       };
 
       if (driver?.id) {
         const docId = String(driver.id);
         await updateDriver(firestore, docId, submissionData);
-        toast({ title: 'REGISTRO ACTUALIZADO' });
+        toast({ title: 'EXPEDIENTE ACTUALIZADO' });
       } else {
         await addDriver(firestore, submissionData);
         toast({ title: 'CONDUCTOR REGISTRADO' });
@@ -94,8 +96,8 @@ export function DriverForm({ driver }: { driver?: any }) {
       console.error("SUBMIT ERROR:", error);
       toast({
         variant: 'destructive',
-        title: 'FALLO AL GUARDAR',
-        description: "Error interno del sistema. Verifique los datos ingresados."
+        title: 'FALLO TÉCNICO',
+        description: "Error al procesar el guardado. Contacte a soporte."
       });
     }
   }
@@ -106,7 +108,7 @@ export function DriverForm({ driver }: { driver?: any }) {
         <Card className="border-t-4 border-t-primary shadow-lg">
           <CardHeader className="bg-muted/10 border-b">
             <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
-                <UserIcon className="h-4 w-4 text-primary" /> Información de Identidad
+                <UserIcon className="h-4 w-4 text-primary" /> Datos Maestros
             </CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pt-6">
@@ -126,14 +128,14 @@ export function DriverForm({ driver }: { driver?: any }) {
             )} />
             <FormField control={form.control} name="email" render={({ field }) => ( 
                 <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Email de Contacto</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Email</FormLabel>
                     <FormControl><Input type="email" className="h-11" {...field} /></FormControl>
                     <FormMessage />
                 </FormItem> 
             )} />
             <FormField control={form.control} name="status" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Estado Operativo</FormLabel>
+                  <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Estado</FormLabel>
                   <Select
                     value={String(field.value || "Disponible")}
                     onValueChange={(v)=>field.onChange(String(v))}
@@ -159,8 +161,8 @@ export function DriverForm({ driver }: { driver?: any }) {
             )} />
             <FormField control={form.control} name="birthDate" render={({ field }) => ( 
                 <FormItem>
-                    <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Fecha Nacimiento</FormLabel>
-                    <FormControl><Input type="date" className="h-11" {...field} value={field.value || ""} /></FormControl>
+                    <FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Fecha de Nacimiento</FormLabel>
+                    <FormControl><Input type="date" className="h-11 font-bold" {...field} value={field.value || ""} /></FormControl>
                     <FormMessage />
                 </FormItem> 
             )} />
@@ -171,7 +173,7 @@ export function DriverForm({ driver }: { driver?: any }) {
           <Button type="button" variant="ghost" onClick={() => router.back()} className="font-bold uppercase text-xs">Cancelar</Button>
           <Button type="submit" disabled={isSubmitting} className="px-12 font-black h-12 uppercase tracking-widest text-sm bg-primary text-white hover:bg-primary/90 shadow-lg">
             {isSubmitting ? <Loader className="animate-spin mr-2 h-4 w-4" /> : <Save className="mr-2 h-4 w-4" />}
-            {driver?.id ? 'Actualizar Trabajador' : 'Guardar Registro'}
+            {driver?.id ? 'Actualizar Trabajador' : 'Guardar Conductor'}
           </Button>
         </div>
       </form>

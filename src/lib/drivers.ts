@@ -15,62 +15,53 @@ import JSZip from 'jszip';
 import { saveAs } from 'file-saver';
 
 /**
- * Sanitizador de datos para conductores.
- * Fuerza strings y limpia incompatibilidades para evitar errores de tipo en el SDK.
+ * Sanitizador Maestro de Datos.
+ * Asegura que todos los campos sean Strings válidos antes de tocar el SDK.
  */
-function sanitizeDriverData(obj: any) {
+function sanitizePayload(obj: any) {
     const clean: any = {};
     Object.keys(obj).forEach(key => {
         const value = obj[key];
-        
-        // REGLA: Los campos de texto y fechas siempre deben ser Strings
-        if (value !== undefined && value !== null) {
-            if (key === 'fullName' || key === 'rut' || key === 'nationality') {
-                clean[key] = String(value).toUpperCase();
-            } else if (key === 'birthDate') {
-                // Aseguramos que la fecha sea un String limpio (sin ISO completo si no es necesario)
-                const dateStr = String(value);
-                clean[key] = dateStr.includes('T') ? dateStr.split('T')[0] : dateStr;
-            } else if (Array.isArray(value)) {
-                clean[key] = value;
-            } else {
-                clean[key] = String(value);
-            }
-        } else {
+        if (value === undefined || value === null) {
             clean[key] = "";
+        } else if (Array.isArray(value)) {
+            clean[key] = value;
+        } else if (typeof value === 'object' && value.seconds === undefined) {
+            // Prevenir el paso de objetos accidentales
+            clean[key] = String(value);
+        } else {
+            clean[key] = value; // Permitir Timestamps y Primitivos
         }
     });
     return clean;
 }
 
 export async function addDriver(db: Firestore, formData: any): Promise<string> {
-  if (!db) throw new Error("Base de datos no conectada.");
+  if (!db) throw new Error("Database not connected.");
   
   const colRef = collection(db, "drivers");
   const newDocRef = doc(colRef);
   const docId = String(newDocRef.id);
   
-  const dataToSave = sanitizeDriverData({
+  const dataToSave = sanitizePayload({
     ...formData,
     id: docId,
     createdAt: serverTimestamp(),
   });
 
-  // Forzar ID como string para evitar el error indexOf interno del SDK
-  await setDoc(doc(db, "drivers", docId), dataToSave, { merge: true });
+  // REGLA DE ORO: ID forzado como String
+  const finalRef = doc(db, "drivers", docId);
+  await setDoc(finalRef, dataToSave, { merge: true });
   return docId;
 }
 
 export async function updateDriver(db: Firestore, id: any, formData: any) {
-  if (!db) throw new Error("Base de datos no conectada.");
+  if (!db) throw new Error("Database not connected.");
   
   const docId = String(id);
-  if (!docId || docId === "[object Object]") {
-      throw new Error("ID de conductor inválido detectado.");
-  }
-
   const driverRef = doc(db, "drivers", docId);
-  const dataToUpdate = sanitizeDriverData({
+  
+  const dataToUpdate = sanitizePayload({
     ...formData,
     updatedAt: serverTimestamp(),
   });
@@ -87,15 +78,11 @@ export async function fetchAllDrivers(db: Firestore) {
             id: String(doc.id)
         }));
     } catch (error) {
-        console.error("Error al recuperar conductores:", error);
+        console.error("Fetch drivers error:", error);
         return [];
     }
 }
 
-/**
- * DESCARGA EN MASA (.ZIP)
- * Genera un archivo ZIP con todos los documentos del conductor.
- */
 export async function downloadAllDriverDocsZip(driver: any) {
     const zip = new JSZip();
     const docFields = [
@@ -139,12 +126,12 @@ export async function downloadAllDriverDocsZip(driver: any) {
     });
 
     if (fetchPromises.length === 0) {
-        throw new Error("No hay documentos digitales cargados para este conductor.");
+        throw new Error("No hay documentos disponibles.");
     }
 
     await Promise.all(fetchPromises);
     const content = await zip.generateAsync({ type: "blob" });
-    saveAs(content, `EXPEDIENTE_DIGITAL_${String(driver.fullName).replace(/\s+/g, '_')}.zip`);
+    saveAs(content, `EXPEDIENTE_${String(driver.fullName).replace(/\s+/g, '_')}.zip`);
 }
 
 async function addFileToZip(zip: JSZip, url: string, label: string) {
@@ -155,6 +142,6 @@ async function addFileToZip(zip: JSZip, url: string, label: string) {
         const extension = url.split(/[#?]/)[0].split('.').pop() || 'pdf';
         zip.file(`${label}.${extension}`, blob);
     } catch (e) {
-        console.warn(`Error al descargar archivo ${label}:`, e);
+        console.warn(`File download failed: ${label}`);
     }
 }
