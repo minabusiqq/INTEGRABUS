@@ -32,7 +32,6 @@ export type Vehicle = {
   maintenanceUrls?: string[];
   additionalInsuranceUrls?: string[];
   otherDocumentsUrls?: string[];
-  customFields?: Record<string, string>;
 };
 
 export type ChecklistStatus = 'pending' | 'approved' | 'rejected';
@@ -41,10 +40,8 @@ export type Checklist = {
     id: string;
     createdAt: any;
     status: ChecklistStatus;
-    driverId: string;
     driverName: string;
     driverRut: string;
-    vehicleId: string;
     vehicleBusNumber: string;
     vehicleLicensePlate: string;
     startDate: Timestamp | string;
@@ -67,9 +64,6 @@ export type FuelLog = {
   timestamp: any;
   mileage: number;
   liters: number;
-  pricePerLiter?: number;
-  kilometersTraveled?: number;
-  litersPerKm?: number;
   kmPerLiter?: number;
   previousMileage?: number;
 };
@@ -102,7 +96,15 @@ export interface AlcoholTest {
     uploadBatchId: string;
 }
 
-export type AlcoholTestUploadData = Omit<AlcoholTest, 'id'>;
+export interface Talk {
+  id: string;
+  date: Timestamp;
+  topic: string;
+  presenter: string;
+  participants: { name: string, rut: string }[];
+  signatureSheetUrl: string | null;
+  createdAt: Timestamp;
+}
 
 export interface Quote {
     id: string;
@@ -114,14 +116,4 @@ export interface Quote {
     servicios: any[];
     totalGeneral: number;
     status: 'Pendiente' | 'Aceptada' | 'Rechazada' | 'Facturada' | 'Pagada';
-}
-
-export interface Absence {
-  id: string;
-  staffRut: string;
-  staffName: string;
-  startDate: Timestamp;
-  endDate: Timestamp;
-  reason: string;
-  createdAt: any;
 }

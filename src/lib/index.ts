@@ -13,3 +13,4 @@ export * from './quotes';
 export * from './users';
 export * from './pheobus';
 export * from './system';
+export * from './talks';

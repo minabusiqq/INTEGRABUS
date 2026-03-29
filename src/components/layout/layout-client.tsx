@@ -21,12 +21,12 @@ import {
   Disc,
   Fuel,
   Truck,
-  Users,
   FlaskConical,
   FileArchive,
   Calculator,
   Gauge,
   FileText,
+  Presentation,
 } from 'lucide-react';
 import Link from 'next/link';
 import { UserNav } from '@/components/user-nav';
@@ -122,6 +122,14 @@ export function LayoutClient({ children }: { children: ReactNode }) {
                           <Link href="/fuel" prefetch={false} onClick={handleLinkClick}>
                           <Fuel />
                           Combustible
+                          </Link>
+                      </SidebarMenuButton>
+                      </SidebarMenuItem>
+                      <SidebarMenuItem className="pl-5">
+                      <SidebarMenuButton asChild>
+                          <Link href="/charlas" prefetch={false} onClick={handleLinkClick}>
+                          <Presentation />
+                          Charlas Seguridad
                           </Link>
                       </SidebarMenuButton>
                       </SidebarMenuItem>
