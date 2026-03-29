@@ -4,7 +4,7 @@ export const dynamic = "force-dynamic";
 
 import React, { useEffect, useState } from 'react';
 import { useCollection, useMemoFirebase, useFirestore, useUser } from '@/firebase';
-import { collection, query, orderBy, getDocs, collectionGroup } from 'firebase/firestore';
+import { collection, query, getDocs, collectionGroup } from 'firebase/firestore';
 import type { Vehicle } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PageShell } from '@/components/page-shell';
@@ -16,7 +16,7 @@ import { FleetStatusList } from '@/components/dashboard/fleet-status-list';
 import { useRouter } from 'next/navigation';
 
 /**
- * DASHBOARD PRINCIPAL - VERSIÓN DEFINITIVA SIN CONDUCTORES NI NOVEDADES
+ * DASHBOARD PRINCIPAL - VERSIÓN LIMPIA Y SIN EXPEDIENTES
  */
 export default function Dashboard() {
   const firestore = useFirestore();
@@ -70,6 +70,7 @@ export default function Dashboard() {
       <div className="space-y-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto pb-20">
         <MiniDashStats />
         
+        {/* GRID DE ALERTAS - SOLO CHECKLIST Y FLOTA */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 auto-rows-fr">
           <NewChecklistAlerts />
           <ExpiringDocumentsAlerts vehicles={vehicles || []} isLoading={isLoadingVehicles} />
