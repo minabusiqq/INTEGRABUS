@@ -1,4 +1,3 @@
-
 'use client';
 import {
   Sidebar,
@@ -27,6 +26,7 @@ import {
   Gauge,
   FileText,
   Presentation,
+  Users,
 } from 'lucide-react';
 import Link from 'next/link';
 import { UserNav } from '@/components/user-nav';
