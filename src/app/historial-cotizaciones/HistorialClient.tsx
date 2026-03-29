@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { collection, query, orderBy } from 'firebase/firestore';
 import type { Quote } from '@/lib/types';
@@ -94,15 +94,24 @@ export default function HistorialClient() {
   const [rejectId, setRejectId] = useState<string | null>(null);
   const [motivo, setMotivo] = useState('');
 
+  // Redirección de seguridad si no hay usuario
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/login');
+    }
+  }, [isUserLoading, user, router]);
+
   const quotesQuery = useMemoFirebase(
     () => (firestore && user ? query(collection(firestore, 'quotes'), orderBy('folio', 'desc')) : null),
     [firestore, user]
   );
 
-  const { data: quotes, isLoading } = useCollection<Quote>(quotesQuery);
+  const { data: quotes, isLoading: isDataLoading } = useCollection<Quote>(quotesQuery);
 
   const stats = useMemo(() => {
-    if (!quotes) return { total: 0, pending: 0, accepted: 0, rejected: 0, totalAmount: 0, closureRate: 0 };
+    if (!quotes || quotes.length === 0) {
+      return { total: 0, pending: 0, accepted: 0, rejected: 0, totalAmount: 0, closureRate: 0 };
+    }
     return quotes.reduce((acc, q) => {
       const status = q.status || 'Pendiente';
       acc.total++;
@@ -115,11 +124,11 @@ export default function HistorialClient() {
     }, { total: 0, pending: 0, accepted: 0, rejected: 0, totalAmount: 0, closureRate: 0 });
   }, [quotes]);
 
-  const chartData = [
+  const chartData = useMemo(() => [
     { name: 'Aceptadas', value: stats.accepted, color: '#10b981' },
     { name: 'Pendientes', value: stats.pending, color: '#0ea5e9' },
     { name: 'Rechazadas', value: stats.rejected, color: '#ef4444' },
-  ];
+  ], [stats]);
 
   const filteredQuotes = useMemo(() => {
     if (!quotes) return [];
@@ -141,116 +150,138 @@ export default function HistorialClient() {
     }
   };
 
-  if (isUserLoading || !user) return <div className="flex h-screen items-center justify-center"><Loader2 className="animate-spin text-primary h-12 w-12" /></div>;
-
+  // El shell se muestra siempre que no estemos cargando el Auth inicial
   return (
     <div className="min-h-screen bg-slate-50">
       <PageShell 
         pageTitle="Dashboard Comercial" 
-        description="Business Intelligence y Control de Cotizaciones en Tiempo Real"
+        description="Gestión Profesional de Cotizaciones y Auditoría de Ventas"
       >
         <div className="space-y-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto pb-20">
           
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            <StatCard title="Total Cotizado" value={`$${stats.totalAmount.toLocaleString('es-CL')}`} icon={DollarSign} colorClass="text-blue-500" />
-            <StatCard title="Tasa de Cierre" value={`${stats.closureRate.toFixed(1)}%`} icon={TrendingUp} colorClass="text-green-500" />
-            <StatCard title="Pendientes" value={stats.pending} icon={Clock} colorClass="text-amber-500" />
-            <StatCard title="Rechazadas" value={stats.rejected} icon={XCircle} colorClass="text-red-500" />
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <Card className="lg:col-span-2 bg-[#111827] border-slate-800 shadow-2xl">
-              <CardHeader>
-                <CardTitle className="text-white text-xs font-black uppercase flex items-center gap-2">
-                  <BarChart3 className="h-4 w-4" /> Conversión de Negocios
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="h-[300px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={chartData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" vertical={false} />
-                    <XAxis dataKey="name" stroke="#94a3b8" fontSize={10} axisLine={false} tickLine={false} />
-                    <YAxis stroke="#94a3b8" fontSize={10} axisLine={false} tickLine={false} />
-                    <Tooltip cursor={{ fill: 'rgba(255,255,255,0.05)' }} contentStyle={{ backgroundColor: '#1f2937', border: 'none' }} />
-                    <Bar dataKey="value" radius={[4, 4, 0, 0]} barSize={50}>
-                      {chartData.map((e, i) => <Cell key={i} fill={e.color} />)}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              </CardContent>
-            </Card>
-            <Card className="bg-[#111827] border-slate-800 shadow-2xl flex flex-col justify-center items-center p-6 text-center">
-                <XCircle className="h-12 w-12 text-slate-700 mb-4" />
-                <p className="text-slate-500 text-[10px] font-black uppercase tracking-widest">Motivos de Pérdida</p>
-                <p className="text-slate-600 text-xs mt-2 italic">Sin datos de rechazo registrados</p>
-            </Card>
-          </div>
-
-          <Card className="shadow-xl border-primary/10 overflow-hidden">
-            <CardHeader className="flex flex-col md:flex-row items-center justify-between border-b bg-white p-6 gap-4">
-              <CardTitle className="text-xl font-black uppercase tracking-tighter">Gestión de Cotizaciones</CardTitle>
-              <div className="relative w-full md:w-96">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                <Input placeholder="Buscar por folio o empresa..." className="pl-10 h-12 rounded-xl" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+          {isUserLoading ? (
+            <div className="flex justify-center py-20">
+              <Loader2 className="h-12 w-12 animate-spin text-primary" />
+            </div>
+          ) : (
+            <>
+              {/* ESTADÍSTICAS RÁPIDAS */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                <StatCard title="Total Cotizado" value={`$${stats.totalAmount.toLocaleString('es-CL')}`} icon={DollarSign} colorClass="text-blue-500" />
+                <StatCard title="Tasa de Cierre" value={`${stats.closureRate.toFixed(1)}%`} icon={TrendingUp} colorClass="text-green-500" />
+                <StatCard title="Pendientes" value={stats.pending} icon={Clock} colorClass="text-amber-500" />
+                <StatCard title="Rechazadas" value={stats.rejected} icon={XCircle} colorClass="text-red-500" />
               </div>
-            </CardHeader>
-            <CardContent className="p-0 bg-white">
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader className="bg-slate-50/50">
-                    <TableRow>
-                      <TableHead className="font-black text-[10px] uppercase pl-6">Folio</TableHead>
-                      <TableHead className="font-black text-[10px] uppercase">Empresa</TableHead>
-                      <TableHead className="font-black text-[10px] uppercase">Monto</TableHead>
-                      <TableHead className="font-black text-[10px] uppercase">Estado</TableHead>
-                      <TableHead className="text-right font-black text-[10px] uppercase pr-6">Acciones</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {filteredQuotes.map((quote) => {
-                      const status = quote.status || 'Pendiente';
-                      return (
-                        <TableRow key={quote.id} className="hover:bg-slate-50/80 transition-colors h-20">
-                          <TableCell className="font-black text-red-600 pl-6">#{quote.folio}</TableCell>
-                          <TableCell className="font-bold uppercase text-xs">{quote.razonSocial || 'SIN NOMBRE'}</TableCell>
-                          <TableCell className="font-black text-primary">${Number(quote.totalGeneral || 0).toLocaleString('es-CL')}</TableCell>
-                          <TableCell><Badge variant="outline" className={cn("text-[9px] font-black uppercase px-3", statusColors[status])}>{status}</Badge></TableCell>
-                          <TableCell className="text-right pr-6">
-                            <div className="flex justify-end items-center gap-2">
-                              {status === 'Pendiente' ? (
-                                <>
-                                  <Button size="sm" className="bg-green-600 text-white font-black text-[10px] uppercase" onClick={() => handleStatusChange(quote.id, 'Aceptada')}>Aceptar</Button>
-                                  <Button size="sm" variant="outline" className="border-red-600 text-red-600 font-black text-[10px] uppercase" onClick={() => setRejectId(quote.id)}>Rechazar</Button>
-                                </>
-                              ) : (
-                                <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-white font-black text-[10px] uppercase flex items-center gap-2 shadow-md" onClick={() => handleStatusChange(quote.id, 'Pendiente')}>
-                                  <RotateCcw className="h-3 w-3" /> REVERTIR A PENDIENTE
-                                </Button>
-                              )}
-                              <div className="flex gap-1 ml-2 border-l pl-2">
-                                <Button variant="ghost" size="icon" onClick={() => router.push(`/cotizador?id=${quote.id}`)}><Pencil className="h-4 w-4" /></Button>
-                                <Button variant="ghost" size="icon" onClick={() => {
-                                    const html = generatePrintableQuoteHTML(quote, minabusLogoUrl);
-                                    const win = window.open('', '_blank');
-                                    if(win) {
-                                        win.document.write(html);
-                                        win.document.close();
-                                        setTimeout(() => win.print(), 500);
-                                    }
-                                }}><Printer className="h-4 w-4" /></Button>
-                              </div>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
+
+              {/* GRÁFICOS Y ANALÍTICA */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <Card className="lg:col-span-2 bg-[#111827] border-slate-800 shadow-2xl">
+                  <CardHeader>
+                    <CardTitle className="text-white text-xs font-black uppercase flex items-center gap-2">
+                      <BarChart3 className="h-4 w-4" /> Conversión de Negocios
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="h-[300px]">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={chartData}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" vertical={false} />
+                        <XAxis dataKey="name" stroke="#94a3b8" fontSize={10} axisLine={false} tickLine={false} />
+                        <YAxis stroke="#94a3b8" fontSize={10} axisLine={false} tickLine={false} />
+                        <Tooltip cursor={{ fill: 'rgba(255,255,255,0.05)' }} contentStyle={{ backgroundColor: '#1f2937', border: 'none' }} />
+                        <Bar dataKey="value" radius={[4, 4, 0, 0]} barSize={50}>
+                          {chartData.map((e, i) => <Cell key={i} fill={e.color} />)}
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </CardContent>
+                </Card>
+                <Card className="bg-[#111827] border-slate-800 shadow-2xl flex flex-col justify-center items-center p-6 text-center">
+                    <XCircle className="h-12 w-12 text-slate-700 mb-4" />
+                    <p className="text-slate-500 text-[10px] font-black uppercase tracking-widest">Motivos de Pérdida</p>
+                    <p className="text-slate-600 text-xs mt-2 italic">Análisis de competitividad</p>
+                </Card>
               </div>
-            </CardContent>
-          </Card>
+
+              {/* TABLA DE GESTIÓN */}
+              <Card className="shadow-xl border-primary/10 overflow-hidden">
+                <CardHeader className="flex flex-col md:flex-row items-center justify-between border-b bg-white p-6 gap-4">
+                  <CardTitle className="text-xl font-black uppercase tracking-tighter">Listado Maestro de Cotizaciones</CardTitle>
+                  <div className="relative w-full md:w-96">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                    <Input 
+                      placeholder="Buscar por folio o empresa..." 
+                      className="pl-10 h-12 rounded-xl" 
+                      value={searchTerm} 
+                      onChange={(e) => setSearchTerm(e.target.value)} 
+                    />
+                  </div>
+                </CardHeader>
+                <CardContent className="p-0 bg-white">
+                  {isDataLoading ? (
+                    <div className="flex justify-center py-20"><Loader2 className="animate-spin text-primary h-8 w-8" /></div>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <Table>
+                        <TableHeader className="bg-slate-50/50">
+                          <TableRow>
+                            <TableHead className="font-black text-[10px] uppercase pl-6">Folio</TableHead>
+                            <TableHead className="font-black text-[10px] uppercase">Empresa</TableHead>
+                            <TableHead className="font-black text-[10px] uppercase">Monto</TableHead>
+                            <TableHead className="font-black text-[10px] uppercase">Estado</TableHead>
+                            <TableHead className="text-right font-black text-[10px] uppercase pr-6">Acciones</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {filteredQuotes.length > 0 ? filteredQuotes.map((quote) => {
+                            const status = quote.status || 'Pendiente';
+                            return (
+                              <TableRow key={quote.id} className="hover:bg-slate-50/80 transition-colors h-20">
+                                <TableCell className="font-black text-red-600 pl-6">#{quote.folio}</TableCell>
+                                <TableCell className="font-bold uppercase text-xs">{quote.razonSocial || 'SIN NOMBRE'}</TableCell>
+                                <TableCell className="font-black text-primary">${Number(quote.totalGeneral || 0).toLocaleString('es-CL')}</TableCell>
+                                <TableCell><Badge variant="outline" className={cn("text-[9px] font-black uppercase px-3", statusColors[status])}>{status}</Badge></TableCell>
+                                <TableCell className="text-right pr-6">
+                                  <div className="flex justify-end items-center gap-2">
+                                    {status === 'Pendiente' ? (
+                                      <>
+                                        <Button size="sm" className="bg-green-600 text-white font-black text-[10px] uppercase" onClick={() => handleStatusChange(quote.id, 'Aceptada')}>Aceptar</Button>
+                                        <Button size="sm" variant="outline" className="border-red-600 text-red-600 font-black text-[10px] uppercase" onClick={() => setRejectId(quote.id)}>Rechazar</Button>
+                                      </>
+                                    ) : (
+                                      <Button size="sm" variant="secondary" className="font-black text-[10px] uppercase flex items-center gap-2" onClick={() => handleStatusChange(quote.id, 'Pendiente')}>
+                                        <RotateCcw className="h-3 w-3" /> Revertir
+                                      </Button>
+                                    )}
+                                    <div className="flex gap-1 ml-2 border-l pl-2">
+                                      <Button variant="ghost" size="icon" onClick={() => router.push(`/cotizador?id=${quote.id}`)}><Pencil className="h-4 w-4" /></Button>
+                                      <Button variant="ghost" size="icon" onClick={() => {
+                                          const html = generatePrintableQuoteHTML(quote, minabusLogoUrl);
+                                          const win = window.open('', '_blank');
+                                          if(win) {
+                                              win.document.write(html);
+                                              win.document.close();
+                                              setTimeout(() => win.print(), 500);
+                                          }
+                                      }}><Printer className="h-4 w-4" /></Button>
+                                    </div>
+                                  </div>
+                                </TableCell>
+                              </TableRow>
+                            );
+                          }) : (
+                            <TableRow><TableCell colSpan={5} className="h-32 text-center text-muted-foreground">No se encontraron cotizaciones.</TableCell></TableRow>
+                          )}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </>
+          )}
         </div>
 
+        {/* DIÁLOGO DE RECHAZO */}
         <Dialog open={!!rejectId} onOpenChange={() => setRejectId(null)}>
           <DialogContent className="sm:max-w-md">
             <DialogHeader><DialogTitle className="text-red-600 font-black uppercase">Registrar Rechazo</DialogTitle></DialogHeader>
