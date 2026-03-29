@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Timestamp } from "firebase/firestore";
@@ -33,55 +32,6 @@ export type Vehicle = {
   additionalInsuranceUrls?: string[];
   otherDocumentsUrls?: string[];
   customFields?: Record<string, string>;
-};
-
-export type DriverStatus =
-  | 'Disponible'
-  | 'En Ruta'
-  | 'Enfermo con licencia médica'
-  | 'En proceso de exámenes para aprobación'
-  | 'En proceso de acreditación';
-
-export type Driver = {
-    id: string;
-    createdAt?: any;
-    fullName: string;
-    rut: string;
-    birthDate: string | null;
-    address: string;
-    phone: string;
-    nationality: string;
-    sex: string;
-    status: DriverStatus;
-    email: string;
-    licenses: string[];
-    licenseExpiryDate?: string | null;
-    nextOccupationalExamDate?: string | null;
-    proximosExamenesGranAlturaGeografica?: string | null;
-    proximaEvaluacionPsicolaboral?: string | null;
-    preOccupationalExamDate?: string | null;
-    photoUrl?: string | null;
-    licenciaConducirUrl?: string | null;
-    cedulaIdentidadUrl?: string | null;
-    hojaDeVidaConductorUrl?: string | null;
-    certificadoAntecedentesPenalesUrl?: string | null;
-    cvUrl?: string | null;
-    contratoTrabajoUrl?: string | null;
-    previsionUrl?: string | null;
-    informeEvaluacionPreocupacionalUrl?: string | null;
-    resultadoExamenDrogasUrl?: string | null;
-    psicosensotecnicoUrl?: string | null;
-    informeEvaluacionPreocupacionalGranAlturaUrl?: string | null;
-    informeEvaluacionPsicolaboralUrl?: string | null;
-    acreditacionTeckUrl?: string | null;
-    acreditacionCollahuasiUrl?: string | null;
-    acreditacionQuebradaBlancaUrl?: string | null;
-    cursosMutualUrls?: string[];
-    cursosCmdicUrls?: string[];
-    cursosTeckUrls?: string[];
-    licenciasInternasUrls?: string[];
-    certificacionesUrls?: string[];
-    otrosDocumentosUrls?: string[];
 };
 
 export type ChecklistStatus = 'pending' | 'approved' | 'rejected';
@@ -145,54 +95,13 @@ export interface AlcoholTest {
     id: string;
     driverName: string;
     driverRut: string;
-    timestamp: string;
+    timestamp: string; 
     resultValue: number;
     resultUnit: string;
     uploadBatchId: string;
 }
 
 export type AlcoholTestUploadData = Omit<AlcoholTest, 'id'>;
-
-export interface Talk {
-  id: string;
-  date: Timestamp;
-  topic: string;
-  presenter: string;
-  participants: { name: string, rut: string }[];
-  signatureSheetUrl: string | null;
-  createdAt: Timestamp;
-}
-
-export type NovedadType = 'incidente' | 'falla_mecanica';
-export type NovedadStatus = 'alerta_roja' | 'investigacion' | 'plan_de_accion' | 'cerrado' | 'alerta_amarilla' | 'registro_de_falla' | 'orden_de_trabajo';
-
-export interface Novedad {
-  id: string;
-  type: NovedadType;
-  status: NovedadStatus;
-  createdAt: Timestamp;
-  createdBy: string;
-  incidentTimestamp: Timestamp; 
-  vehicleId: string;
-  vehicleBusNumber: string;
-  vehicleLicensePlate: string;
-  driver1Id: string;
-  driver1Name: string;
-  description: string;
-  severity?: 'alto_potencial' | 'leve';
-  conductorRelato?: string;
-  investigationDocs?: string[];
-  planDeAccionDocs?: string[];
-  informeTallerDocUrl?: string;
-}
-
-export type NovedadHistoryEntry = {
-  id: string;
-  timestamp: Timestamp;
-  status: NovedadStatus;
-  user: string;
-  notes?: string;
-};
 
 export interface Quote {
     id: string;

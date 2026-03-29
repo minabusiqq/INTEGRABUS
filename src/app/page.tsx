@@ -1,4 +1,3 @@
-
 'use client';
 
 export const dynamic = "force-dynamic";
@@ -6,7 +5,7 @@ export const dynamic = "force-dynamic";
 import React, { useEffect, useState } from 'react';
 import { useCollection, useMemoFirebase, useFirestore, useUser } from '@/firebase';
 import { collection, query, orderBy, getDocs, collectionGroup } from 'firebase/firestore';
-import type { Vehicle, Driver, AlcoholTest, Novedad, Talk } from '@/lib/types';
+import type { Vehicle, AlcoholTest } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PageShell } from '@/components/page-shell';
 import { MiniDashStats } from '@/components/minidash/minidash-stats';
@@ -14,10 +13,6 @@ import { NewChecklistAlerts } from '@/components/dashboard/new-checklist-alerts'
 import { ExpiringDocumentsAlerts } from '@/components/dashboard/expiring-documents-alerts';
 import { FuelDashboard } from '@/components/dashboard/fuel-dashboard';
 import { FleetStatusList } from '@/components/dashboard/fleet-status-list';
-import { TalksDashboard } from '@/components/dashboard/talks-dashboard';
-import { NovedadAlerts } from '@/components/dashboard/novedad-alerts';
-import { DriverComplianceAlert } from '@/components/dashboard/DriverComplianceAlert';
-import { BirthdayAlerts } from '@/components/dashboard/birthday-alerts';
 import { useRouter } from 'next/navigation';
 
 export default function Dashboard() {
@@ -33,24 +28,6 @@ export default function Dashboard() {
   );
   const { data: vehicles, isLoading: isLoadingVehicles } = useCollection<Vehicle>(vehiclesQuery);
 
-  const driversQuery = useMemoFirebase(
-    () => (firestore && user ? collection(firestore, 'drivers') : null), 
-    [firestore, user]
-  );
-  const { data: drivers } = useCollection<Driver>(driversQuery);
-  
-  const talksQuery = useMemoFirebase(
-    () => (firestore && user ? query(collection(firestore, 'talks'), orderBy('date', 'desc')) : null), 
-    [firestore, user]
-  );
-  const { data: talks } = useCollection<Talk>(talksQuery);
-
-  const novedadesQuery = useMemoFirebase(
-    () => (firestore && user ? query(collection(firestore, 'novedades'), orderBy('createdAt', 'desc')) : null), 
-    [firestore, user]
-  );
-  const { data: novedades } = useCollection<Novedad>(novedadesQuery);
-  
   const alcoholTestsQuery = useMemoFirebase(
     () => (firestore && user ? query(collection(firestore, 'alcoholTests'), orderBy('timestamp', 'desc')) : null), 
     [firestore, user]
@@ -96,16 +73,12 @@ export default function Dashboard() {
       <div className="space-y-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto pb-20">
         <MiniDashStats />
         
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 auto-rows-fr">
-          <BirthdayAlerts drivers={drivers || []} />
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6 auto-rows-fr">
           <NewChecklistAlerts />
-          <NovedadAlerts novedades={novedades || []} />
-          <DriverComplianceAlert records={records || []} drivers={drivers || []} />
           <ExpiringDocumentsAlerts vehicles={vehicles || []} isLoading={isLoadingVehicles} />
         </div>
         
         <div className="space-y-8 mt-12">
-            <TalksDashboard talks={talks || []} />
             <FleetStatusList vehicles={vehicles || []} />
             <FuelDashboard vehicles={vehicles || []} fuelLogs={aggregatedData.fuelLogs} />
         </div>

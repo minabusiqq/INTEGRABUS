@@ -26,8 +26,6 @@ import {
   Calculator,
   Gauge,
   FileText,
-  AlertTriangle,
-  Presentation,
 } from 'lucide-react';
 import Link from 'next/link';
 import { UserNav } from '@/components/user-nav';
@@ -104,14 +102,6 @@ export function LayoutClient({ children }: { children: ReactNode }) {
                   <SidebarCollapsible icon={Truck} title="Operaciones" handleLinkClick={handleLinkClick}>
                       <SidebarMenuItem className="pl-5">
                       <SidebarMenuButton asChild>
-                          <Link href="/drivers" prefetch={false} onClick={handleLinkClick}>
-                          <Users />
-                          Conductores
-                          </Link>
-                      </SidebarMenuButton>
-                      </SidebarMenuItem>
-                      <SidebarMenuItem className="pl-5">
-                      <SidebarMenuButton asChild>
                           <Link href="/approvals" prefetch={false} onClick={handleLinkClick}>
                           <ClipboardCheck />
                           Aprobación Checklist
@@ -134,34 +124,8 @@ export function LayoutClient({ children }: { children: ReactNode }) {
                           </Link>
                       </SidebarMenuButton>
                       </SidebarMenuItem>
-                       <SidebarMenuItem className="pl-5">
-                      <SidebarMenuButton asChild>
-                          <Link href="/charlas" prefetch={false} onClick={handleLinkClick}>
-                          <Presentation />
-                          Charlas
-                          </Link>
-                      </SidebarMenuButton>
-                      </SidebarMenuItem>
                   </SidebarCollapsible>
                 </ClientOnly>
-                
-                 <SidebarMenuItem>
-                    <SidebarMenuButton asChild>
-                        <Link href="/novedades" prefetch={false} onClick={handleLinkClick}>
-                        <AlertTriangle />
-                        Novedades
-                        </Link>
-                    </SidebarMenuButton>
-                </SidebarMenuItem>
-
-                 <SidebarMenuItem>
-                    <SidebarMenuButton asChild>
-                        <Link href="/flash-reports" prefetch={false} onClick={handleLinkClick}>
-                        <AlertTriangle />
-                        Reporte Flash
-                        </Link>
-                    </SidebarMenuButton>
-                </SidebarMenuItem>
                 
                  <SidebarMenuItem>
                     <SidebarMenuButton asChild>

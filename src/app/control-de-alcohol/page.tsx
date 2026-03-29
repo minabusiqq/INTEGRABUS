@@ -2,55 +2,33 @@
 import { PageShell } from "@/components/page-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { UploadCloud, FileText, History, Trash2, Loader2, FlaskConical } from "lucide-react";
+import { UploadCloud, History, Loader2, FlaskConical } from "lucide-react";
 import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
 import { collection, query, orderBy } from "firebase/firestore";
-import type { AlcoholTest, AlcoholTestUploadData, Driver } from "@/lib/types";
+import type { AlcoholTest, AlcoholTestUploadData } from "@/lib/types";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { format } from 'date-fns';
 import { es } from "date-fns/locale";
 import { useToast } from "@/hooks/use-toast";
-import { deleteAlcoholTest, addAlcoholTestsBatch } from "@/lib/pheobus";
+import { addAlcoholTestsBatch } from "@/lib/pheobus";
 import { useState } from "react";
 import * as XLSX from 'xlsx';
-import { StaffComplianceDashboard } from "@/components/control-de-alcohol/StaffComplianceDashboard";
-import { AbsenceForm } from "@/components/control-de-alcohol/AbsenceForm";
 import { DailyComplianceChart } from "@/components/control-de-alcohol/DailyComplianceChart";
 import { WeeklyComplianceChart } from "@/components/control-de-alcohol/WeeklyComplianceChart";
 import { MonthlyComplianceChart } from "@/components/control-de-alcohol/MonthlyComplianceChart";
-
-const initialAdministrativeStaff: any[] = [
-    { name: 'Jose Luis Tobar', rut: '13998717-9' },
-    { name: 'Oliver Rojas', rut: '15694418-1' },
-    { name: 'Felipe Acosta', rut: '18006825-2' },
-    { name: 'Alejandro Ocaranza', rut: 'S/I' },
-];
 
 export default function ControlDeAlcoholPage() {
     const firestore = useFirestore();
     const { toast } = useToast();
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
     const [isProcessing, setIsProcessing] = useState(false);
-    const [absenceFormOpen, setAbsenceFormOpen] = useState(false);
-    const [selectedStaff, setSelectedStaff] = useState<any | null>(null);
 
     const alcoholTestsQuery = useMemoFirebase(
         () => firestore ? query(collection(firestore, 'alcoholTests'), orderBy('timestamp', 'desc')) : null,
         [firestore]
     );
-    const { data: records, isLoading: isLoadingTests } = useCollection<AlcoholTest>(alcoholTestsQuery);
+    const { data: records } = useCollection<AlcoholTest>(alcoholTestsQuery);
 
-    const driversQuery = useMemoFirebase(
-        () => firestore ? query(collection(firestore, 'drivers')) : null,
-        [firestore]
-    );
-    const { data: drivers, isLoading: isLoadingDrivers } = useCollection<Driver>(driversQuery);
-
-    const handleOpenAbsenceForm = (staff: { name: string, rut: string }) => {
-        setSelectedStaff(staff);
-        setAbsenceFormOpen(true);
-    };
-    
     const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
         if (file) setSelectedFile(file);
@@ -102,24 +80,16 @@ export default function ControlDeAlcoholPage() {
         <PageShell pageTitle="Control de Alcohol" description="Gestión de cumplimiento y tests de alcoholemia.">
             <div className="space-y-8 px-4 sm:px-6 lg:px-8 pb-20">
                 <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                    <DailyComplianceChart records={records || []} drivers={drivers || []} />
-                    <WeeklyComplianceChart records={records || []} drivers={drivers || []} />
-                    <MonthlyComplianceChart records={records || []} drivers={drivers || []} />
+                    <DailyComplianceChart records={records || []} drivers={[]} />
+                    <WeeklyComplianceChart records={records || []} drivers={[]} />
+                    <MonthlyComplianceChart records={records || []} drivers={[]} />
                 </div>
-
-                <StaffComplianceDashboard 
-                    title="Personal Administrativo"
-                    staff={initialAdministrativeStaff}
-                    records={records || []}
-                    showDelete={false}
-                    onJustify={handleOpenAbsenceForm}
-                />
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                     <Card>
                         <CardHeader><CardTitle className="flex items-center gap-2"><UploadCloud /> Cargar Excel</CardTitle></CardHeader>
                         <CardContent className="space-y-4">
-                            <Input type="file" accept=".xlsx" onChange={handleFileChange} />
+                            <input type="file" accept=".xlsx" onChange={handleFileChange} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" />
                             <Button className="w-full" onClick={handleProcessFile} disabled={isProcessing || !selectedFile}>
                                 {isProcessing && <Loader2 className="mr-2 animate-spin" />} Procesar
                             </Button>
@@ -146,7 +116,6 @@ export default function ControlDeAlcoholPage() {
                         </CardContent>
                     </Card>
                 </div>
-                <AbsenceForm open={absenceFormOpen} onOpenChange={setAbsenceFormOpen} staffMember={selectedStaff} onAbsenceAdded={() => {}} />
             </div>
         </PageShell>
     );
