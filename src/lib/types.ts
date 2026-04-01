@@ -54,6 +54,26 @@ export type Driver = {
     email: string;
     photoUrl?: string | null;
     cedulaIdentidadUrl?: string | null;
+    licenciaConducirUrl?: string | null;
+    hojaDeVidaConductorUrl?: string | null;
+    certificadoAntecedentesPenalesUrl?: string | null;
+    cvUrl?: string | null;
+    contratoTrabajoUrl?: string | null;
+    previsionUrl?: string | null;
+    acreditacionTeckUrl?: string | null;
+    acreditacionCollahuasiUrl?: string | null;
+    acreditacionQuebradaBlancaUrl?: string | null;
+    cursosMutualUrls?: string[];
+    cursosCmdicUrls?: string[];
+    cursosTeckUrls?: string[];
+    licenciasInternasUrls?: string[];
+    certificacionesUrls?: string[];
+    otrosDocumentosUrls?: string[];
+    licenses: string[];
+    licenseExpiryDate?: string | null;
+    nextOccupationalExamDate?: string | null;
+    proximosExamenesGranAlturaGeografica?: string | null;
+    proximaEvaluacionPsicolaboral?: string | null;
 };
 
 export type ChecklistStatus = 'pending' | 'approved' | 'rejected';
@@ -78,6 +98,43 @@ export type Checklist = {
     approverRut?: string;
     approvedAt?: any;
     rejectionReason?: string;
+    baseAlcoholTest: 'SI' | 'NO';
+    baseAlcoholTestResult?: 'POSITIVO' | 'NEGATIVO';
+    busAlcoholTest: 'SI' | 'NO';
+    busAlcoholTestResult?: 'POSITIVO' | 'NEGATIVO';
+    circulationPermit: 'SI' | 'NO';
+    mandatoryInsurance: 'SI' | 'NO';
+    technicalRevision: 'SI' | 'NO';
+    routeCard: 'SI' | 'NO';
+    registration: 'SI' | 'NO';
+    driverSeatbelt: 'SI' | 'NO';
+    passengerSeatbelts: 'SI' | 'NO';
+    passengerSeatbeltsObservation?: string;
+    tachograph: 'SI' | 'NO';
+    drowsinessDetector: 'SI' | 'NO';
+    alcoholmeter: 'SI' | 'NO';
+    anchoredSeats: 'SI' | 'NO';
+    fireExtinguisher: 'SI' | 'NO';
+    armrests: 'SI' | 'NO';
+    driverSeatCondition: 'SI' | 'NO';
+    frontLights: 'SI' | 'NO';
+    rearLights: 'SI' | 'NO';
+    reverseAlarm: 'SI' | 'NO';
+    reverseCamera: 'SI' | 'NO';
+    interiorLights: 'SI' | 'NO';
+    steering: 'SI' | 'NO';
+    windshieldWipers: 'SI' | 'NO';
+    brakes: 'SI' | 'NO';
+    tiresGoodCondition: 'SI' | 'NO';
+    tiresObservation?: string;
+    spareTire: 'SI' | 'NO';
+    windshield: 'SI' | 'NO';
+    doorsAndCabin: 'SI' | 'NO';
+    fitToDrive: 'SI' | 'NO';
+    medication: 'SI' | 'NO';
+    noAlcohol: 'SI' | 'NO';
+    knowsWhoToInform: 'SI' | 'NO';
+    rested8Hours: 'SI' | 'NO';
 };
 
 export type FuelLog = {
@@ -88,6 +145,9 @@ export type FuelLog = {
   liters: number;
   kmPerLiter?: number;
   previousMileage?: number;
+  pricePerLiter?: number;
+  kilometersTraveled?: number;
+  litersPerKm?: number;
 };
 
 export interface UserProfile {
