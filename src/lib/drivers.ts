@@ -6,37 +6,33 @@ import {
   serverTimestamp,
   Firestore,
   updateDoc,
+  deleteDoc
 } from 'firebase/firestore';
-import { sanitizeFirestoreData } from "@/firebase/firestore-sanitizer";
 
 /**
- * 🔒 BLINDAJE DE SEGURIDAD - CONDUCTORES MINABUS @2025
- * 1. IDs siempre forzados a String puro.
- * 2. Sanitización nuclear de datos antes de Firestore.
- * 3. Normalización de campos obligatorios.
+ * 🔒 BLINDAJE NIVEL 10 - CONDUCTORES MINABUS
+ * Eliminamos cualquier dependencia de sanitizadores externos que causen crashes.
  */
 
 export async function addDriver(db: Firestore, driverData: any): Promise<string> {
-  if (!db) throw new Error("Instancia de Firestore no válida.");
+  if (!db) throw new Error("Firestore no inicializado.");
 
-  // Generar ID basado en RUT normalizado
+  // Forzar ID a String puro basado en RUT
   const rawRut = String(driverData.rut || "");
-  const normalizedId = rawRut.replace(/\./g, '').replace(/-/g, '').toLowerCase().trim() || String(Date.now());
+  const docId = rawRut.replace(/\./g, '').replace(/-/g, '').toLowerCase().trim() || String(Date.now());
   
-  // REGLA DE ORO: ID siempre como String para evitar TypeError: e.indexOf is not a function
-  const docId = String(normalizedId);
-  const docRef = doc(db, 'drivers', docId);
+  const docRef = doc(db, 'drivers', String(docId));
   
-  // Construcción blindada del objeto
-  const rawData = {
-    id: docId,
+  // Construcción manual y segura del objeto (Evita undefined)
+  const finalPayload = {
+    id: String(docId),
     fullName: String(driverData.fullName || "").toUpperCase().trim(),
     rut: String(driverData.rut || "").toUpperCase().trim(),
     email: String(driverData.email || "").toLowerCase().trim(),
     address: String(driverData.address || "").trim(),
     phone: String(driverData.phone || "").trim(),
     nationality: String(driverData.nationality || "CHILENA").toUpperCase().trim(),
-    birthDate: String(driverData.birthDate || "").split('T')[0], // Limpiar formato ISO
+    birthDate: String(driverData.birthDate || "").split('T')[0],
     status: String(driverData.status || "Disponible"),
     sex: String(driverData.sex || "Masculino"),
     licenses: Array.isArray(driverData.licenses) ? driverData.licenses : [],
@@ -44,47 +40,41 @@ export async function addDriver(db: Firestore, driverData: any): Promise<string>
   };
 
   try {
-    // Aplicamos sanitización nuclear para eliminar undefined y objetos extraños
-    const cleanData = sanitizeFirestoreData(rawData);
-    await setDoc(docRef, cleanData, { merge: true });
-    return docId;
+    await setDoc(docRef, finalPayload, { merge: true });
+    return String(docId);
   } catch (error) {
-    console.error("🔴 ERROR CRÍTICO EN addDriver:", error);
+    console.error("🔴 Error en addDriver:", error);
     throw error;
   }
 }
 
 export async function updateDriver(db: Firestore, id: string, driverData: any) {
-  if (!db || !id) throw new Error("Faltan parámetros para actualizar.");
+  if (!db || !id) throw new Error("ID de conductor no válido.");
 
-  const docId = String(id);
-  const docRef = doc(db, 'drivers', docId);
+  const docRef = doc(db, 'drivers', String(id));
   
-  // Limpieza y normalización selectiva
+  // Update selectivo con casting a String
   const updatePayload: any = {};
   if (driverData.fullName) updatePayload.fullName = String(driverData.fullName).toUpperCase().trim();
   if (driverData.rut) updatePayload.rut = String(driverData.rut).toUpperCase().trim();
   if (driverData.email) updatePayload.email = String(driverData.email).toLowerCase().trim();
-  if (driverData.birthDate) updatePayload.birthDate = String(driverData.birthDate).split('T')[0];
   if (driverData.status) updatePayload.status = String(driverData.status);
+  if (driverData.birthDate) updatePayload.birthDate = String(driverData.birthDate).split('T')[0];
   
-  // Otros campos
-  const optionalFields = ['address', 'phone', 'nationality', 'sex'];
-  optionalFields.forEach(field => {
-    if (driverData[field]) updatePayload[field] = String(driverData[field]).trim();
+  const strings = ['address', 'phone', 'nationality', 'sex'];
+  strings.forEach(key => {
+    if (driverData[key]) updatePayload[key] = String(driverData[key]).trim();
   });
 
   try {
-    const cleanData = sanitizeFirestoreData(updatePayload);
-    return await updateDoc(docRef, cleanData);
+    return await updateDoc(docRef, updatePayload);
   } catch (error) {
-    console.error("🔴 ERROR CRÍTICO EN updateDriver:", error);
+    console.error("🔴 Error en updateDriver:", error);
     throw error;
   }
 }
 
 export async function deleteDriver(db: Firestore, id: string) {
-  const { deleteDoc } = await import('firebase/firestore');
-  const docId = String(id);
-  return await deleteDoc(doc(db, 'drivers', docId));
+  if (!db || !id) return;
+  return await deleteDoc(doc(db, 'drivers', String(id)));
 }

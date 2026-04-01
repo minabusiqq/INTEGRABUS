@@ -1,74 +1,32 @@
 'use client';
 
 /**
- * PARCHE NUCLEAR FIREBASE
- * Interceptor universal para garantizar que los datos enviados a Firestore
- * sean compatibles y no contengan valores 'undefined' que rompan el SDK.
+ * SANITIZADOR DE SEGURIDAD V2.0
+ * Versión simplificada que no interfiere con los tipos internos del SDK de Firebase.
  */
 export function sanitizeFirestoreData(obj: any): any {
-  if (obj === undefined) return null;
-  if (obj === null) return null;
-
-  if (typeof obj === "string") return obj;
-  if (typeof obj === "number") return obj;
-  if (typeof obj === "boolean") return obj;
-
+  if (obj === undefined || obj === null) return null;
+  if (typeof obj !== "object") return obj;
   if (obj instanceof Date) return obj;
+  
+  // Dejar pasar objetos especiales de Firebase (como FieldValue o Timestamps)
+  if (obj.constructor?.name === 'FieldValue' || (obj.seconds !== undefined && obj.nanoseconds !== undefined)) {
+    return obj;
+  }
 
   if (Array.isArray(obj)) {
-    return obj.map((item) => sanitizeFirestoreData(item));
+    return obj.map(v => sanitizeFirestoreData(v));
   }
 
-  if (typeof obj === "object") {
-    if (obj.seconds !== undefined && obj.nanoseconds !== undefined) {
-      return obj;
+  const clean: any = {};
+  Object.keys(obj).forEach((key) => {
+    const val = obj[key];
+    if (val === undefined) {
+      clean[key] = null;
+    } else {
+      clean[key] = sanitizeFirestoreData(val);
     }
+  });
 
-    const clean: any = {};
-
-    Object.keys(obj).forEach((key) => {
-      const value = obj[key];
-
-      if (value === undefined) {
-        clean[key] = null;
-        return;
-      }
-
-      if (typeof value === "string") {
-        clean[key] = value;
-        return;
-      }
-
-      if (typeof value === "number") {
-        clean[key] = value;
-        return;
-      }
-
-      if (typeof value === "boolean") {
-        clean[key] = value;
-        return;
-      }
-
-      if (value instanceof Date) {
-        clean[key] = value;
-        return;
-      }
-
-      if (Array.isArray(value)) {
-        clean[key] = value.map((v: any) => sanitizeFirestoreData(v));
-        return;
-      }
-
-      if (typeof value === "object") {
-        clean[key] = sanitizeFirestoreData(value);
-        return;
-      }
-
-      clean[key] = String(value);
-    });
-
-    return clean;
-  }
-
-  return String(obj);
+  return clean;
 }
