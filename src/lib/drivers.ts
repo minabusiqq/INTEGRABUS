@@ -10,31 +10,33 @@ import {
 import { sanitizeFirestoreData } from "@/firebase/firestore-sanitizer";
 
 /**
- * REGLA DE ORO — MINABUS @2025
- * 1. IDs siempre como String.
- * 2. setDoc con { merge: true }.
- * 3. Normalización de campos obligatorios para evitar errores de tipo.
+ * 🔒 BLINDAJE DE SEGURIDAD - CONDUCTORES MINABUS @2025
+ * 1. IDs siempre forzados a String puro.
+ * 2. Sanitización nuclear de datos antes de Firestore.
+ * 3. Normalización de campos obligatorios.
  */
 
 export async function addDriver(db: Firestore, driverData: any): Promise<string> {
-  // Generar un ID basado en el RUT, forzado a String y normalizado
+  if (!db) throw new Error("Instancia de Firestore no válida.");
+
+  // Generar ID basado en RUT normalizado
   const rawRut = String(driverData.rut || "");
-  const id = rawRut.replace(/\./g, '').replace(/-/g, '').toLowerCase().trim() || String(Date.now());
+  const normalizedId = rawRut.replace(/\./g, '').replace(/-/g, '').toLowerCase().trim() || String(Date.now());
   
-  // Garantizamos que el ID es un String puro para evitar: indexOf is not a function
-  const docId = String(id);
+  // REGLA DE ORO: ID siempre como String para evitar TypeError: e.indexOf is not a function
+  const docId = String(normalizedId);
   const docRef = doc(db, 'drivers', docId);
   
-  // Construcción limpia del objeto para evitar valores undefined que rompen Firestore
-  const dataToSave = {
+  // Construcción blindada del objeto
+  const rawData = {
     id: docId,
     fullName: String(driverData.fullName || "").toUpperCase().trim(),
     rut: String(driverData.rut || "").toUpperCase().trim(),
     email: String(driverData.email || "").toLowerCase().trim(),
     address: String(driverData.address || "").trim(),
     phone: String(driverData.phone || "").trim(),
-    nationality: String(driverData.nationality || "Chilena").trim(),
-    birthDate: String(driverData.birthDate || ""),
+    nationality: String(driverData.nationality || "CHILENA").toUpperCase().trim(),
+    birthDate: String(driverData.birthDate || "").split('T')[0], // Limpiar formato ISO
     status: String(driverData.status || "Disponible"),
     sex: String(driverData.sex || "Masculino"),
     licenses: Array.isArray(driverData.licenses) ? driverData.licenses : [],
@@ -42,36 +44,47 @@ export async function addDriver(db: Firestore, driverData: any): Promise<string>
   };
 
   try {
-    // Usamos merge: true para persistencia robusta
-    await setDoc(docRef, dataToSave, { merge: true });
+    // Aplicamos sanitización nuclear para eliminar undefined y objetos extraños
+    const cleanData = sanitizeFirestoreData(rawData);
+    await setDoc(docRef, cleanData, { merge: true });
     return docId;
   } catch (error) {
-    console.error("🔴 CRITICAL ERROR IN addDriver:", error);
+    console.error("🔴 ERROR CRÍTICO EN addDriver:", error);
     throw error;
   }
 }
 
 export async function updateDriver(db: Firestore, id: string, driverData: any) {
+  if (!db || !id) throw new Error("Faltan parámetros para actualizar.");
+
   const docId = String(id);
   const docRef = doc(db, 'drivers', docId);
   
-  // Limpiamos los datos antes de actualizar
-  const dataToUpdate: any = {};
-  if (driverData.fullName) dataToUpdate.fullName = String(driverData.fullName).toUpperCase().trim();
-  if (driverData.rut) dataToUpdate.rut = String(driverData.rut).toUpperCase().trim();
-  if (driverData.email) dataToUpdate.email = String(driverData.email).toLowerCase().trim();
-  if (driverData.address) dataToUpdate.address = String(driverData.address).trim();
-  if (driverData.phone) dataToUpdate.phone = String(driverData.phone).trim();
-  if (driverData.nationality) dataToUpdate.nationality = String(driverData.nationality).trim();
-  if (driverData.birthDate) dataToUpdate.birthDate = String(driverData.birthDate);
-  if (driverData.status) dataToUpdate.status = String(driverData.status);
-  if (driverData.sex) dataToUpdate.sex = String(driverData.sex);
-  if (driverData.licenses) dataToUpdate.licenses = Array.isArray(driverData.licenses) ? driverData.licenses : [];
+  // Limpieza y normalización selectiva
+  const updatePayload: any = {};
+  if (driverData.fullName) updatePayload.fullName = String(driverData.fullName).toUpperCase().trim();
+  if (driverData.rut) updatePayload.rut = String(driverData.rut).toUpperCase().trim();
+  if (driverData.email) updatePayload.email = String(driverData.email).toLowerCase().trim();
+  if (driverData.birthDate) updatePayload.birthDate = String(driverData.birthDate).split('T')[0];
+  if (driverData.status) updatePayload.status = String(driverData.status);
+  
+  // Otros campos
+  const optionalFields = ['address', 'phone', 'nationality', 'sex'];
+  optionalFields.forEach(field => {
+    if (driverData[field]) updatePayload[field] = String(driverData[field]).trim();
+  });
 
   try {
-    return await updateDoc(docRef, dataToUpdate);
+    const cleanData = sanitizeFirestoreData(updatePayload);
+    return await updateDoc(docRef, cleanData);
   } catch (error) {
-    console.error("🔴 CRITICAL ERROR IN updateDriver:", error);
+    console.error("🔴 ERROR CRÍTICO EN updateDriver:", error);
     throw error;
   }
+}
+
+export async function deleteDriver(db: Firestore, id: string) {
+  const { deleteDoc } = await import('firebase/firestore');
+  const docId = String(id);
+  return await deleteDoc(doc(db, 'drivers', docId));
 }
