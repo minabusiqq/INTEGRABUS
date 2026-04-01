@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Timestamp } from "firebase/firestore";
@@ -32,6 +31,29 @@ export type Vehicle = {
   maintenanceUrls?: string[];
   additionalInsuranceUrls?: string[];
   otherDocumentsUrls?: string[];
+};
+
+export type DriverStatus =
+  | 'Disponible'
+  | 'En Ruta'
+  | 'Enfermo con licencia médica'
+  | 'En proceso de exámenes para aprobación'
+  | 'En proceso de acreditación';
+
+export type Driver = {
+    id: string;
+    createdAt?: any;
+    fullName: string;
+    rut: string;
+    birthDate: string | null;
+    address: string;
+    phone: string;
+    nationality: string;
+    sex: string;
+    status: DriverStatus;
+    email: string;
+    photoUrl?: string | null;
+    cedulaIdentidadUrl?: string | null;
 };
 
 export type ChecklistStatus = 'pending' | 'approved' | 'rejected';

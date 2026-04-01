@@ -1,37 +1,27 @@
 'use client';
 
-import { DriverForm } from '@/components/drivers/driver-form';
 import { PageShell } from '@/components/page-shell';
+import { DriverForm } from '@/components/drivers/driver-form';
 import { Button } from '@/components/ui/button';
-import Link from 'next/link';
+import { ArrowLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, LayoutDashboard } from 'lucide-react';
 
 export default function NewDriverPage() {
   const router = useRouter();
 
-  const secondaryActions = (
-    <div className='flex items-center gap-2'>
-        <Button variant="outline" onClick={() => router.back()}>
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Volver Atrás
-        </Button>
-        <Button variant="outline" asChild>
-            <Link href="/">
-                <LayoutDashboard className="mr-2 h-4 w-4" />
-                Volver al Panel
-            </Link>
-        </Button>
-    </div>
-  );
-  
   return (
     <PageShell
-      pageTitle="Agregar Nuevo Conductor"
-      description="Completa el formulario para registrar un nuevo conductor en el sistema."
-      secondaryAction={secondaryActions}
+      pageTitle="Nuevo Conductor"
+      description="Ingresa los datos para dar de alta un nuevo operador en la flota."
+      secondaryAction={
+        <Button variant="outline" onClick={() => router.back()} className="font-bold">
+          <ArrowLeft className="mr-2 h-4 w-4" /> VOLVER ATRÁS
+        </Button>
+      }
     >
-      <DriverForm />
+      <div className="max-w-4xl mx-auto px-4">
+        <DriverForm />
+      </div>
     </PageShell>
   );
 }

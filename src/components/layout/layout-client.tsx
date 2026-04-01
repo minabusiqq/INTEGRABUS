@@ -99,6 +99,16 @@ export function LayoutClient({ children }: { children: ReactNode }) {
                 </SidebarMenuButton>
                 </SidebarMenuItem>
 
+                {/* MODULO CONDUCTORES - NIVEL RAIZ SOLICITADO */}
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild>
+                    <Link href="/drivers" prefetch={false} onClick={handleLinkClick}>
+                      <Users />
+                      Conductores
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+
                 <ClientOnly>
                   <SidebarCollapsible icon={Truck} title="Operaciones" handleLinkClick={handleLinkClick}>
                       <SidebarMenuItem className="pl-5">
