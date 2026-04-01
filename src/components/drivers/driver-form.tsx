@@ -44,19 +44,28 @@ export function DriverForm({ driver }: { driver?: any }) {
   const { isSubmitting } = form.formState;
 
   async function onSubmit(values: any) {
-    if (!firestore) return;
+    if (!firestore) {
+      toast({ variant: 'destructive', title: 'ERROR DE CONEXIÓN', description: 'La base de datos no está disponible.' });
+      return;
+    }
+    
     try {
       if (driver?.id) {
         await updateDriver(firestore, driver.id, values);
         toast({ title: 'ÉXITO', description: 'CONDUCTOR ACTUALIZADO CORRECTAMENTE' });
       } else {
         await addDriver(firestore, values);
-        toast({ title: 'ÉXITO', description: 'NUEVO CONDUCTOR REGISTRADO EN EL SISTEMA' });
+        toast({ title: 'ÉXITO', description: 'NUEVO CONDUCTOR REGISTRADO' });
       }
       router.push('/drivers');
       router.refresh();
-    } catch (error) {
-      toast({ variant: 'destructive', title: 'ERROR', description: 'NO SE PUDO GUARDAR EN LA BASE DE DATOS' });
+    } catch (error: any) {
+      console.error('🔴 ERROR AL GUARDAR CONDUCTOR:', error);
+      toast({ 
+        variant: 'destructive', 
+        title: 'ERROR DE GUARDADO', 
+        description: error.message || 'NO SE PUDO GUARDAR EN LA BASE DE DATOS' 
+      });
     }
   }
 
@@ -131,7 +140,7 @@ export function DriverForm({ driver }: { driver?: any }) {
 
         <div className="flex justify-end gap-4">
           <Button type="button" variant="outline" onClick={() => router.back()} className="font-bold h-12 px-8 border-2">CANCELAR</Button>
-          <Button type="submit" disabled={isSubmitting} className="font-black px-10 h-12 shadow-lg hover:scale-105 transition-transform">
+          <Button type="submit" disabled={isSubmitting} className="font-black px-10 h-12 shadow-lg hover:scale-105 transition-transform bg-primary text-white">
             {isSubmitting ? <Loader className="animate-spin mr-2" /> : <Save className="mr-2 h-4 w-4" />}
             GUARDAR REGISTRO
           </Button>
