@@ -66,7 +66,7 @@ export default function Dashboard() {
   return (
     <PageShell 
         pageTitle={<>Panel de Control <span className="text-[#36a9e1]">Mina</span><span className="text-[#808285]">Bus</span></>} 
-        description="Sincronización Espejo Activada - Regla de Oro V3.0"
+        description="Gestión Integral - Sincronización Tiempo Real"
     >
       <div className="space-y-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto pb-20">
         <MiniDashStats />

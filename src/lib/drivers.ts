@@ -6,20 +6,16 @@ import { safeAddDoc, safeUpdateDoc } from './firestoreSafe';
 import { ensureStringId } from './firestoreId';
 
 /**
- * 🔒 MÓDULO CONDUCTORES BLINDADO V2.0
+ * 🔒 MÓDULO CONDUCTORES BLINDADO
  */
 
 export async function addDriver(data: any): Promise<string> {
   const payload = {
-    fullName: String(data.fullName || "").toUpperCase().trim(),
-    rut: String(data.rut || "").toUpperCase().trim(),
-    email: String(data.email || "").toLowerCase().trim(),
-    address: String(data.address || "").toUpperCase().trim(),
-    phone: String(data.phone || "").trim(),
-    nationality: String(data.nationality || "CHILENA").toUpperCase().trim(),
-    birthDate: data.birthDate ? String(data.birthDate) : null,
+    fullName: String(data.fullName || "").toUpperCase(),
+    rut: String(data.rut || "").toUpperCase(),
+    email: String(data.email || "").toLowerCase(),
+    phone: String(data.phone || ""),
     status: String(data.status || "Disponible"),
-    sex: String(data.sex || "Masculino"),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp()
   };
@@ -31,18 +27,9 @@ export async function addDriver(data: any): Promise<string> {
 export async function updateDriver(id: any, data: any) {
   const docId = ensureStringId(id);
   const payload = {
-    fullName: String(data.fullName || "").toUpperCase().trim(),
-    rut: String(data.rut || "").toUpperCase().trim(),
-    email: String(data.email || "").toLowerCase().trim(),
-    address: String(data.address || "").toUpperCase().trim(),
-    phone: String(data.phone || "").trim(),
-    nationality: String(data.nationality || "CHILENA").toUpperCase().trim(),
-    birthDate: data.birthDate ? String(data.birthDate) : null,
-    status: String(data.status || "Disponible"),
-    sex: String(data.sex || "Masculino"),
+    ...data,
     updatedAt: serverTimestamp()
   };
-  
   return await safeUpdateDoc("drivers", docId, payload);
 }
 

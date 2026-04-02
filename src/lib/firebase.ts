@@ -5,8 +5,8 @@ import { getStorage } from "firebase/storage";
 import { firebaseConfig } from "@/firebase/config";
 
 /**
- * 🔒 NÚCLEO DE CONEXIÓN UNIFICADO V200.0
- * Eliminada dependencia de variables de entorno para máxima estabilidad en Google Cloud.
+ * 🔒 NÚCLEO DE CONEXIÓN UNIFICADO
+ * Instancia maestra vinculada físicamente a las credenciales oficiales.
  */
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 

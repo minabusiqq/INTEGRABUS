@@ -1,22 +1,22 @@
 'use client';
 
 /**
- * 🔒 SANITIZADOR GLOBAL DE DATOS FIRESTORE V3.0
- * Limpia objetos complejos y los convierte en tipos primitivos seguros.
+ * 🔒 SANITIZADOR UNIVERSAL FIRESTORE
+ * Convierte objetos corruptos (selectores, timestamps) en tipos primitivos seguros.
  */
-export function sanitizeFirestoreData(data: any): any {
-  if (data === undefined || data === null) return null;
+export function sanitizeFirestore(data: any): any {
+  if (data === null || data === undefined) return null;
 
   if (data instanceof Date) return data;
 
   if (Array.isArray(data)) {
-    return data.map((item) => sanitizeFirestoreData(item));
+    return data.map((v) => sanitizeFirestore(v));
   }
 
   if (typeof data === "object") {
-    // Si es un objeto de selector (Gemini suele enviar esto)
-    if ("value" in data && typeof data.value === "string") {
-      return data.value;
+    // Si es un objeto de selector {label, value}
+    if ("label" in data && "value" in data) {
+      return String(data.value);
     }
 
     // Si es un Timestamp de Firestore
@@ -27,12 +27,14 @@ export function sanitizeFirestoreData(data: any): any {
     const clean: any = {};
     for (const key in data) {
       const value = data[key];
-      if (value !== undefined) {
-        clean[key] = sanitizeFirestoreData(value);
-      }
+      if (value === undefined) continue;
+      clean[key] = sanitizeFirestore(value);
     }
     return clean;
   }
 
-  return data;
+  if (typeof data === "number") return data;
+  if (typeof data === "boolean") return data;
+
+  return String(data);
 }
