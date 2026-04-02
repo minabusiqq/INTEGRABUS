@@ -1,8 +1,9 @@
 'use client';
 
 /**
- * 🔒 MAESTRO DE CONDUCTORES V7.0 - SINCRONIZACIÓN DB (DEFAULT)
- * Forzado de modo dinámico para garantizar que el Published lea la base correcta.
+ * 🔒 MAESTRO DE CONDUCTORES V8.0 - SOLUCIÓN DEFINITIVA
+ * Forzamos modo dinámico para garantizar lectura de la base (default) en tiempo real.
+ * Corregido error de importación lucide-react.
  */
 
 export const dynamic = "force-dynamic";
@@ -33,7 +34,7 @@ import {
   User, 
   Search,
   FileArchive
-} from 'lucide-center';
+} from 'lucide-react'; // Corregido: lucide-react
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { useState, useMemo } from 'react';
@@ -55,7 +56,6 @@ export default function DriversPage() {
   const { toast } = useToast();
   const [selectedDriverId, setSelectedDriverId] = useState<string | null>(null);
   
-  // Consultamos siempre a la colección 'drivers' de la base de datos (default)
   const driversQuery = useMemoFirebase(
     () => (firestore ? query(collection(firestore, 'drivers'), orderBy('fullName')) : null),
     [firestore]
@@ -72,18 +72,20 @@ export default function DriversPage() {
     if (!firestore || !selectedDriverId) return;
     try {
       const docId = String(selectedDriverId);
+      // Blindaje de borrado forzando ID a String
       await deleteDoc(doc(firestore, "drivers", docId));
-      toast({ title: 'REGISTRO ELIMINADO CORRECTAMENTE' });
+      toast({ title: 'CONDUCTOR ELIMINADO' });
       setSelectedDriverId(null);
     } catch (e) {
-      toast({ variant: 'destructive', title: 'ERROR AL ELIMINAR' });
+      console.error("Error al eliminar:", e);
+      toast({ variant: 'destructive', title: 'FALLO AL ELIMINAR' });
     }
   };
 
   return (
     <PageShell
       pageTitle="Gestión de Conductores"
-      description="Base de datos centralizada en la instancia (default)."
+      description="Base de datos maestra sincronizada."
       action={
         <Button asChild className="font-black uppercase text-[10px] h-10 px-6 bg-primary text-white shadow-lg">
           <Link href="/drivers/new">
@@ -103,7 +105,7 @@ export default function DriversPage() {
             {isLoading ? (
               <div className="flex items-center gap-3">
                 <Loader2 className="animate-spin h-5 w-5 text-primary" />
-                <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Sincronizando con DB (default)...</span>
+                <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Sincronizando...</span>
               </div>
             ) : (
               <Select onValueChange={(val) => setSelectedDriverId(String(val))} value={selectedDriverId || ''}>
@@ -116,7 +118,7 @@ export default function DriversPage() {
                       {driver.fullName} | {driver.rut}
                     </SelectItem>
                   )) : (
-                    <div className="p-4 text-center text-xs font-bold text-muted-foreground uppercase">Sin registros en la base de datos</div>
+                    <div className="p-4 text-center text-xs font-bold text-muted-foreground uppercase">No hay registros</div>
                   )}
                 </SelectContent>
               </Select>
@@ -129,15 +131,15 @@ export default function DriversPage() {
             <DriverDetails driver={selectedDriver} />
             
             <div className="mt-6 flex flex-wrap items-center gap-3 p-6 bg-slate-900 rounded-xl border shadow-xl">
-              <Button asChild className="h-12 px-8 font-black uppercase text-xs tracking-widest bg-blue-600 hover:bg-blue-700 text-white">
+              <Button asChild className="h-12 px-8 font-black uppercase text-xs tracking-widest bg-blue-600 hover:bg-blue-700 text-white shadow-lg">
                 <Link href={`/archivo-maestro/conductores/${selectedDriver.id}`}>
-                  <FileArchive className="mr-2 h-5 w-5" /> ARCHIVO DIGITAL
+                  <FileArchive className="mr-2 h-5 w-5" /> EXPEDIENTE DIGITAL
                 </Link>
               </Button>
               
               <Button variant="outline" asChild className="h-12 px-8 font-black uppercase text-xs tracking-widest border-2 text-white hover:bg-white/10">
                 <Link href={`/drivers/edit/${selectedDriver.id}`}>
-                  <Pencil className="mr-2 h-4 w-4" /> EDITAR INFORMACIÓN
+                  <Pencil className="mr-2 h-4 w-4" /> EDITAR
                 </Link>
               </Button>
 
@@ -151,14 +153,14 @@ export default function DriversPage() {
                 </AlertDialogTrigger>
                 <AlertDialogContent>
                   <AlertDialogHeader>
-                    <AlertDialogTitle className="font-black text-red-600 uppercase tracking-tighter">¿Confirmar eliminación?</AlertDialogTitle>
+                    <AlertDialogTitle className="font-black text-red-600 uppercase">¿Confirmar eliminación?</AlertDialogTitle>
                     <AlertDialogDescription className="font-bold text-slate-700 uppercase text-xs">
                       Esta acción borrará permanentemente a {selectedDriver.fullName} de la base de datos (default).
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
                     <AlertDialogCancel className="font-bold uppercase text-xs">Cancelar</AlertDialogCancel>
-                    <AlertDialogAction onClick={handleDelete} className="bg-red-600 font-black uppercase text-xs text-white">Confirmar y Borrar</AlertDialogAction>
+                    <AlertDialogAction onClick={handleDelete} className="bg-red-600 font-black uppercase text-xs text-white">Borrar</AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
               </AlertDialog>
@@ -167,7 +169,7 @@ export default function DriversPage() {
         ) : !isLoading && (
           <div className="flex flex-col items-center justify-center py-32 border-2 border-dashed rounded-2xl bg-white/50 opacity-60">
             <User className="h-16 w-16 text-slate-300 mb-4" />
-            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">Seleccione un perfil para gestionar sus datos</p>
+            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">Seleccione un perfil para comenzar</p>
           </div>
         )}
       </div>

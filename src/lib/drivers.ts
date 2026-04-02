@@ -6,22 +6,25 @@ import {
   serverTimestamp,
   updateDoc,
   deleteDoc,
-  collection
+  collection,
+  Firestore
 } from 'firebase/firestore';
+import JSZip from 'jszip';
+import { saveAs } from 'file-saver';
 
 /**
- * 🔒 SISTEMA DE PERSISTENCIA BLINDADO V9.0
- * Eliminación total del error "indexOf" forzando Strings en las rutas.
+ * 🔒 LÓGICA DE PERSISTENCIA MAESTRA V10.0
+ * Forzado absoluto de tipos para evitar el error 'indexOf' en producción.
  */
 
-export async function addDriver(db: any, driverData: any): Promise<string> {
-  if (!db) throw new Error("Base de datos no conectada.");
+export async function addDriver(db: Firestore, driverData: any): Promise<string> {
+  if (!db) throw new Error("Base de datos no disponible.");
 
-  // Forzamos el ID a ser un String puro para evitar el error indexOf en el SDK
+  // Forzamos ID como String puro
   const rawRut = String(driverData.rut || "");
   const docId = String(rawRut.replace(/\./g, '').replace(/-/g, '').toLowerCase().trim() || Date.now());
   
-  // Usamos la sintaxis más segura para definir la referencia del documento
+  // Usamos referencia explícita
   const driverRef = doc(db, "drivers", docId);
   
   const payload = {
@@ -32,38 +35,80 @@ export async function addDriver(db: any, driverData: any): Promise<string> {
     address: String(driverData.address || "").trim(),
     phone: String(driverData.phone || "").trim(),
     nationality: String(driverData.nationality || "CHILENA").toUpperCase().trim(),
-    birthDate: String(driverData.birthDate || "").split('T')[0],
+    birthDate: String(driverData.birthDate || ""),
     status: String(driverData.status || "Disponible"),
     sex: String(driverData.sex || "Masculino"),
     createdAt: serverTimestamp(),
+    licenses: Array.isArray(driverData.licenses) ? driverData.licenses : [],
   };
 
-  try {
-    await setDoc(driverRef, payload, { merge: true });
-    return docId;
-  } catch (error: any) {
-    console.error("🔴 Error en persistencia Firestore:", error);
-    throw error;
-  }
+  await setDoc(driverRef, payload, { merge: true });
+  return docId;
 }
 
-export async function updateDriver(db: any, id: string, data: any) {
-  if (!db || !id) throw new Error("ID o base de datos no válida.");
+export async function updateDriver(db: Firestore, id: string, data: any) {
   const docId = String(id);
   const driverRef = doc(db, "drivers", docId);
-  
-  const cleanData: any = {};
-  Object.keys(data).forEach(key => {
-    if (data[key] !== undefined && data[key] !== null) {
-      cleanData[key] = data[key];
-    }
-  });
-
-  return await updateDoc(driverRef, cleanData);
+  return await updateDoc(driverRef, data);
 }
 
-export async function deleteDriver(db: any, id: string) {
-  if (!db || !id) throw new Error("ID o base de datos no válida.");
+export async function deleteDriver(db: Firestore, id: string) {
   const docId = String(id);
   return await deleteDoc(doc(db, "drivers", docId));
+}
+
+/**
+ * Descarga masiva de documentos en ZIP.
+ */
+export async function downloadAllDriverDocsZip(driver: any) {
+    const zip = new JSZip();
+    const folder = zip.folder(`EXPEDIENTE_${driver.fullName.replace(/\s+/g, '_')}`);
+    
+    const docFields = [
+        'photoUrl', 'cedulaIdentidadUrl', 'licenciaConducirUrl', 'hojaDeVidaConductorUrl',
+        'certificadoAntecedentesPenalesUrl', 'cvUrl', 'contratoTrabajoUrl', 'previsionUrl',
+        'acreditacionTeckUrl', 'acreditacionCollahuasiUrl', 'acreditacionQuebradaBlancaUrl'
+    ];
+
+    const arrayFields = ['cursosMutualUrls', 'cursosCmdicUrls', 'cursosTeckUrls', 'licenciasInternasUrls', 'certificacionesUrls', 'otrosDocumentosUrls'];
+
+    const downloadPromises = [];
+
+    // Descarga archivos individuales
+    for (const field of docFields) {
+        const url = driver[field];
+        if (url && typeof url === 'string') {
+            downloadPromises.push(
+                fetch(url)
+                    .then(res => res.blob())
+                    .then(blob => {
+                        const ext = url.split(/[#?]/)[0].split('.').pop() || 'pdf';
+                        folder?.file(`${field}.${ext}`, blob);
+                    })
+                    .catch(err => console.error(`Error descargando ${field}:`, err))
+            );
+        }
+    }
+
+    // Descarga arrays de archivos
+    for (const field of arrayFields) {
+        const urls = driver[field];
+        if (Array.isArray(urls)) {
+            urls.forEach((url, i) => {
+                downloadPromises.push(
+                    fetch(url)
+                        .then(res => res.blob())
+                        .then(blob => {
+                            const ext = url.split(/[#?]/)[0].split('.').pop() || 'pdf';
+                            folder?.file(`${field}_${i+1}.${ext}`, blob);
+                        })
+                        .catch(err => console.error(`Error descargando ${field}[${i}]:`, err))
+                );
+            });
+        }
+    }
+
+    await Promise.all(downloadPromises);
+    const content = await zip.generateAsync({ type: "blob" });
+    saveAs(content, `EXPEDIENTE_${driver.rut}.zip`);
 }
