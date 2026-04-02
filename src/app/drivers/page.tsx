@@ -1,13 +1,14 @@
 'use client';
 
 /**
- * 🔒 GESTIÓN DE CONDUCTORES - REGLA DE ORO V600.0
- * Sincronización espejo total mediante force-dynamic.
+ * 🔒 GESTIÓN DE CONDUCTORES - REGLA DE ORO V700.0
+ * Referencias Firestore directas para evitar errores de SDK.
  */
 export const dynamic = "force-dynamic";
 
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collection, query, orderBy, doc, deleteDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 import type { Driver } from '@/lib/types';
 import { PageShell } from '@/components/page-shell';
 import { Button } from '@/components/ui/button';
@@ -20,17 +21,15 @@ import { useState, useMemo } from 'react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { DriverDetails } from '@/components/drivers/driver-details';
 import { ensureStringId } from '@/lib/firestoreId';
-import { db } from '@/lib/firebase';
 
 export default function DriversPage() {
-  const firestore = useFirestore();
+  const { user } = useUser();
   const { toast } = useToast();
   const [selectedDriverId, setSelectedDriverId] = useState<string | null>(null);
   
-  // Consulta directa a la DB (default) sin caché
   const driversQuery = useMemoFirebase(
-    () => (firestore ? query(collection(db, 'drivers'), orderBy('fullName')) : null),
-    [firestore]
+    () => (user ? query(collection(db, 'drivers'), orderBy('fullName')) : null),
+    [user]
   );
   
   const { data: drivers, isLoading } = useCollection<Driver>(driversQuery);
@@ -54,7 +53,7 @@ export default function DriversPage() {
   return (
     <PageShell
       pageTitle="Base de Conductores"
-      description="Sincronización espejo total. No hay sorpresas."
+      description="Sincronización espejo total. Referencias blindadas."
       action={
         <Button asChild className="font-black uppercase text-[10px] h-10 px-6 bg-primary shadow-lg">
           <Link href="/drivers/new">

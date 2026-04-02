@@ -1,14 +1,15 @@
-
 'use client';
 
 /**
- * 🏠 DASHBOARD DINÁMICO - REGLA DE ORO
+ * 🏠 DASHBOARD DINÁMICO - REGLA DE ORO V2.0
+ * Referencias Firestore blindadas para evitar 'Expected first argument to collection()'.
  */
 export const dynamic = "force-dynamic";
 
 import React, { useEffect, useState } from 'react';
-import { useCollection, useMemoFirebase, useFirestore, useUser } from '@/firebase';
+import { useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collection, query, getDocs, collectionGroup } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 import type { Vehicle, FuelLog } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PageShell } from '@/components/page-shell';
@@ -20,23 +21,22 @@ import { FleetStatusList } from '@/components/dashboard/fleet-status-list';
 import { useRouter } from 'next/navigation';
 
 export default function Dashboard() {
-  const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
   const router = useRouter();
 
   const [aggregatedData, setAggregatedData] = useState<{ fuelLogs: FuelLog[] }>({ fuelLogs: [] });
 
   const vehiclesQuery = useMemoFirebase(
-    () => (firestore && user ? collection(firestore, 'vehicles') : null), 
-    [firestore, user]
+    () => (user ? collection(db, 'vehicles') : null), 
+    [user]
   );
   const { data: vehicles, isLoading: isLoadingVehicles } = useCollection<Vehicle>(vehiclesQuery);
 
   useEffect(() => {
     async function fetchAggregatedData() {
-      if (!firestore || !user) return;
+      if (!user) return;
       try {
-        const fuelLogSnapshots = await getDocs(query(collectionGroup(firestore, 'fuelLogs')));
+        const fuelLogSnapshots = await getDocs(query(collectionGroup(db, 'fuelLogs')));
         const allFuelLogs = fuelLogSnapshots.docs.map(doc => ({ id: String(doc.id), ...doc.data() } as FuelLog));
         setAggregatedData({ fuelLogs: allFuelLogs });
       } catch (error) {
@@ -44,7 +44,7 @@ export default function Dashboard() {
       }
     }
     fetchAggregatedData();
-  }, [firestore, user]);
+  }, [user]);
 
   useEffect(() => {
       if (!isUserLoading && !user) {

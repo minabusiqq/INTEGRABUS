@@ -1,28 +1,24 @@
 'use client';
 
-import { addDoc, updateDoc, setDoc, collection, doc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { addDoc, updateDoc, setDoc } from "firebase/firestore";
 import { sanitizeFirestoreData } from "./firestoreSanitizer";
-import { ensureStringId } from "./firestoreId";
 
 /**
- * 🛡️ WRAPPERS SEGUROS PARA FIRESTORE
- * Aplican sanitización de datos y blindaje de IDs automáticamente.
+ * 🛡️ WRAPPERS SEGUROS PARA FIRESTORE V3.0
+ * Reciben referencias directas y aplican sanitización automática.
  */
 
-export async function safeAddDoc(collectionName: string, data: any) {
+export async function safeAddDoc(ref: any, data: any) {
   const cleanData = sanitizeFirestoreData(data);
-  return await addDoc(collection(db, collectionName), cleanData);
+  return await addDoc(ref, cleanData);
 }
 
-export async function safeUpdateDoc(collectionName: string, id: any, data: any) {
+export async function safeUpdateDoc(ref: any, data: any) {
   const cleanData = sanitizeFirestoreData(data);
-  const docId = ensureStringId(id);
-  return await updateDoc(doc(db, collectionName, docId), cleanData);
+  return await updateDoc(ref, cleanData);
 }
 
-export async function safeSetDoc(collectionName: string, id: any, data: any) {
+export async function safeSetDoc(ref: any, data: any, options: any = { merge: true }) {
   const cleanData = sanitizeFirestoreData(data);
-  const docId = ensureStringId(id);
-  return await setDoc(doc(db, collectionName, docId), cleanData, { merge: true });
+  return await setDoc(ref, cleanData, options);
 }
