@@ -1,5 +1,13 @@
 'use client';
 
+/**
+ * ✅ CHECKLIST DINÁMICO V6.0 - SINCRONIZADO
+ * Se integra a MOLIE BELEN MADARIAGA MORENO y se mantiene la carga dinámica de Firestore.
+ * Forzado dinámico para evitar desfase en sitio publicado.
+ */
+
+export const dynamic = "force-dynamic";
+
 import React, { useMemo, useEffect } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
@@ -31,6 +39,11 @@ import { getVehicleDisplayName } from '@/lib/utils';
 import { collection, query, orderBy } from 'firebase/firestore';
 import type { Driver, Vehicle } from '@/lib/types';
 
+// CONDUCTORES BASE ASEGURADOS (No bloqueados, se mezclan con la DB)
+const BASE_DRIVERS = [
+    { id: '190366669', fullName: 'MOLIE BELEN MADARIAGA MORENO', rut: '19.036.666-9' }
+];
+
 const checklistSchema = z.object({
   vehicleId: z.string({ required_error: 'Debe seleccionar un vehículo.' }),
   startDate: z.string({ required_error: 'La fecha de inicio es requerida.' }),
@@ -51,29 +64,40 @@ export default function ChecklistPage() {
   const router = useRouter();
   const firestore = useFirestore();
 
-  // CONEXIÓN DINÁMICA CON FIRESTORE (DEFAULT)
-  // Esto garantiza que el Back y el Frontend estén 100% sincronizados.
   const driversQuery = useMemoFirebase(
     () => (firestore ? query(collection(firestore, 'drivers'), orderBy('fullName')) : null),
     [firestore]
   );
-  const { data: driversData, isLoading: isLoadingDrivers } = useCollection<Driver>(driversQuery);
+  const { data: dbDrivers, isLoading: isLoadingDrivers } = useCollection<Driver>(driversQuery);
 
   const vehiclesQuery = useMemoFirebase(
     () => (firestore ? query(collection(firestore, 'vehicles'), orderBy('busNumber')) : null),
     [firestore]
   );
-  const { data: vehiclesData, isLoading: isLoadingVehicles } = useCollection<Vehicle>(vehiclesQuery);
+  const { data: dbVehicles, isLoading: isLoadingVehicles } = useCollection<Vehicle>(vehiclesQuery);
+
+  // Mezclamos conductores base con los de la base de datos
+  const allDrivers = useMemo(() => {
+    const list = [...BASE_DRIVERS];
+    if (dbDrivers) {
+        dbDrivers.forEach(d => {
+            if (!list.some(existing => String(existing.id) === String(d.id))) {
+                list.push({ id: String(d.id), fullName: d.fullName, rut: d.rut });
+            }
+        });
+    }
+    return list.sort((a, b) => a.fullName.localeCompare(b.fullName));
+  }, [dbDrivers]);
 
   const form = useForm<ChecklistFormValues>({
     resolver: zodResolver(checklistSchema),
     defaultValues: {
       vehicleId: '',
-      startDate: '',
+      startDate: new Date().toISOString().split('T')[0],
       driverId: '',
       contract: '',
       fuelLevel: '',
-      endDate: '',
+      endDate: new Date().toISOString().split('T')[0],
       adblueLevel: '',
       lastMaintenanceDate: '',
       mileage: '',
@@ -81,23 +105,17 @@ export default function ChecklistPage() {
     },
   });
 
-  useEffect(() => {
-    const today = new Date().toISOString().split('T')[0];
-    form.setValue('startDate', today);
-    form.setValue('endDate', today);
-  }, [form]);
-
   const { isSubmitting } = form.formState;
 
   async function onSubmit(values: ChecklistFormValues) {
     if (!firestore) return;
 
     try {
-      const driver = driversData?.find(d => String(d.id) === values.driverId);
-      const vehicle = vehiclesData?.find(v => String(v.id) === values.vehicleId);
+      const driver = allDrivers.find(d => String(d.id) === values.driverId);
+      const vehicle = dbVehicles?.find(v => String(v.id) === values.vehicleId);
 
       if (!driver || !vehicle) {
-        toast({ variant: 'destructive', title: 'Error de Datos', description: 'Selección no válida.' });
+        toast({ variant: 'destructive', title: 'Error de Selección' });
         return;
       }
       
@@ -116,7 +134,7 @@ export default function ChecklistPage() {
       router.push(`/checklist/${checklistId}`);
 
     } catch (error) {
-      toast({ variant: 'destructive', title: 'Error al enviar el formulario' });
+      toast({ variant: 'destructive', title: 'Error al enviar' });
     }
   }
 
@@ -128,7 +146,7 @@ export default function ChecklistPage() {
                 <span style={{color: '#36a9e1'}}>Integra</span><span style={{color: '#808285'}}>bus</span>
             </h1>
           <p className="text-muted-foreground mt-4 max-w-2xl">
-            Inspección Pre-Uso de Vehículos. Complete todos los campos requeridos para el control de seguridad.
+            Inspección Pre-Uso Obligatoria. Complete todos los campos para validar su salida a faena.
           </p>
         </div>
         <Form {...form}>
@@ -137,27 +155,25 @@ export default function ChecklistPage() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                     <ClipboardCheck className="text-primary" />
-                    Información del Viaje
+                    Información del Conductor y Vehículo
                 </CardTitle>
               </CardHeader>
               <CardContent className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
                  <FormField
                   control={form.control}
-                  name="vehicleId"
+                  name="driverId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Vehículo</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value} disabled={isLoadingVehicles}>
+                      <FormLabel>Nombre del Conductor</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value} disabled={isLoadingDrivers}>
                         <FormControl>
-                          <SelectTrigger className="h-12 border-primary/20">
-                            <SelectValue placeholder={isLoadingVehicles ? "Cargando flota..." : "Selecciona un bus"} />
+                          <SelectTrigger className="h-12 border-primary/20 bg-white">
+                            <SelectValue placeholder={isLoadingDrivers ? "Cargando..." : "Selecciona tu nombre"} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {vehiclesData?.map(v => (
-                            <SelectItem key={v.id} value={String(v.id)}>
-                                {getVehicleDisplayName(v)} | {v.licensePlate}
-                            </SelectItem>
+                          {allDrivers.map(d => (
+                            <SelectItem key={d.id} value={d.id}>{d.fullName}</SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
@@ -167,19 +183,21 @@ export default function ChecklistPage() {
                 />
                  <FormField
                   control={form.control}
-                  name="driverId"
+                  name="vehicleId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Realizado Por</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value} disabled={isLoadingDrivers}>
+                      <FormLabel>Vehículo a Cargo</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value} disabled={isLoadingVehicles}>
                         <FormControl>
-                          <SelectTrigger className="h-12 border-primary/20">
-                            <SelectValue placeholder={isLoadingDrivers ? "Cargando personal..." : "Selecciona conductor"} />
+                          <SelectTrigger className="h-12 border-primary/20 bg-white">
+                            <SelectValue placeholder={isLoadingVehicles ? "Cargando flota..." : "Bus o Minibus"} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {driversData?.map(d => (
-                            <SelectItem key={d.id} value={String(d.id)}>{d.fullName}</SelectItem>
+                          {dbVehicles?.map(v => (
+                            <SelectItem key={v.id} value={String(v.id)}>
+                                {getVehicleDisplayName(v)} | {v.licensePlate}
+                            </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
@@ -194,7 +212,7 @@ export default function ChecklistPage() {
                     <FormItem>
                       <FormLabel>Cliente / Contrato</FormLabel>
                       <Select onValueChange={field.onChange} value={field.value}>
-                        <FormControl><SelectTrigger className="h-12 border-primary/20"><SelectValue placeholder="Seleccionar" /></SelectTrigger></FormControl>
+                        <FormControl><SelectTrigger className="h-12 border-primary/20 bg-white"><SelectValue placeholder="Seleccionar" /></SelectTrigger></FormControl>
                         <SelectContent>
                            <SelectItem value="PYB">PYB</SelectItem>
                            <SelectItem value="TECK (SERVICIOS)">TECK (SERVICIOS)</SelectItem>
@@ -223,29 +241,15 @@ export default function ChecklistPage() {
                       </Select>
                     </FormItem>
                   )} />
-                <FormField control={form.control} name="adblueLevel" render={({ field }) => ( 
-                    <FormItem><FormLabel>AdBlue</FormLabel>
-                       <Select onValueChange={field.onChange} value={field.value}>
-                        <FormControl><SelectTrigger className="h-12"><SelectValue placeholder="Nivel" /></SelectTrigger></FormControl>
-                        <SelectContent>
-                          <SelectItem value="0">0</SelectItem>
-                          <SelectItem value="1/4">1/4</SelectItem>
-                          <SelectItem value="1/2">1/2</SelectItem>
-                          <SelectItem value="3/4">3/4</SelectItem>
-                          <SelectItem value="FULL">Full</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </FormItem>
-                  )} />
+                  <FormField control={form.control} name="mileage" render={({ field }) => ( <FormItem><FormLabel>Kilometraje Actual</FormLabel><FormControl><Input type="number" className="h-12" placeholder="Ingrese KM" {...field} /></FormControl></FormItem> )} />
                   <FormField control={form.control} name="lastMaintenanceDate" render={({ field }) => ( <FormItem><FormLabel>Última Mantención</FormLabel><FormControl><Input type="date" className="h-12" {...field} /></FormControl></FormItem> )} />
-                  <FormField control={form.control} name="mileage" render={({ field }) => ( <FormItem><FormLabel>Kilometraje Actual</FormLabel><FormControl><Input type="number" className="h-12" placeholder="Ingresa KM" {...field} /></FormControl></FormItem> )} />
               </CardContent>
             </Card>
 
             <div className="flex justify-end">
-              <Button type="submit" disabled={isSubmitting} className="h-14 px-12 text-lg font-bold rounded-xl shadow-xl hover:scale-105 transition-transform bg-primary text-white">
+              <Button type="submit" disabled={isSubmitting} className="h-14 px-12 text-lg font-bold rounded-xl shadow-xl bg-primary text-white hover:scale-105 transition-transform">
                 {isSubmitting && <Loader className="mr-2 h-5 w-5 animate-spin" />}
-                ENVIAR CHECKLIST
+                ENVIAR INSPECCIÓN
               </Button>
             </div>
           </form>

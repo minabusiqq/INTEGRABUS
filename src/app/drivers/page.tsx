@@ -1,9 +1,9 @@
 'use client';
 
 /**
- * 🔒 MAESTRO DE CONDUCTORES V9.0 - CORRECCIÓN DE BUILD
- * Corregido el error de importación 'lucide-center' que hacía fallar el Publish.
- * Forzado modo dinámico para sincronización en tiempo real.
+ * 🔒 GESTIÓN DE CONDUCTORES V11.0 - SINCRONIZACIÓN TOTAL
+ * Corregido error 'indexOf' y error de importación lucide.
+ * Forzado dinámico para reflejar cambios en Published inmediatamente.
  */
 
 export const dynamic = "force-dynamic";
@@ -84,11 +84,11 @@ export default function DriversPage() {
   return (
     <PageShell
       pageTitle="Gestión de Conductores"
-      description="Base de datos maestra sincronizada."
+      description="Base de datos maestra sincronizada en tiempo real."
       action={
         <Button asChild className="font-black uppercase text-[10px] h-10 px-6 bg-primary text-white shadow-lg">
           <Link href="/drivers/new">
-            <PlusCircle className="mr-2 h-4 w-4" /> AGREGAR NUEVO
+            <PlusCircle className="mr-2 h-4 w-4" /> CREAR NUEVO CONDUCTOR
           </Link>
         </Button>
       }
@@ -104,11 +104,11 @@ export default function DriversPage() {
             {isLoading ? (
               <div className="flex items-center gap-3">
                 <Loader2 className="animate-spin h-5 w-5 text-primary" />
-                <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Sincronizando...</span>
+                <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Sincronizando base de datos...</span>
               </div>
             ) : (
               <Select onValueChange={(val) => setSelectedDriverId(String(val))} value={selectedDriverId || ''}>
-                <SelectTrigger className="h-14 text-sm font-bold uppercase border-2 shadow-sm">
+                <SelectTrigger className="h-14 text-sm font-bold uppercase border-2 shadow-sm bg-white">
                   <SelectValue placeholder="SELECCIONAR UN OPERADOR DEL LISTADO..." />
                 </SelectTrigger>
                 <SelectContent>
@@ -117,7 +117,7 @@ export default function DriversPage() {
                       {driver.fullName} | {driver.rut}
                     </SelectItem>
                   )) : (
-                    <div className="p-4 text-center text-xs font-bold text-muted-foreground uppercase">No hay registros</div>
+                    <div className="p-4 text-center text-xs font-bold text-muted-foreground uppercase">No hay registros en la base de datos (default)</div>
                   )}
                 </SelectContent>
               </Select>
@@ -138,7 +138,7 @@ export default function DriversPage() {
               
               <Button variant="outline" asChild className="h-12 px-8 font-black uppercase text-xs tracking-widest border-2 text-white hover:bg-white/10">
                 <Link href={`/drivers/edit/${selectedDriver.id}`}>
-                  <Pencil className="mr-2 h-4 w-4" /> EDITAR
+                  <Pencil className="mr-2 h-4 w-4" /> EDITAR DATOS
                 </Link>
               </Button>
 
@@ -154,12 +154,12 @@ export default function DriversPage() {
                   <AlertDialogHeader>
                     <AlertDialogTitle className="font-black text-red-600 uppercase">¿Confirmar eliminación?</AlertDialogTitle>
                     <AlertDialogDescription className="font-bold text-slate-700 uppercase text-xs">
-                      Esta acción borrará permanentemente a {selectedDriver.fullName} de la base de datos (default).
+                      Esta acción borrará permanentemente a {selectedDriver.fullName} de la base de datos principal.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
                     <AlertDialogCancel className="font-bold uppercase text-xs">Cancelar</AlertDialogCancel>
-                    <AlertDialogAction onClick={handleDelete} className="bg-red-600 font-black uppercase text-xs text-white">Borrar</AlertDialogAction>
+                    <AlertDialogAction onClick={handleDelete} className="bg-red-600 font-black uppercase text-xs text-white">Confirmar Borrado</AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
               </AlertDialog>
@@ -168,7 +168,7 @@ export default function DriversPage() {
         ) : !isLoading && (
           <div className="flex flex-col items-center justify-center py-32 border-2 border-dashed rounded-2xl bg-white/50 opacity-60">
             <User className="h-16 w-16 text-slate-300 mb-4" />
-            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">Seleccione un perfil para comenzar</p>
+            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">Seleccione un conductor para ver su ficha</p>
           </div>
         )}
       </div>
