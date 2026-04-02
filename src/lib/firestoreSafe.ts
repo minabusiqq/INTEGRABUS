@@ -12,32 +12,17 @@ import { ensureStringId } from "./firestoreId";
 
 export async function safeAddDoc(collectionName: string, data: any) {
   const cleanData = sanitizeFirestoreData(data);
-  const colName = String(collectionName);
-  
-  return await addDoc(collection(db, colName), cleanData);
+  return await addDoc(collection(db, collectionName), cleanData);
 }
 
-export async function safeUpdateDoc(
-  collectionName: string,
-  id: any,
-  data: any
-) {
+export async function safeUpdateDoc(collectionName: string, id: any, data: any) {
   const cleanData = sanitizeFirestoreData(data);
   const docId = ensureStringId(id);
-  const colName = String(collectionName);
-  
-  return await updateDoc(doc(db, colName, docId), cleanData);
+  return await updateDoc(doc(db, collectionName, docId), cleanData);
 }
 
-export async function safeSetDoc(
-  collectionName: string,
-  id: any,
-  data: any,
-  options: any = { merge: true }
-) {
+export async function safeSetDoc(collectionName: string, id: any, data: any) {
   const cleanData = sanitizeFirestoreData(data);
   const docId = ensureStringId(id);
-  const colName = String(collectionName);
-
-  return await setDoc(doc(db, colName, docId), cleanData, options);
+  return await setDoc(doc(db, collectionName, docId), cleanData, { merge: true });
 }

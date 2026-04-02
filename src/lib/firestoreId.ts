@@ -6,20 +6,13 @@
  * Erradica el error "TypeError: n.indexOf is not a function".
  */
 export function ensureStringId(id: any): string {
-  if (!id) throw new Error("Firestore ID inválido");
+  if (!id) return "";
 
-  if (typeof id === "string") return id;
+  if (typeof id === "string") return id.trim();
 
-  if (typeof id === "object" && "id" in id) {
-    return String(id.id);
+  if (typeof id === "object" && id !== null && "id" in id) {
+    return String(id.id).trim();
   }
 
-  return String(id);
-}
-
-export function safeId(id: any): string {
-  if (!id) return "";
-  if (typeof id === "string") return id;
-  if (id.id) return String(id.id);
-  return String(id);
+  return String(id).trim();
 }

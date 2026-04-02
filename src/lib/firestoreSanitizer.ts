@@ -2,13 +2,10 @@
 
 /**
  * 🔒 SANITIZADOR GLOBAL DE DATOS FIRESTORE
- * Erradica el error 'indexOf' al convertir objetos de selectores y timestamps
- * en tipos primitivos antes de enviarlos a la base de datos.
+ * Limpia objetos complejos y los convierte en tipos primitivos seguros.
  */
 export function sanitizeFirestoreData(data: any): any {
-  if (data === undefined) return null;
-
-  if (data === null) return null;
+  if (data === undefined || data === null) return null;
 
   if (data instanceof Date) return data;
 
@@ -17,9 +14,9 @@ export function sanitizeFirestoreData(data: any): any {
   }
 
   if (typeof data === "object") {
-    // Si es un objeto de selector (React-Select o Shadcn Select con objetos)
-    if ("value" in data && typeof data.value === "string") {
-      return data.value;
+    // Si es un objeto de selector (Gemini suele enviar esto)
+    if ("value" in data) {
+      return String(data.value);
     }
 
     // Si es un Timestamp de Firestore
@@ -28,15 +25,12 @@ export function sanitizeFirestoreData(data: any): any {
     }
 
     const clean: any = {};
-
     for (const key in data) {
       const value = data[key];
-
       if (value !== undefined) {
         clean[key] = sanitizeFirestoreData(value);
       }
     }
-
     return clean;
   }
 

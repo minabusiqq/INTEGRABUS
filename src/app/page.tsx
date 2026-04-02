@@ -1,10 +1,9 @@
 'use client';
 
 /**
- * 🏠 DASHBOARD DINÁMICO V300.0
- * REGLA DE ORO: Sincronización absoluta.
+ * 🏠 DASHBOARD DINÁMICO V500.0
+ * REGLA DE ORO: Sincronización absoluta. force-dynamic mata el caché de Google Cloud.
  */
-
 export const dynamic = "force-dynamic";
 
 import React, { useEffect, useState } from 'react';
