@@ -4,18 +4,20 @@ import { doc } from 'firebase/firestore';
 import { safeSetDoc, safeUpdateDoc } from './firestoreSafe';
 import { uploadFile } from './storage';
 import { sanitizeFirestoreData } from './firestoreSanitizer';
+import { ensureStringId } from './firestoreId';
 
 /**
- * 🔒 GESTIÓN DE VEHÍCULOS BLINDADA
+ * 🔒 GESTIÓN DE VEHÍCULOS BLINDADA - V2.0
  */
 export async function addVehicle(
   db: any,
   storage: any,
-  vehicleId: string,
+  vehicleId: any,
   vehicleData: any,
   photoFile: File | null
 ): Promise<string> {
-  const docId = String(vehicleId);
+  // Blindaje de ID
+  const docId = ensureStringId(vehicleId);
   
   try {
     let photoUrl = vehicleData.photoUrl || null;
@@ -26,7 +28,7 @@ export async function addVehicle(
     const payload = sanitizeFirestoreData({
       ...vehicleData,
       id: docId,
-      year: Number(vehicleData.year),
+      year: Number(vehicleData.year || 2025),
       photoUrl: photoUrl,
       updatedAt: new Date()
     });
@@ -34,6 +36,7 @@ export async function addVehicle(
     await safeSetDoc('vehicles', docId, payload);
     return docId;
   } catch(e: any) {
+    console.error("Error en addVehicle:", e);
     throw e;
   }
 }
@@ -41,11 +44,12 @@ export async function addVehicle(
 export async function updateVehicle(
   db: any,
   storage: any,
-  id: string,
+  id: any,
   newData: any,
   photoFile: File | null
 ) {
-  const docId = String(id);
+  // Blindaje de ID
+  const docId = ensureStringId(id);
   
   try {
     const dataToUpdate: any = { ...newData };
@@ -57,6 +61,7 @@ export async function updateVehicle(
     const payload = sanitizeFirestoreData(dataToUpdate);
     return await safeUpdateDoc('vehicles', docId, payload);
   } catch (e: any) {
+    console.error("Error en updateVehicle:", e);
     throw e;
   }
 }

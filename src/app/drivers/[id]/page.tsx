@@ -22,19 +22,21 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { safeId } from '@/lib/safeId';
+import { ensureStringId } from '@/lib/firestoreId';
 
 export default function DriverDetailsPage() {
   const params = useParams();
   const rawId = Array.isArray(params?.id) ? params.id[0] : params?.id || "";
-  const driverId = safeId(rawId);
+  
+  // 🛡️ BLINDAJE DE ID: Garantiza que el ID de la URL sea string puro
+  const driverId = rawId ? ensureStringId(rawId) : "";
   
   const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
 
   const driverDocRef = useMemoFirebase(
-    () => (firestore && driverId !== "" ? doc(firestore, 'drivers', safeId(driverId)) : null),
+    () => (firestore && driverId !== "" ? doc(firestore, 'drivers', driverId) : null),
     [firestore, driverId]
   );
 
@@ -43,19 +45,21 @@ export default function DriverDetailsPage() {
   const handleDelete = async () => {
     if (!firestore || !driverId) return;
     try {
-      // Uso obligatorio del patrón global
-      await deleteDoc(doc(firestore, "drivers", safeId(driverId)));
-      toast({ title: 'REGISTRO ELIMINADO' });
+      // Blindaje de ID en la operación de borrado físico
+      const safeIdToDelete = ensureStringId(driverId);
+      await deleteDoc(doc(firestore, "drivers", safeIdToDelete));
+      toast({ title: 'REGISTRO ELIMINADO CORRECTAMENTE' });
       router.push('/drivers');
     } catch (error) {
-      toast({ variant: 'destructive', title: 'FALLO AL ELIMINAR' });
+      console.error("Error al borrar:", error);
+      toast({ variant: 'destructive', title: 'FALLO AL ELIMINAR REGISTRO' });
     }
   };
 
   if (isLoading) {
     return (
       <PageShell pageTitle="Cargando expediente...">
-        <div className="space-y-6">
+        <div className="space-y-6 px-4">
           <Skeleton className="h-32 w-full rounded-xl" />
           <Skeleton className="h-64 w-full rounded-xl" />
         </div>
@@ -76,34 +80,45 @@ export default function DriverDetailsPage() {
         </div>
       }
     >
-       <DriverDetails driver={driver} />
-        <div className="mt-8 flex flex-wrap items-center gap-4 border-t pt-6">
-          <Button asChild className="font-black uppercase tracking-widest text-xs h-11 px-6 shadow-md">
-            <Link href={`/archivo-maestro/conductores/${driver.id}`}>
-              <FileArchive className="mr-2 h-4 w-4" /> Archivo Maestro Digital
-            </Link>
-          </Button>
-          <Button asChild variant="outline" className="font-bold uppercase tracking-widest text-xs h-11 px-6 border-2">
-            <Link href={`/drivers/edit/${driver.id}`}>
-              <Pencil className="mr-2 h-4 w-4" /> Editar Datos
-            </Link>
-          </Button>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="destructive" className="font-bold uppercase tracking-widest text-xs h-11 px-6"><Trash2 className="mr-2 h-4 w-4" /> Eliminar</Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle className="font-black text-red-600 uppercase">¿Confirmar eliminación?</AlertDialogTitle>
-                <AlertDialogDescription className="font-medium">Esta acción es irreversible en la base de datos (default).</AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel className="font-bold uppercase text-xs">Cancelar</AlertDialogCancel>
-                <AlertDialogAction onClick={handleDelete} className="bg-red-600 text-white font-black uppercase text-xs">Confirmar</AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        </div>
+       <div className="px-4 sm:px-6 lg:px-8 space-y-6">
+          <DriverDetails driver={driver} />
+          
+          <div className="mt-8 flex flex-wrap items-center gap-4 border-t pt-6 pb-20">
+            <Button asChild className="font-black uppercase tracking-widest text-xs h-11 px-6 shadow-md">
+              <Link href={`/archivo-maestro/conductores/${driver.id}`}>
+                <FileArchive className="mr-2 h-4 w-4" /> Archivo Maestro Digital
+              </Link>
+            </Button>
+            
+            <Button asChild variant="outline" className="font-bold uppercase tracking-widest text-xs h-11 px-6 border-2">
+              <Link href={`/drivers/edit/${driver.id}`}>
+                <Pencil className="mr-2 h-4 w-4" /> Editar Datos
+              </Link>
+            </Button>
+
+            <div className="flex-1"></div>
+
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="destructive" className="font-bold uppercase tracking-widest text-xs h-11 px-6 shadow-sm hover:scale-105 transition-transform">
+                  <Trash2 className="mr-2 h-4 w-4" /> Eliminar Registro
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle className="font-black text-red-600 uppercase">¿Confirmar eliminación definitiva?</AlertDialogTitle>
+                  <AlertDialogDescription className="font-bold text-slate-700 uppercase text-[10px] tracking-wider">
+                    Esta acción borrará a {driver.fullName} de la base de datos (default) permanentemente.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel className="font-bold uppercase text-xs">Cancelar</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleDelete} className="bg-red-600 text-white font-black uppercase text-xs">Eliminar Ahora</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
+       </div>
     </PageShell>
   );
 }

@@ -28,6 +28,7 @@ import { useToast } from '@/hooks/use-toast';
 import { addDriver, updateDriver } from '@/lib/drivers';
 import { driverFormSchema } from '@/lib/schemas';
 import { sanitizeFirestoreData } from '@/lib/firestoreSanitizer';
+import { ensureStringId } from '@/lib/firestoreId';
 
 export function DriverForm({ driver }: { driver?: any }) {
   const router = useRouter();
@@ -69,12 +70,12 @@ export function DriverForm({ driver }: { driver?: any }) {
 
   async function onSubmit(formData: any) {
     if (!firestore) {
-      toast({ variant: 'destructive', title: 'SIN CONEXIÓN' });
+      toast({ variant: 'destructive', title: 'SIN CONEXIÓN CON FIREBASE' });
       return;
     }
     
     try {
-      // 🛡️ SANITIZACIÓN OBLIGATORIA ANTES DEL GUARDADO
+      // 🛡️ CASTING EXPLÍCITO A STRING Y SANITIZACIÓN DE DATOS
       const cleanData = sanitizeFirestoreData({
         ...formData,
         fullName: String(formData.fullName || "").toUpperCase().trim(),
@@ -86,20 +87,22 @@ export function DriverForm({ driver }: { driver?: any }) {
       });
 
       if (driver?.id) {
-        await updateDriver(firestore, String(driver.id), cleanData);
-        toast({ title: 'CONDUCTOR ACTUALIZADO' });
+        // Blindaje de ID en la actualización
+        const safeId = ensureStringId(driver.id);
+        await updateDriver(firestore, safeId, cleanData);
+        toast({ title: 'CONDUCTOR ACTUALIZADO CON ÉXITO' });
       } else {
         await addDriver(firestore, cleanData);
-        toast({ title: 'CONDUCTOR REGISTRADO' });
+        toast({ title: 'CONDUCTOR REGISTRADO CORRECTAMENTE' });
       }
       
       router.push('/drivers');
       router.refresh();
     } catch (error: any) {
-      console.error('🔴 ERROR FORMULARIO:', error);
+      console.error('🔴 ERROR AL GUARDAR CONDUCTOR:', error);
       toast({ 
         variant: 'destructive', 
-        title: 'ERROR AL GUARDAR', 
+        title: 'ERROR CRÍTICO AL GUARDAR', 
         description: error.message 
       });
     }
@@ -119,7 +122,7 @@ export function DriverForm({ driver }: { driver?: any }) {
             <FormField control={form.control} name="fullName" render={({ field }) => (
               <FormItem className="md:col-span-2">
                 <FormLabel className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Nombres y Apellidos</FormLabel>
-                <FormControl><Input className="h-12 uppercase font-bold border-2" {...field} /></FormControl>
+                <FormControl><Input className="h-12 uppercase font-bold border-2" {...field} autoComplete="name" /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
@@ -135,7 +138,7 @@ export function DriverForm({ driver }: { driver?: any }) {
             <FormField control={form.control} name="email" render={({ field }) => (
               <FormItem>
                 <FormLabel className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Correo Electrónico</FormLabel>
-                <FormControl><Input type="email" className="h-12 border-2" {...field} /></FormControl>
+                <FormControl><Input type="email" className="h-12 border-2" {...field} autoComplete="email" /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
@@ -164,7 +167,7 @@ export function DriverForm({ driver }: { driver?: any }) {
             <FormField control={form.control} name="phone" render={({ field }) => (
               <FormItem>
                 <FormLabel className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Teléfono Movil</FormLabel>
-                <FormControl><Input className="h-12 border-2" {...field} /></FormControl>
+                <FormControl><Input className="h-12 border-2" {...field} autoComplete="tel" /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
@@ -187,7 +190,7 @@ export function DriverForm({ driver }: { driver?: any }) {
             className="h-12 px-10 font-black bg-primary text-white shadow-lg hover:scale-105 transition-transform uppercase"
           >
             {isSubmitting ? <Loader className="animate-spin mr-2" /> : <Save className="mr-2 h-4 w-4" />}
-            Guardar Registro
+            Guardar Registro Maestro
           </Button>
         </div>
       </form>

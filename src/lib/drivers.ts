@@ -1,11 +1,10 @@
 'use client';
 
-import { Firestore } from 'firebase/firestore';
+import { ensureStringId } from './firestoreId';
 import { safeAddDoc, safeUpdateDoc } from './firestoreSafe';
-import { sanitizeFirestoreData } from './firestoreSanitizer';
 
 /**
- * 🔒 MOTOR DE CONDUCTORES V500.0 - BLINDAJE GLOBAL
+ * 🔒 MOTOR DE CONDUCTORES V700.0 - BLINDAJE ABSOLUTO
  */
 export async function addDriver(db: any, driverData: any): Promise<string> {
   const payload = {
@@ -15,22 +14,24 @@ export async function addDriver(db: any, driverData: any): Promise<string> {
   };
 
   const docRef = await safeAddDoc("drivers", payload);
-  return docRef.id;
+  return ensureStringId(docRef.id);
 }
 
-export async function updateDriver(db: any, id: string, data: any) {
+export async function updateDriver(db: any, id: any, data: any) {
+  const safeId = ensureStringId(id);
   const payload = {
     ...data,
     updatedAt: new Date()
   };
   
-  return await safeUpdateDoc("drivers", id, payload);
+  return await safeUpdateDoc("drivers", safeId, payload);
 }
 
-export async function deleteDriver(db: any, id: string) {
+export async function deleteDriver(db: any, id: any) {
   const { deleteDoc, doc } = await import('firebase/firestore');
   const { db: firebaseDb } = await import('./firebase');
-  return await deleteDoc(doc(firebaseDb, "drivers", String(id)));
+  const safeId = ensureStringId(id);
+  return await deleteDoc(doc(firebaseDb, "drivers", safeId));
 }
 
 /**
@@ -41,7 +42,8 @@ export async function downloadAllDriverDocsZip(driver: any) {
     const { saveAs } = await import('file-saver');
     
     const zip = new JSZip();
-    const folder = zip.folder(`${driver.fullName.replace(/\s+/g, '_')}_EXPEDIENTE`);
+    const folderName = `${String(driver.fullName || 'CONDUCTOR').replace(/\s+/g, '_')}_EXPEDIENTE`;
+    const folder = zip.folder(folderName);
     
     const docFields = [
         'photoUrl', 'cedulaIdentidadUrl', 'licenciaConducirUrl', 'cvUrl', 
@@ -81,13 +83,15 @@ export async function downloadAllDriverDocsZip(driver: any) {
         const urls = driver[field];
         if (Array.isArray(urls)) {
             urls.forEach((url, idx) => {
-                const ext = url.split(/[#?]/)[0].split('.').pop() || 'pdf';
-                downloadPromises.push(addFileToZip(url, `${field}_${idx + 1}.${ext}`));
+                if (url && typeof url === 'string') {
+                    const ext = url.split(/[#?]/)[0].split('.').pop() || 'pdf';
+                    downloadPromises.push(addFileToZip(url, `${field}_${idx + 1}.${ext}`));
+                }
             });
         }
     });
 
     await Promise.all(downloadPromises);
     const content = await zip.generateAsync({ type: "blob" });
-    saveAs(content, `${driver.fullName.replace(/\s+/g, '_')}_EXPEDIENTE_DIGITAL.zip`);
+    saveAs(content, `${folderName}.zip`);
 }
