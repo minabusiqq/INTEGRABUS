@@ -1,24 +1,23 @@
 'use client';
 
 /**
- * 🔒 GESTIÓN DE CONDUCTORES SINCRONIZADA V40.0
- * Forzado de tipos y normalización absoluta de RUT.
- * Eliminación de error indexOf mediante patrón de colección segmentada.
+ * 🔒 GESTIÓN DE CONDUCTORES V50.0 - BLINDAJE TOTAL
+ * REGLA DE ORO: Todo ID es forzado a String para matar el error indexOf.
+ * Sincronización absoluta con la base de datos (default).
  */
 import { collection, doc, setDoc, serverTimestamp, Firestore, updateDoc, deleteDoc } from 'firebase/firestore';
 
 export async function addDriver(db: Firestore, driverData: any): Promise<string> {
+  // BLINDAJE: Extracción y limpieza de RUT para ID único
   const rawRut = String(driverData.rut || "");
-  // El ID es el RUT limpio para unicidad total
   const cleanId = String(rawRut.replace(/\./g, '').replace(/-/g, '').toLowerCase().trim());
   
-  if (!cleanId || cleanId === "" || cleanId === "undefined") {
+  if (!cleanId || cleanId === "" || cleanId === "undefined" || cleanId === "[object Object]") {
       throw new Error("RUT inválido para generar ID de documento.");
   }
 
-  // PATRÓN ANTIFALLO: Separamos los segmentos para evitar que Firebase intente procesar objetos
-  const driversCollection = collection(db, 'drivers');
-  const docRef = doc(driversCollection, cleanId);
+  // PATRÓN ANTIFALLO: Construcción segmentada de la ruta
+  const docRef = doc(collection(db, 'drivers'), cleanId);
 
   const payload = {
     ...driverData,
@@ -34,14 +33,14 @@ export async function addDriver(db: Firestore, driverData: any): Promise<string>
 
 export async function updateDriver(db: Firestore, id: string, data: any) {
   const docId = String(id).trim();
-  const driversCollection = collection(db, 'drivers');
-  const docRef = doc(driversCollection, docId);
+  if (!docId || docId === "[object Object]") throw new Error("ID de documento inválido");
+  
+  const docRef = doc(collection(db, 'drivers'), docId);
   return await updateDoc(docRef, data);
 }
 
 export async function deleteDriver(db: Firestore, id: string) {
   const docId = String(id).trim();
-  const driversCollection = collection(db, 'drivers');
-  const docRef = doc(driversCollection, docId);
+  const docRef = doc(collection(db, 'drivers'), docId);
   return await deleteDoc(docRef);
 }

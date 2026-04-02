@@ -7,15 +7,13 @@ import {
   DocumentData,
   QuerySnapshot,
 } from 'firebase/firestore';
-import { safeId } from '@/lib/firestore-id';
-
-export type WithId<T> = T & { id: string };
 
 /**
- * Hook de Colección Blindado V5.0
+ * 🔒 HOOK BLINDADO V50.0
+ * Elimina accesos a propiedades internas que causan error indexOf en producción.
  */
 export function useCollection<T = any>(query: Query<DocumentData> | null | undefined) {
-  const [data, setData] = useState<WithId<T>[] | null>(null);
+  const [data, setData] = useState<(T & { id: string })[] | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   useEffect(() => {
@@ -30,14 +28,14 @@ export function useCollection<T = any>(query: Query<DocumentData> | null | undef
         const docData = doc.data() as T;
         return {
           ...docData,
-          id: safeId(doc.id),
-        } as WithId<T>;
+          id: String(doc.id), // Forzado a String para evitar indexOf
+        } as T & { id: string };
       });
 
       setData(result);
       setIsLoading(false);
     }, (error) => {
-      console.error("Firestore Collection Fatal:", error);
+      console.error("Firestore Fail:", error);
       setIsLoading(false);
     });
 
