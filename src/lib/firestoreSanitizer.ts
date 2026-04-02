@@ -1,26 +1,26 @@
-'use client';
-
 /**
- * 🔒 SANITIZADOR UNIVERSAL FIRESTORE V1.0
- * Convierte datos complejos, objetos de selectores y timestamps en tipos primitivos seguros.
- * Elimina de raíz el error "TypeError: n.indexOf is not a function".
+ * 🔒 SANITIZADOR GLOBAL DE DATOS FIRESTORE
+ * Erradica el error 'indexOf' al convertir objetos de selectores y timestamps
+ * en tipos primitivos antes de enviarlos a la base de datos.
  */
-export function sanitizeFirestore(data: any): any {
-  if (data === null || data === undefined) return null;
+export function sanitizeFirestoreData(data: any): any {
+  if (data === undefined) return null;
+
+  if (data === null) return null;
 
   if (data instanceof Date) return data;
 
   if (Array.isArray(data)) {
-    return data.map((v) => sanitizeFirestore(v));
+    return data.map((item) => sanitizeFirestoreData(item));
   }
 
   if (typeof data === "object") {
-    // Caso 1: Objeto de selector {label, value} -> extrae solo el valor
-    if ("label" in data && "value" in data) {
+    // Si es un objeto de selector (React-Select o Shadcn Select con objetos)
+    if ("value" in data && (typeof data.value === "string" || typeof data.value === "number")) {
       return String(data.value);
     }
 
-    // Caso 2: Timestamp de Firestore -> convierte a Objeto Date nativo
+    // Si es un Timestamp de Firestore
     if ("seconds" in data && "nanoseconds" in data) {
       return new Date(data.seconds * 1000);
     }
@@ -30,21 +30,13 @@ export function sanitizeFirestore(data: any): any {
     for (const key in data) {
       const value = data[key];
 
-      if (value === undefined) continue;
-
-      if (typeof value === "object") {
-        clean[key] = sanitizeFirestore(value);
-      } else {
-        clean[key] = value;
+      if (value !== undefined) {
+        clean[key] = sanitizeFirestoreData(value);
       }
     }
 
     return clean;
   }
 
-  if (typeof data === "number") return data;
-  if (typeof data === "boolean") return data;
-
-  // Forzado de String para cualquier otro tipo de dato
-  return String(data);
+  return data;
 }

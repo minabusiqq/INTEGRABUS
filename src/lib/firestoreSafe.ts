@@ -1,24 +1,23 @@
-'use client';
-
-import { addDoc, updateDoc, setDoc, DocumentReference, CollectionReference, DocumentData } from "firebase/firestore";
-import { sanitizeFirestore } from "./firestoreSanitizer";
+import { addDoc, updateDoc, setDoc, collection, doc } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { sanitizeFirestoreData } from "./firestoreSanitizer";
 
 /**
- * 🛡️ WRAPPER DE SEGURIDAD FIRESTORE
- * Intercepta las escrituras para sanitizar los datos antes del envío.
+ * 🛡️ WRAPPERS SEGUROS PARA FIRESTORE
+ * Sustituyen las llamadas directas al SDK para garantizar que los datos estén limpios.
  */
 
-export async function safeAddDoc(collectionRef: CollectionReference<DocumentData>, data: any) {
-  const clean = sanitizeFirestore(data);
-  return await addDoc(collectionRef, clean);
+export async function safeAddDoc(collectionName: string, data: any) {
+  const cleanData = sanitizeFirestoreData(data);
+  return await addDoc(collection(db, collectionName), cleanData);
 }
 
-export async function safeUpdateDoc(docRef: DocumentReference<DocumentData>, data: any) {
-  const clean = sanitizeFirestore(data);
-  return await updateDoc(docRef, clean);
+export async function safeUpdateDoc(collectionName: string, id: string, data: any) {
+  const cleanData = sanitizeFirestoreData(data);
+  return await updateDoc(doc(db, collectionName, id), cleanData);
 }
 
-export async function safeSetDoc(docRef: DocumentReference<DocumentData>, data: any, options: any = {}) {
-  const clean = sanitizeFirestore(data);
-  return await setDoc(docRef, clean, options);
+export async function safeSetDoc(collectionName: string, id: string, data: any, options: any = { merge: true }) {
+  const cleanData = sanitizeFirestoreData(data);
+  return await setDoc(doc(db, collectionName, id), cleanData, options);
 }

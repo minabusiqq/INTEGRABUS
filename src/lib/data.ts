@@ -1,38 +1,37 @@
 'use client';
 
-import { doc, Firestore } from 'firebase/firestore';
-import { safeId } from '@/lib/firestore-id';
+import { doc } from 'firebase/firestore';
 import { safeSetDoc, safeUpdateDoc } from './firestoreSafe';
 import { uploadFile } from './storage';
-import type { FirebaseStorage } from 'firebase/storage';
+import { sanitizeFirestoreData } from './firestoreSanitizer';
 
+/**
+ * 🔒 GESTIÓN DE VEHÍCULOS BLINDADA
+ */
 export async function addVehicle(
-  db: Firestore,
-  storage: FirebaseStorage,
+  db: any,
+  storage: any,
   vehicleId: string,
   vehicleData: any,
   photoFile: File | null
 ): Promise<string> {
-  const docId = safeId(vehicleId);
-  const newVehicleRef = doc(db, 'vehicles', docId);
+  const docId = String(vehicleId);
   
   try {
-    let photoUrl: string | null = null;
+    let photoUrl = vehicleData.photoUrl || null;
     if (photoFile) {
       photoUrl = await uploadFile(storage, photoFile, `vehicles/${docId}/profile`, 'photo');
     }
     
-    const dataToSave = {
+    const payload = sanitizeFirestoreData({
       ...vehicleData,
       id: docId,
       year: Number(vehicleData.year),
       photoUrl: photoUrl,
-      maintenanceUrls: [],
-      additionalInsuranceUrls: [],
-      otherDocumentsUrls: [],
-    };
+      updatedAt: new Date()
+    });
 
-    await safeSetDoc(newVehicleRef, dataToSave);
+    await safeSetDoc('vehicles', docId, payload);
     return docId;
   } catch(e: any) {
     throw e;
@@ -40,14 +39,13 @@ export async function addVehicle(
 }
 
 export async function updateVehicle(
-  db: Firestore,
-  storage: FirebaseStorage,
+  db: any,
+  storage: any,
   id: string,
   newData: any,
   photoFile: File | null
 ) {
-  const docId = safeId(id);
-  const vehicleDocRef = doc(db, 'vehicles', docId);
+  const docId = String(id);
   
   try {
     const dataToUpdate: any = { ...newData };
@@ -56,7 +54,8 @@ export async function updateVehicle(
         dataToUpdate.photoUrl = await uploadFile(storage, photoFile, `vehicles/${docId}/profile`, "photo");
     }
     
-    return await safeUpdateDoc(vehicleDocRef, dataToUpdate);
+    const payload = sanitizeFirestoreData(dataToUpdate);
+    return await safeUpdateDoc('vehicles', docId, payload);
   } catch (e: any) {
     throw e;
   }

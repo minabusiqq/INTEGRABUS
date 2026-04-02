@@ -11,6 +11,13 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -20,8 +27,7 @@ import { useFirestore } from '@/firebase/provider';
 import { useToast } from '@/hooks/use-toast';
 import { addDriver, updateDriver } from '@/lib/drivers';
 import { driverFormSchema } from '@/lib/schemas';
-import { cleanFirestoreData } from '@/lib/firestoreSafe';
-import { safeId } from '@/lib/safeId';
+import { sanitizeFirestoreData } from '@/lib/firestoreSanitizer';
 
 export function DriverForm({ driver }: { driver?: any }) {
   const router = useRouter();
@@ -68,27 +74,19 @@ export function DriverForm({ driver }: { driver?: any }) {
     }
     
     try {
-      // 🔧 PARCHE FINAL: Casting explícito a String y limpieza de objetos
-      const cleanData = {
+      // 🛡️ SANITIZACIÓN OBLIGATORIA ANTES DEL GUARDADO
+      const cleanData = sanitizeFirestoreData({
+        ...formData,
         fullName: String(formData.fullName || "").toUpperCase().trim(),
         rut: String(formData.rut || "").toUpperCase().trim(),
         email: String(formData.email || "").toLowerCase().trim(),
         address: String(formData.address || "").toUpperCase().trim(),
         phone: String(formData.phone || "").trim(),
         nationality: String(formData.nationality || "CHILENA").toUpperCase().trim(),
-        sex: String(formData.sex || "Masculino"),
-        status: String(formData.status || "Disponible"),
-        birthDate: formData.birthDate ? new Date(formData.birthDate + 'T12:00:00') : null,
-      };
-
-      // ⚠️ PARCHE EXTRA PARA FECHAS
-      if (!(cleanData.birthDate instanceof Date) || isNaN(cleanData.birthDate.getTime())) {
-        cleanData.birthDate = null;
-      }
+      });
 
       if (driver?.id) {
-        const docId = safeId(driver.id);
-        await updateDriver(firestore, docId, cleanData);
+        await updateDriver(firestore, String(driver.id), cleanData);
         toast({ title: 'CONDUCTOR ACTUALIZADO' });
       } else {
         await addDriver(firestore, cleanData);
@@ -98,7 +96,7 @@ export function DriverForm({ driver }: { driver?: any }) {
       router.push('/drivers');
       router.refresh();
     } catch (error: any) {
-      console.error('🔴 ERROR CRÍTICO FORMULARIO:', error);
+      console.error('🔴 ERROR FORMULARIO:', error);
       toast({ 
         variant: 'destructive', 
         title: 'ERROR AL GUARDAR', 
@@ -142,10 +140,23 @@ export function DriverForm({ driver }: { driver?: any }) {
               </FormItem>
             )} />
 
-            <FormField control={form.control} name="address" render={({ field }) => (
-              <FormItem className="md:col-span-2">
-                <FormLabel className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Dirección de Domicilio</FormLabel>
-                <FormControl><Input className="h-12 border-2" {...field} /></FormControl>
+            <FormField control={form.control} name="status" render={({ field }) => (
+              <FormItem>
+                <FormLabel className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Estado Operacional</FormLabel>
+                <Select onValueChange={field.onChange} value={field.value}>
+                  <FormControl>
+                    <SelectTrigger className="h-12 font-bold border-2">
+                      <SelectValue placeholder="Seleccionar..." />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    <SelectItem value="Disponible">Disponible</SelectItem>
+                    <SelectItem value="En Ruta">En Ruta</SelectItem>
+                    <SelectItem value="Enfermo con licencia médica">Enfermo con licencia médica</SelectItem>
+                    <SelectItem value="En proceso de exámenes para aprobación">En proceso de exámenes</SelectItem>
+                    <SelectItem value="En proceso de acreditación">En proceso de acreditación</SelectItem>
+                  </SelectContent>
+                </Select>
                 <FormMessage />
               </FormItem>
             )} />
