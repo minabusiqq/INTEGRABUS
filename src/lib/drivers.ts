@@ -1,47 +1,62 @@
 'use client';
 
 import { serverTimestamp } from 'firebase/firestore';
-import { safeAddDoc, safeUpdateDoc, safeDeleteDoc, normalizeData } from './firestoreSafe';
+import { safeAddDoc, safeUpdateDoc, safeDeleteDoc } from './firestoreSafe';
 
-/**
- * DRIVERS MODULE - BLINDADO
- */
+/*
+MÓDULO CONDUCTORES ESTABLE PARA PRODUCCIÓN
+
+Evita errores de serialización
+Evita IDs inválidos
+Garantiza ejecución solo en cliente
+*/
+
+function cleanString(value: any): string {
+  if (value === undefined || value === null) return "";
+  return String(value).trim();
+}
 
 export async function addDriver(data: any): Promise<string> {
-  // Normalización específica de negocio para conductores
-  const clean = normalizeData(data);
+  if (!data) throw new Error("Driver data is required");
 
   const payload = {
-    ...clean,
-    fullName: String(clean.fullName || "").toUpperCase(),
-    rut: String(clean.rut || "").toUpperCase(),
+    ...data,
+    fullName: cleanString(data.fullName).toUpperCase(),
+    rut: cleanString(data.rut).toUpperCase(),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp()
   };
 
   const docRef = await safeAddDoc("drivers", payload);
 
+  if (!docRef || !docRef.id) {
+    throw new Error("Failed to create driver document");
+  }
+
   return String(docRef.id);
 }
 
 export async function updateDriver(id: string, data: any) {
-  const clean = normalizeData(data);
+  const cleanId = cleanString(id);
+
+  if (!cleanId) {
+    throw new Error("Invalid driver id");
+  }
 
   const payload = {
-    ...clean,
-    fullName: clean.fullName ? String(clean.fullName).toUpperCase() : undefined,
-    rut: clean.rut ? String(clean.rut).toUpperCase() : undefined,
+    ...data,
     updatedAt: serverTimestamp()
   };
 
-  // Filtrar campos undefined para el update
-  const finalPayload = Object.fromEntries(
-    Object.entries(payload).filter(([_, v]) => v !== undefined)
-  );
-
-  return await safeUpdateDoc("drivers", String(id), finalPayload);
+  return await safeUpdateDoc("drivers", cleanId, payload);
 }
 
 export async function deleteDriver(id: string) {
-  return await safeDeleteDoc("drivers", String(id));
+  const cleanId = cleanString(id);
+
+  if (!cleanId) {
+    throw new Error("Invalid driver id");
+  }
+
+  return await safeDeleteDoc("drivers", cleanId);
 }
