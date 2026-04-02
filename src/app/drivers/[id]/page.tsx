@@ -22,18 +22,19 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import { safeId } from '@/lib/safeId';
 
 export default function DriverDetailsPage() {
   const params = useParams();
-  // BLINDAJE DE ID: Forzado a String puro
-  const driverId = String(Array.isArray(params?.id) ? params.id[0] : params?.id || "");
+  const rawId = Array.isArray(params?.id) ? params.id[0] : params?.id || "";
+  const driverId = safeId(rawId);
   
   const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
 
   const driverDocRef = useMemoFirebase(
-    () => (firestore && driverId !== "" ? doc(firestore, 'drivers', driverId) : null),
+    () => (firestore && driverId !== "" ? doc(firestore, 'drivers', safeId(driverId)) : null),
     [firestore, driverId]
   );
 
@@ -42,11 +43,12 @@ export default function DriverDetailsPage() {
   const handleDelete = async () => {
     if (!firestore || !driverId) return;
     try {
-      await deleteDoc(doc(firestore, "drivers", driverId));
+      // Uso obligatorio del patrón global
+      await deleteDoc(doc(firestore, "drivers", safeId(driverId)));
       toast({ title: 'REGISTRO ELIMINADO' });
       router.push('/drivers');
     } catch (error) {
-      toast({ variant: 'destructive', title: 'Fallo al eliminar' });
+      toast({ variant: 'destructive', title: 'FALLO AL ELIMINAR' });
     }
   };
 
@@ -66,7 +68,7 @@ export default function DriverDetailsPage() {
   return (
     <PageShell
       pageTitle="Expediente del Conductor"
-      description={`Visualización de datos maestros para ${driver.fullName}`}
+      description={`Visualización maestra de ${driver.fullName}`}
       secondaryAction={
         <div className='flex items-center gap-2'>
             <Button variant="outline" onClick={() => router.back()}><ArrowLeft className="mr-2 h-4 w-4" /> Volver</Button>
@@ -83,7 +85,7 @@ export default function DriverDetailsPage() {
           </Button>
           <Button asChild variant="outline" className="font-bold uppercase tracking-widest text-xs h-11 px-6 border-2">
             <Link href={`/drivers/edit/${driver.id}`}>
-              <Pencil className="mr-2 h-4 w-4" /> Editar Información
+              <Pencil className="mr-2 h-4 w-4" /> Editar Datos
             </Link>
           </Button>
           <AlertDialog>
@@ -92,8 +94,8 @@ export default function DriverDetailsPage() {
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle className="font-black text-red-600 uppercase">¿Confirmas la eliminación?</AlertDialogTitle>
-                <AlertDialogDescription className="font-medium">Esta acción eliminará permanentemente al trabajador del sistema IntegraBus.</AlertDialogDescription>
+                <AlertDialogTitle className="font-black text-red-600 uppercase">¿Confirmar eliminación?</AlertDialogTitle>
+                <AlertDialogDescription className="font-medium">Esta acción es irreversible en la base de datos (default).</AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel className="font-bold uppercase text-xs">Cancelar</AlertDialogCancel>

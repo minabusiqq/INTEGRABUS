@@ -8,15 +8,17 @@ import { PageShell } from '@/components/page-shell';
 import { DriverForm } from '@/components/drivers/driver-form';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Loader2 } from 'lucide-react';
+import { safeId } from '@/lib/safeId';
 
 export default function EditDriverPage() {
   const params = useParams();
   const router = useRouter();
-  const driverId = String(Array.isArray(params.id) ? params.id[0] : params.id || "");
+  const rawId = Array.isArray(params.id) ? params.id[0] : params.id || "";
+  const driverId = safeId(rawId);
   const firestore = useFirestore();
 
   const driverDocRef = useMemoFirebase(
-    () => (firestore && driverId !== "" ? doc(firestore, 'drivers', driverId) : null),
+    () => (firestore && driverId !== "" ? doc(firestore, 'drivers', safeId(driverId)) : null),
     [firestore, driverId]
   );
   
@@ -28,10 +30,10 @@ export default function EditDriverPage() {
   return (
     <PageShell
       pageTitle={`Editar: ${driver.fullName}`}
-      description="Actualiza la información maestra del conductor."
+      description="Actualización blindada de datos maestros."
       secondaryAction={
         <Button variant="outline" onClick={() => router.back()} className="font-bold">
-          <ArrowLeft className="mr-2 h-4 w-4" /> VOLVER ATRÁS
+          <ArrowLeft className="mr-2 h-4 w-4" /> VOLVER
         </Button>
       }
     >
