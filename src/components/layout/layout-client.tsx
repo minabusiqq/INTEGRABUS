@@ -26,7 +26,7 @@ import {
   Gauge,
   FileText,
   Presentation,
-  Users, // Importación corregida para evitar ReferenceError
+  Users, // Importación corregida
 } from 'lucide-react';
 import Link from 'next/link';
 import { UserNav } from '@/components/user-nav';
@@ -75,7 +75,7 @@ export function LayoutClient({ children }: { children: ReactNode }) {
                 </SidebarMenuButton>
                 </SidebarMenuItem>
 
-                {/* MÓDULO CONDUCTORES - NIVEL SUPERIOR */}
+                {/* MÓDULO CONDUCTORES - NIVEL SUPERIOR (ORDEN DIRECTA) */}
                 <SidebarMenuItem>
                   <SidebarMenuButton asChild>
                     <Link href="/drivers" prefetch={false} onClick={handleLinkClick}>
@@ -206,7 +206,7 @@ export function LayoutClient({ children }: { children: ReactNode }) {
             </SidebarMenu>
             </SidebarContent>
             <SidebarFooter>
-                <div className='relative z-10 p-2 text-center text-xs text-sidebar-foreground/50 font-black uppercase tracking-widest'>
+                <div className='relative z-10 p-2 text-center text-[10px] font-black uppercase text-sidebar-foreground/50 tracking-widest'>
                     IntegraBus | MinaBus @2025
                 </div>
             </SidebarFooter>
@@ -227,7 +227,7 @@ export function LayoutClient({ children }: { children: ReactNode }) {
             <div className="flex-grow">
               <main>{children}</main>
             </div>
-            <footer className="w-full py-4 text-center text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">
+            <footer className="w-full py-4 text-center text-[9px] font-black text-muted-foreground/60 uppercase tracking-[0.3em]">
                 IntegraBus | Sistema creado por MinaBus Todos los derechos reservados 2025@
             </footer>
         </SidebarInset>

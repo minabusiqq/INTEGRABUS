@@ -1,5 +1,10 @@
-
 'use client';
+
+/**
+ * 🏠 DASHBOARD PRINCIPAL V5.0 - LIMPIEZA TOTAL
+ * Se eliminan tarjetas de módulos obsoletos (Conductores, Novedades, Flash).
+ * Forzado dinámico para sincronización Dev/Published.
+ */
 
 export const dynamic = "force-dynamic";
 

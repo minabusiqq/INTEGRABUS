@@ -7,12 +7,13 @@ import {
   DocumentData,
   DocumentSnapshot,
 } from 'firebase/firestore';
+import { safeId } from '@/lib/firestore-id';
 
 type WithId<T> = T & { id: string };
 
 /**
- * Hook de Documento Blindado V4.0
- * Garantiza que el ID sea siempre una cadena para evitar fallos de hidratación.
+ * Hook de Documento Blindado V5.0
+ * Garantiza que el ID sea procesado por safeId() previniendo fallos en Published.
  */
 export function useDoc<T = any>(docRef: DocumentReference<DocumentData> | null | undefined) {
   const [data, setData] = useState<WithId<T> | null>(null);
@@ -29,14 +30,14 @@ export function useDoc<T = any>(docRef: DocumentReference<DocumentData> | null |
       if (snapshot.exists()) {
         setData({ 
           ...(snapshot.data() as T), 
-          id: String(snapshot.id) 
+          id: safeId(snapshot.id) 
         } as WithId<T>);
       } else {
         setData(null);
       }
       setIsLoading(false);
     }, (error) => {
-      console.error("Critical Firestore Document Error:", error);
+      console.error("Firestore Doc Fatal:", error);
       setIsLoading(false);
     });
 

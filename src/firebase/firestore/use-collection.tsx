@@ -7,12 +7,13 @@ import {
   DocumentData,
   QuerySnapshot,
 } from 'firebase/firestore';
+import { safeId } from '@/lib/firestore-id';
 
 export type WithId<T> = T & { id: string };
 
 /**
- * Hook de Colección Blindado V4.0
- * Inyecta forzosamente el ID como String en la fuente para prevenir errores de SDK.
+ * Hook de Colección Blindado V5.0
+ * Forzamos que cada ID de documento sea procesado por safeId() para erradicar errores indexOf.
  */
 export function useCollection<T = any>(query: Query<DocumentData> | null | undefined) {
   const [data, setData] = useState<WithId<T>[] | null>(null);
@@ -28,17 +29,16 @@ export function useCollection<T = any>(query: Query<DocumentData> | null | undef
     const unsubscribe = onSnapshot(query, (snapshot: QuerySnapshot<DocumentData>) => {
       const result = snapshot.docs.map((doc) => {
         const docData = doc.data() as T;
-        // REGLA DE ORO: ID forzado a String absoluto
         return {
           ...docData,
-          id: String(doc.id),
+          id: safeId(doc.id),
         } as WithId<T>;
       });
 
       setData(result);
       setIsLoading(false);
     }, (error) => {
-      console.error("Critical Firestore Collection Error:", error);
+      console.error("Firestore Collection Fatal:", error);
       setIsLoading(false);
     });
 
