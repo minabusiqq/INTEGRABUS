@@ -26,6 +26,7 @@ import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { addDriver, updateDriver } from '@/lib/drivers';
 import { driverFormSchema } from '@/lib/schemas';
+import { sanitizeFirestoreData } from '@/lib/firestoreSanitizer';
 
 export function DriverForm({ driver }: { driver?: any }) {
   const router = useRouter();
@@ -66,13 +67,13 @@ export function DriverForm({ driver }: { driver?: any }) {
 
   async function onSubmit(formData: any) {
     try {
-      // Saneamiento manual extra antes de enviar al motor de drivers
-      const cleanData = {
+      // Saneamiento atómico de campos antes de guardar
+      const cleanData = sanitizeFirestoreData({
         ...formData,
-        fullName: String(formData.fullName || "").toUpperCase(),
-        rut: String(formData.rut || "").toUpperCase(),
-        email: String(formData.email || "").toLowerCase(),
-      };
+        fullName: String(formData.fullName || "").toUpperCase().trim(),
+        rut: String(formData.rut || "").toUpperCase().trim(),
+        email: String(formData.email || "").toLowerCase().trim(),
+      });
 
       if (driver?.id) {
         await updateDriver(driver.id, cleanData);
@@ -131,7 +132,7 @@ export function DriverForm({ driver }: { driver?: any }) {
             <FormField control={form.control} name="status" render={({ field }) => (
               <FormItem>
                 <FormLabel className="text-[10px] font-black uppercase text-slate-500">Estado</FormLabel>
-                <Select onValueChange={field.onChange} value={field.value}>
+                <Select onValueChange={(val) => field.onChange(val)} value={field.value}>
                   <FormControl>
                     <SelectTrigger className="h-12 font-bold border-2"><SelectValue /></SelectTrigger>
                   </FormControl>

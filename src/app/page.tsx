@@ -1,8 +1,8 @@
 'use client';
 
 /**
- * 🏠 DASHBOARD DINÁMICO - REGLA DE ORO V2.0
- * Referencias Firestore blindadas para evitar 'Expected first argument to collection()'.
+ * 🏠 DASHBOARD MAESTRO V3.0
+ * REGLA DE ORO: force-dynamic para sincronización absoluta Published/Dev.
  */
 export const dynamic = "force-dynamic";
 
@@ -66,12 +66,12 @@ export default function Dashboard() {
   return (
     <PageShell 
         pageTitle={<>Panel de Control <span className="text-[#36a9e1]">Mina</span><span className="text-[#808285]">Bus</span></>} 
-        description="Gestión Integral de Flotas y Seguridad Industrial"
+        description="Sincronización Espejo Activada - Regla de Oro V3.0"
     >
       <div className="space-y-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto pb-20">
         <MiniDashStats />
         
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 auto-rows-fr">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6 auto-rows-fr">
           <NewChecklistAlerts />
           <ExpiringDocumentsAlerts vehicles={vehicles || []} isLoading={isLoadingVehicles} />
         </div>

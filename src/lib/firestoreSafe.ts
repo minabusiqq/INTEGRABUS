@@ -1,12 +1,12 @@
 'use client';
 
-import { addDoc, updateDoc, setDoc, collection, doc } from "firebase/firestore";
+import { addDoc, updateDoc, collection, doc, setDoc } from "firebase/firestore";
 import { db } from "./firebase";
 import { sanitizeFirestoreData } from "./firestoreSanitizer";
 import { ensureStringId } from "./firestoreId";
 
 /**
- * 🛡️ WRAPPERS DE SEGURIDAD FIRESTORE V4.0
+ * 🛡️ WRAPPERS DE SEGURIDAD FIRESTORE V5.0
  * Interceptan cada operación para asegurar que los IDs y los Datos sean válidos.
  */
 

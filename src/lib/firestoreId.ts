@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * 🔒 ESCUDO DE IDENTIDAD FIRESTORE V3.0
+ * 🔒 ESCUDO DE IDENTIDAD FIRESTORE V4.0
  * Garantiza que cualquier ID sea transformado a string puro.
  * Erradica el error "TypeError: n.indexOf is not a function" de raíz.
  */
@@ -25,5 +25,4 @@ export function ensureStringId(id: any): string {
   return final;
 }
 
-// Alias para compatibilidad con código anterior
 export const safeId = ensureStringId;

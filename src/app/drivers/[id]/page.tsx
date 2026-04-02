@@ -1,9 +1,9 @@
 'use client';
 
 /**
- * 🔒 FICHA DE CONDUCTOR - BLINDAJE DE IDS V2.0
+ * 🔒 FICHA DE CONDUCTOR - BLINDAJE DE IDS V3.0
+ * REGLA DE ORO: force-dynamic para evitar desfases de caché.
  */
-
 export const dynamic = "force-dynamic";
 
 import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
@@ -35,7 +35,7 @@ export default function DriverDetailsPage() {
   const params = useParams();
   const rawId = Array.isArray(params?.id) ? params.id[0] : params?.id || "";
   
-  // 🛡️ BLINDAJE DE ID: Garantiza que el ID sea string puro
+  // 🛡️ BLINDAJE DE ID: Garantiza que el ID sea string puro antes de llamar a doc()
   const driverId = ensureStringId(rawId);
   
   const firestore = useFirestore();

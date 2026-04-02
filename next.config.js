@@ -1,9 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  // 🔒 VERSIÓN DEL SISTEMA: 2.0.1 - FORZAR RESET DE CACHÉ DE WEBPACK
+  // 🔒 VERSIÓN DEL SISTEMA: 2.0.5 - INVALIDACIÓN DE CACHÉ FORZADA
   env: {
-    NEXT_PUBLIC_APP_VERSION: '2.0.1',
+    NEXT_PUBLIC_APP_VERSION: '2.0.5',
     NEXT_PUBLIC_BUILD_TIME: new Date().toISOString(),
   },
   typescript: {

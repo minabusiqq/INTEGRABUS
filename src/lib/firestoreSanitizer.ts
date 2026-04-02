@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * 🔒 SANITIZADOR GLOBAL DE DATOS FIRESTORE
+ * 🔒 SANITIZADOR GLOBAL DE DATOS FIRESTORE V3.0
  * Limpia objetos complejos y los convierte en tipos primitivos seguros.
  */
 export function sanitizeFirestoreData(data: any): any {
@@ -15,8 +15,8 @@ export function sanitizeFirestoreData(data: any): any {
 
   if (typeof data === "object") {
     // Si es un objeto de selector (Gemini suele enviar esto)
-    if ("value" in data) {
-      return String(data.value);
+    if ("value" in data && typeof data.value === "string") {
+      return data.value;
     }
 
     // Si es un Timestamp de Firestore

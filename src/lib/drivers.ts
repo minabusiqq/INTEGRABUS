@@ -1,12 +1,12 @@
 'use client';
 
-import { collection, doc, deleteDoc, serverTimestamp } from 'firebase/firestore';
+import { serverTimestamp, deleteDoc, doc } from 'firebase/firestore';
 import { db } from './firebase';
 import { safeAddDoc, safeUpdateDoc } from './firestoreSafe';
 import { ensureStringId } from './firestoreId';
 
 /**
- * 🔒 MÓDULO CONDUCTORES RECONSTRUIDO - SIN ERRORES DE TIPO
+ * 🔒 MÓDULO CONDUCTORES BLINDADO V2.0
  */
 
 export async function addDriver(data: any): Promise<string> {
