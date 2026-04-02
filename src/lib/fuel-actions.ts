@@ -10,7 +10,7 @@ import {
   Timestamp,
 } from 'firebase/firestore';
 import { db } from './firebase';
-import { safeAddDoc, safeUpdateDoc } from './firestoreSafe';
+import { safeAddDoc, safeUpdateDoc, safeDeleteDoc } from './firestoreSafe';
 
 const calculatePerformance = (kilometers: number, liters: number) => {
   if (kilometers > 0 && liters > 0) {
@@ -28,7 +28,6 @@ export async function addFuelLog(
   fuelLogData: any
 ): Promise<void> {
   const safeVehicleId = String(vehicleId);
-  const collectionPath = `vehicles/${safeVehicleId}/fuelLogs`;
   const collectionRef = collection(db, 'vehicles', safeVehicleId, 'fuelLogs');
   const newTimestamp = Timestamp.fromDate(
     new Date(`${fuelLogData.date}T${fuelLogData.time}`)
@@ -55,14 +54,14 @@ export async function addFuelLog(
     ...performance,
   };
 
-  await safeAddDoc(collectionPath, newLogData);
+  await safeAddDoc(`vehicles/${safeVehicleId}/fuelLogs`, newLogData);
 
   if (nextLogDoc) {
     const nextLog = nextLogDoc.data();
     const nextKms = nextLog.mileage - fuelLogData.mileage;
     const nextPerf = calculatePerformance(nextKms, nextLog.liters);
     
-    await safeUpdateDoc(collectionPath, nextLogDoc.id, {
+    await safeUpdateDoc(`vehicles/${safeVehicleId}/fuelLogs`, nextLogDoc.id, {
       previousMileage: fuelLogData.mileage,
       kilometersTraveled: nextKms,
       ...nextPerf,
@@ -75,7 +74,6 @@ export async function deleteFuelLog(
   logToDelete: any
 ): Promise<void> {
   const safeVehicleId = String(logToDelete.vehicleId);
-  const collectionPath = `vehicles/${safeVehicleId}/fuelLogs`;
   const collectionRef = collection(db, 'vehicles', safeVehicleId, 'fuelLogs');
 
   const nextLogQuery = query(collectionRef, where('timestamp', '>', logToDelete.timestamp), orderBy('timestamp', 'asc'), limit(1));
@@ -88,15 +86,14 @@ export async function deleteFuelLog(
     const newKms = nextLog.mileage - newPrevMileage;
     const performance = calculatePerformance(newKms, nextLog.liters);
 
-    await safeUpdateDoc(collectionPath, nextLogDoc.id, {
+    await safeUpdateDoc(`vehicles/${safeVehicleId}/fuelLogs`, nextLogDoc.id, {
       previousMileage: newPrevMileage,
       kilometersTraveled: newKms > 0 ? newKms : 0,
       ...performance,
     });
   }
 
-  const { safeDeleteDoc } = await import('./firestoreSafe');
-  await safeDeleteDoc(collectionPath, logToDelete.id);
+  await safeDeleteDoc(`vehicles/${safeVehicleId}/fuelLogs`, logToDelete.id);
 }
 
 export async function getLastMileage(_db: any, vehicleId: string): Promise<number | null> {

@@ -4,7 +4,7 @@ import { serverTimestamp, Timestamp } from 'firebase/firestore';
 import { safeAddDoc, safeUpdateDoc, safeDeleteDoc } from './firestoreSafe';
 
 /**
- * 🔒 GESTIÓN DE CHECKLIST BLINDADA V5.0
+ * 🔒 GESTIÓN DE CHECKLIST BLINDADA
  */
 export async function addChecklist({ db: _unused, checklistData }: { db: any, checklistData: any }): Promise<string> {
   const payload = {

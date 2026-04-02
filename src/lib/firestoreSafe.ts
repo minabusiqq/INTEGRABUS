@@ -1,23 +1,21 @@
 'use client';
 
-import { db } from "@/lib/firebase"
+import { db } from "@/lib/firebase";
 import {
-collection,
-doc,
-addDoc,
-updateDoc,
-deleteDoc,
-setDoc
-} from "firebase/firestore"
+  collection,
+  doc,
+  addDoc,
+  updateDoc,
+  deleteDoc,
+  setDoc,
+  Timestamp
+} from "firebase/firestore";
 
 /**
- * 🔒 LIMPIADOR DE OBJETOS REACT / GEMINI
+ * 🔒 LIMPIADOR DE OBJETOS REACT / SELECTORES
  * Extrae el valor de los selectores {label, value} y previene crashes de Firestore.
- * Mantiene la integridad de Timestamps y FieldValues.
  */
 export function cleanFirestoreData(data: any) {
-  if (!data || typeof data !== "object") return data;
-  
   const clean: any = {};
 
   for (const key in data) {
@@ -25,25 +23,26 @@ export function cleanFirestoreData(data: any) {
 
     if (value === undefined || value === null) continue;
 
-    // Si es un objeto especial de Firebase (Timestamp / FieldValue), dejarlo pasar
-    if (typeof value === "object" && value !== null) {
-      if (value.seconds !== undefined || value._methodName !== undefined) {
+    if (typeof value === "object") {
+      // Si es un objeto especial de Firebase (Timestamp), dejarlo pasar
+      if (value.seconds !== undefined && value.nanoseconds !== undefined) {
         clean[key] = value;
         continue;
       }
+      
+      // Si es un objeto Date nativo, convertir a Timestamp
+      if (value instanceof Date) {
+        clean[key] = Timestamp.fromDate(value);
+        continue;
+      }
 
-      // Caso: Objeto de selector {label, value}
+      // Caso: Objeto de selector React {label, value}
       if (value.value !== undefined) {
         clean[key] = String(value.value);
-      } else if (Array.isArray(value)) {
-        clean[key] = value.map(item => 
-          (typeof item === 'object' && item !== null && item.value !== undefined) 
-            ? String(item.value) 
-            : item
-        );
       } else {
-        // Para otros objetos, convertir a string para evitar el error indexOf
+        // Para otros objetos, intentar stringify para evitar el error indexOf
         try {
+          // Si el objeto está vacío o no es serializable, evitamos romper
           clean[key] = JSON.stringify(value);
         } catch (e) {
           clean[key] = String(value);
@@ -57,32 +56,36 @@ export function cleanFirestoreData(data: any) {
   return clean;
 }
 
-/* ADD */
+/**
+ * 🛡️ AGREGAR DOCUMENTO SEGURO
+ */
 export async function safeAddDoc(collectionName: string, data: any) {
   const cleanData = cleanFirestoreData(data);
-  return await addDoc(
-    collection(db, collectionName),
-    cleanData
-  );
+  return await addDoc(collection(db, collectionName), cleanData);
 }
 
-/* UPDATE */
+/**
+ * 🛡️ ACTUALIZAR DOCUMENTO SEGURO
+ */
 export async function safeUpdateDoc(collectionName: string, id: string, data: any) {
   const cleanData = cleanFirestoreData(data);
   const docRef = doc(db, collectionName, String(id));
   return await updateDoc(docRef, cleanData);
 }
 
-/* SET (con merge por defecto para máxima seguridad) */
+/**
+ * 🛡️ SET DOCUMENTO SEGURO (CON MERGE)
+ */
 export async function safeSetDoc(collectionName: string, id: string, data: any) {
   const cleanData = cleanFirestoreData(data);
   const docRef = doc(db, collectionName, String(id));
   return await setDoc(docRef, cleanData, { merge: true });
 }
 
-/* DELETE */
+/**
+ * 🛡️ ELIMINAR DOCUMENTO SEGURO
+ */
 export async function safeDeleteDoc(collectionName: string, id: string) {
-  return await deleteDoc(
-    doc(db, collectionName, String(id))
-  );
+  const docRef = doc(db, collectionName, String(id));
+  return await deleteDoc(docRef);
 }

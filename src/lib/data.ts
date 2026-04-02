@@ -4,7 +4,7 @@ import { safeSetDoc, safeUpdateDoc, safeDeleteDoc } from './firestoreSafe';
 import { uploadFile } from './storage';
 
 /**
- * 🔒 GESTIÓN DE FLOTA BLINDADA V5.0
+ * 🔒 GESTIÓN DE FLOTA BLINDADA
  */
 export async function addVehicle(
   _db: any,

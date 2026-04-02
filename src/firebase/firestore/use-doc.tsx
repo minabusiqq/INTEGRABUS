@@ -10,6 +10,7 @@ import {
 
 /**
  * 🔒 HOOK DE DOCUMENTO BLINDADO V100.0
+ * Se asegura que el ID sea siempre un String puro.
  */
 export function useDoc<T = any>(docRef: DocumentReference<DocumentData> | null | undefined) {
   const [data, setData] = useState<(T & { id: string }) | null>(null);
