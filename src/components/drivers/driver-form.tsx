@@ -14,13 +14,12 @@ import {
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader, Save, UserPlus, AlertCircle } from 'lucide-react';
+import { Loader, Save, UserPlus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useFirestore } from '@/firebase/provider';
 import { useToast } from '@/hooks/use-toast';
 import { addDriver, updateDriver } from '@/lib/drivers';
 import { driverFormSchema } from '@/lib/schemas';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 
 export function DriverForm({ driver }: { driver?: any }) {
   const router = useRouter();
@@ -64,8 +63,8 @@ export function DriverForm({ driver }: { driver?: any }) {
     if (!firestore) {
       toast({ 
         variant: 'destructive', 
-        title: 'SISTEMA NO SINCRONIZADO', 
-        description: 'Esperando conexión con la base de datos (default)...' 
+        title: 'ERROR DE CONEXIÓN', 
+        description: 'La base de datos (default) no está lista.' 
       });
       return;
     }
@@ -73,7 +72,7 @@ export function DriverForm({ driver }: { driver?: any }) {
     try {
       if (driver?.id) {
         await updateDriver(firestore, String(driver.id), values);
-        toast({ title: 'DATOS ACTUALIZADOS' });
+        toast({ title: 'DATOS ACTUALIZADOS CORRECTAMENTE' });
       } else {
         await addDriver(firestore, values);
         toast({ title: 'CONDUCTOR REGISTRADO EN DB (DEFAULT)' });
@@ -86,7 +85,7 @@ export function DriverForm({ driver }: { driver?: any }) {
       toast({ 
         variant: 'destructive', 
         title: 'ERROR DE COMUNICACIÓN', 
-        description: 'El SDK de Firebase rechazó la operación. Revisa la consola.' 
+        description: 'El motor de base de datos rechazó el ID o la ruta. Intente de nuevo.' 
       });
     }
   }

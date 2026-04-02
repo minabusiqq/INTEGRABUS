@@ -1,10 +1,9 @@
-
 'use client';
 
 /**
- * ✅ CHECKLIST EN VIVO V30.0
+ * ✅ CHECKLIST DINÁMICO V40.0
  * Forzado dinámico absoluto para sincronización Dev/Published.
- * Inclusión de Molie Belen con protección contra duplicados.
+ * Eliminación de errores de tipos mediante conversión forzada a String.
  */
 
 export const dynamic = "force-dynamic";
@@ -36,10 +35,9 @@ import { Loader, ClipboardCheck, RefreshCw } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { addChecklist } from '@/lib/checklist';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { getVehicleDisplayName, cn } from '@/lib/utils';
+import { getVehicleDisplayName } from '@/lib/utils';
 import { collection, query, orderBy } from 'firebase/firestore';
 import type { Driver, Vehicle } from '@/lib/types';
-import { safeId } from '@/lib/firestore-id';
 
 const checklistSchema = z.object({
   driverId: z.string({ required_error: 'Seleccione un conductor.' }),
@@ -78,19 +76,16 @@ export default function ChecklistPage() {
   const allDrivers = useMemo(() => {
     const list = [...(dbDrivers || [])];
     
-    // Conductor forzado solicitado por el usuario
-    const molie = {
-      id: '190366669',
-      fullName: 'MOLIE BELEN MADARIAGA MORENO',
-      rut: '19.036.666-9'
-    } as Driver;
-
-    // Verificar si ya existe por RUT (limpio) para evitar duplicados
+    // Conductor forzado solicitado por el usuario si no existe en la base de datos
     const molieRutClean = '190366669';
     const exists = list.some(d => String(d.rut || "").replace(/\D/g, '') === molieRutClean);
     
     if (!exists) {
-      list.push(molie);
+      list.push({
+        id: '190366669',
+        fullName: 'MOLIE BELEN MADARIAGA MORENO',
+        rut: '19.036.666-9'
+      } as Driver);
     }
 
     return list.sort((a, b) => a.fullName.localeCompare(b.fullName));
@@ -116,8 +111,8 @@ export default function ChecklistPage() {
     if (!firestore) return;
 
     try {
-      const driver = allDrivers.find(d => safeId(d.id) === safeId(values.driverId));
-      const vehicle = dbVehicles?.find(v => safeId(v.id) === safeId(values.vehicleId));
+      const driver = allDrivers.find(d => String(d.id) === String(values.driverId));
+      const vehicle = dbVehicles?.find(v => String(v.id) === String(values.vehicleId));
 
       if (!driver || !vehicle) {
         toast({ variant: 'destructive', title: 'DATOS NO ENCONTRADOS EN EL SISTEMA' });
@@ -173,7 +168,7 @@ export default function ChecklistPage() {
                         </FormControl>
                         <SelectContent>
                           {allDrivers.map(d => (
-                            <SelectItem key={d.id} value={safeId(d.id)} className="font-bold uppercase text-xs">{d.fullName}</SelectItem>
+                            <SelectItem key={d.id} value={String(d.id)} className="font-bold uppercase text-xs">{d.fullName}</SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
@@ -196,7 +191,7 @@ export default function ChecklistPage() {
                         </FormControl>
                         <SelectContent>
                           {dbVehicles?.map(v => (
-                            <SelectItem key={v.id} value={safeId(v.id)} className="font-bold uppercase text-xs">
+                            <SelectItem key={v.id} value={String(v.id)} className="font-bold uppercase text-xs">
                                 {getVehicleDisplayName(v)} | {v.licensePlate}
                             </SelectItem>
                           ))}

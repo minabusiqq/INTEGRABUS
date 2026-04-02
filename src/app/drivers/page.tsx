@@ -1,10 +1,9 @@
-
 'use client';
 
 /**
- * 🔒 GESTIÓN DE CONDUCTORES V30.0
+ * 🔒 GESTIÓN DE CONDUCTORES V40.0
  * Sincronización absoluta con la base de datos (default).
- * Forzado dinámico para evitar desincronización Published.
+ * REGLA DE ORO: force-dynamic para igualar desarrollo y producción.
  */
 
 export const dynamic = "force-dynamic";
@@ -51,7 +50,6 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { DriverDetails } from '@/components/drivers/driver-details';
-import { safeId } from '@/lib/firestore-id';
 
 export default function DriversPage() {
   const firestore = useFirestore();
@@ -67,14 +65,15 @@ export default function DriversPage() {
 
   const selectedDriver = useMemo(() => {
     if (!drivers || !selectedDriverId) return null;
-    return drivers.find(d => safeId(d.id) === safeId(selectedDriverId)) || null;
+    return drivers.find(d => String(d.id) === String(selectedDriverId)) || null;
   }, [drivers, selectedDriverId]);
 
   const handleDelete = async () => {
     if (!firestore || !selectedDriverId) return;
     try {
-      const docId = safeId(selectedDriverId);
-      await deleteDoc(doc(firestore, "drivers", docId));
+      const docId = String(selectedDriverId);
+      const docRef = doc(collection(firestore, "drivers"), docId);
+      await deleteDoc(docRef);
       toast({ title: 'CONDUCTOR ELIMINADO' });
       setSelectedDriverId(null);
     } catch (e) {
@@ -108,13 +107,13 @@ export default function DriversPage() {
                 <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Sincronizando base de datos...</span>
               </div>
             ) : (
-              <Select onValueChange={(val) => setSelectedDriverId(safeId(val))} value={selectedDriverId || ''}>
+              <Select onValueChange={(val) => setSelectedDriverId(String(val))} value={selectedDriverId || ''}>
                 <SelectTrigger className="h-14 text-sm font-bold uppercase border-2 shadow-sm bg-white">
                   <SelectValue placeholder="SELECCIONAR UN OPERADOR DEL LISTADO..." />
                 </SelectTrigger>
                 <SelectContent>
                   {drivers && drivers.length > 0 ? drivers.map((driver) => (
-                    <SelectItem key={driver.id} value={safeId(driver.id)} className="font-bold uppercase text-xs">
+                    <SelectItem key={driver.id} value={String(driver.id)} className="font-bold uppercase text-xs">
                       {driver.fullName} | {driver.rut}
                     </SelectItem>
                   )) : (
