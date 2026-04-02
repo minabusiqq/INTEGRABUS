@@ -1,23 +1,19 @@
 'use client';
 
-import { collection, doc } from 'firebase/firestore';
-import { db } from './firebase';
-import { safeSetDoc, safeUpdateDoc } from './firestoreSafe';
+import { safeSetDoc, safeUpdateDoc, safeDeleteDoc } from './firestoreSafe';
 import { uploadFile } from './storage';
-import { sanitizeFirestoreData } from './firestoreSanitizer';
-import { ensureStringId } from './firestoreId';
 
 /**
- * 🔒 GESTIÓN DE VEHÍCULOS BLINDADA - V3.0
+ * 🔒 GESTIÓN DE FLOTA BLINDADA V4.0
  */
 export async function addVehicle(
-  _db_unused: any,
+  _db: any,
   storage: any,
-  vehicleId: any,
+  vehicleId: string,
   vehicleData: any,
   photoFile: File | null
 ): Promise<string> {
-  const docId = ensureStringId(vehicleId);
+  const docId = String(vehicleId);
   
   try {
     let photoUrl = vehicleData.photoUrl || null;
@@ -25,15 +21,15 @@ export async function addVehicle(
       photoUrl = await uploadFile(storage, photoFile, `vehicles/${docId}/profile`, 'photo');
     }
     
-    const payload = sanitizeFirestoreData({
+    const payload = {
       ...vehicleData,
       id: docId,
       year: Number(vehicleData.year || 2025),
       photoUrl: photoUrl,
       updatedAt: new Date()
-    });
+    };
 
-    await safeSetDoc(doc(db, "vehicles", docId), payload);
+    await safeSetDoc("vehicles", docId, payload);
     return docId;
   } catch(e: any) {
     console.error("Error en addVehicle:", e);
@@ -42,13 +38,13 @@ export async function addVehicle(
 }
 
 export async function updateVehicle(
-  _db_unused: any,
+  _db: any,
   storage: any,
-  id: any,
+  id: string,
   newData: any,
   photoFile: File | null
 ) {
-  const docId = ensureStringId(id);
+  const docId = String(id);
   
   try {
     const dataToUpdate: any = { ...newData };
@@ -57,10 +53,13 @@ export async function updateVehicle(
         dataToUpdate.photoUrl = await uploadFile(storage, photoFile, `vehicles/${docId}/profile`, "photo");
     }
     
-    const payload = sanitizeFirestoreData(dataToUpdate);
-    return await safeUpdateDoc(doc(db, "vehicles", docId), payload);
+    return await safeUpdateDoc("vehicles", docId, dataToUpdate);
   } catch (e: any) {
     console.error("Error en updateVehicle:", e);
     throw e;
   }
+}
+
+export async function deleteVehicle(db: any, id: string) {
+  return await safeDeleteDoc("vehicles", String(id));
 }

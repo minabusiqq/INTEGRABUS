@@ -26,7 +26,6 @@ import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { addDriver, updateDriver } from '@/lib/drivers';
 import { driverFormSchema } from '@/lib/schemas';
-import { sanitizeFirestoreData } from '@/lib/firestoreSanitizer';
 
 export function DriverForm({ driver }: { driver?: any }) {
   const router = useRouter();
@@ -67,19 +66,11 @@ export function DriverForm({ driver }: { driver?: any }) {
 
   async function onSubmit(formData: any) {
     try {
-      // Saneamiento atómico de campos antes de guardar
-      const cleanData = sanitizeFirestoreData({
-        ...formData,
-        fullName: String(formData.fullName || "").toUpperCase().trim(),
-        rut: String(formData.rut || "").toUpperCase().trim(),
-        email: String(formData.email || "").toLowerCase().trim(),
-      });
-
       if (driver?.id) {
-        await updateDriver(driver.id, cleanData);
+        await updateDriver(driver.id, formData);
         toast({ title: 'CONDUCTOR ACTUALIZADO' });
       } else {
-        await addDriver(cleanData);
+        await addDriver(formData);
         toast({ title: 'CONDUCTOR REGISTRADO' });
       }
       

@@ -1,40 +1,34 @@
 'use client';
 
-import { serverTimestamp, deleteDoc, doc } from 'firebase/firestore';
-import { db } from './firebase';
-import { safeAddDoc, safeUpdateDoc } from './firestoreSafe';
-import { ensureStringId } from './firestoreId';
+import { serverTimestamp } from 'firebase/firestore';
+import { safeAddDoc, safeUpdateDoc, safeDeleteDoc } from './firestoreSafe';
 
 /**
- * 🔒 MÓDULO CONDUCTORES BLINDADO
+ * 🔒 MÓDULO CONDUCTORES BLINDADO V4.0
+ * Uso exclusivo de safe wrappers para evitar error indexOf.
  */
 
 export async function addDriver(data: any): Promise<string> {
   const payload = {
+    ...data,
     fullName: String(data.fullName || "").toUpperCase(),
     rut: String(data.rut || "").toUpperCase(),
-    email: String(data.email || "").toLowerCase(),
-    phone: String(data.phone || ""),
-    status: String(data.status || "Disponible"),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp()
   };
 
   const docRef = await safeAddDoc("drivers", payload);
-  return ensureStringId(docRef.id);
+  return String(docRef.id);
 }
 
-export async function updateDriver(id: any, data: any) {
-  const docId = ensureStringId(id);
+export async function updateDriver(id: string, data: any) {
   const payload = {
     ...data,
     updatedAt: serverTimestamp()
   };
-  return await safeUpdateDoc("drivers", docId, payload);
+  return await safeUpdateDoc("drivers", String(id), payload);
 }
 
-export async function deleteDriver(id: any) {
-  const docId = ensureStringId(id);
-  if (!docId) return;
-  return await deleteDoc(doc(db, "drivers", docId));
+export async function deleteDriver(id: string) {
+  return await safeDeleteDoc("drivers", String(id));
 }

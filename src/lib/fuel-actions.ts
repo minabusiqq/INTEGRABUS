@@ -2,32 +2,27 @@
 
 import {
   collection,
-  doc,
-  writeBatch,
   query,
   orderBy,
   limit,
   getDocs,
   where,
   Timestamp,
+  writeBatch,
+  doc
 } from 'firebase/firestore';
 import { db } from './firebase';
-import { ensureStringId } from './firestoreId';
-import type { FuelLog } from './types';
+import { safeAddDoc, safeUpdateDoc, cleanFirestoreData } from './firestoreSafe';
 
-export type FuelLogFormData = {
-  date: string;
-  time: string;
-  mileage: number;
-  liters: number;
-  pricePerLiter?: number;
-};
+/**
+ * 🔒 GESTIÓN DE COMBUSTIBLE BLINDADA V4.0
+ */
 
 const calculatePerformance = (kilometers: number, liters: number) => {
   if (kilometers > 0 && liters > 0) {
     return {
       kmPerLiter: kilometers / liters,
-      litersPerKm: (liters / kilometers) * 100, // L/100km
+      litersPerKm: (liters / kilometers) * 100,
     };
   }
   return { kmPerLiter: 0, litersPerKm: 0 };
@@ -36,133 +31,83 @@ const calculatePerformance = (kilometers: number, liters: number) => {
 export async function addFuelLog(
   _db_unused: any,
   vehicleId: string,
-  fuelLogData: FuelLogFormData
+  fuelLogData: any
 ): Promise<void> {
-  const safeVehicleId = ensureStringId(vehicleId);
+  const safeVehicleId = String(vehicleId);
+  const collectionPath = `vehicles/${safeVehicleId}/fuelLogs`;
   const collectionRef = collection(db, 'vehicles', safeVehicleId, 'fuelLogs');
   const newTimestamp = Timestamp.fromDate(
     new Date(`${fuelLogData.date}T${fuelLogData.time}`)
   );
 
-  const prevLogQuery = query(
-    collectionRef,
-    where('timestamp', '<', newTimestamp),
-    orderBy('timestamp', 'desc'),
-    limit(1)
-  );
-  
-  const nextLogQuery = query(
-    collectionRef,
-    where('timestamp', '>', newTimestamp),
-    orderBy('timestamp', 'asc'),
-    limit(1)
-  );
+  const prevLogQuery = query(collectionRef, where('timestamp', '<', newTimestamp), orderBy('timestamp', 'desc'), limit(1));
+  const nextLogQuery = query(collectionRef, where('timestamp', '>', newTimestamp), orderBy('timestamp', 'asc'), limit(1));
 
-  try {
-    const [prevSnapshot, nextSnapshot] = await Promise.all([
-      getDocs(prevLogQuery),
-      getDocs(nextLogQuery),
-    ]);
+  const [prevSnapshot, nextSnapshot] = await Promise.all([getDocs(prevLogQuery), getDocs(nextLogQuery)]);
 
-    const prevLog = prevSnapshot.empty ? null : (prevSnapshot.docs[0].data() as FuelLog);
-    const nextLogDoc = nextSnapshot.empty ? null : nextSnapshot.docs[0];
-    const nextLog = nextLogDoc ? (nextLogDoc.data() as FuelLog) : null;
+  const prevLog = prevSnapshot.empty ? null : prevSnapshot.docs[0].data();
+  const nextLogDoc = nextSnapshot.empty ? null : nextSnapshot.docs[0];
 
-    const batch = writeBatch(db);
-    const newDocRef = doc(collectionRef);
+  const previousMileage = prevLog?.mileage ?? 0;
+  const kilometersTraveled = fuelLogData.mileage - previousMileage;
+  const performance = calculatePerformance(kilometersTraveled, fuelLogData.liters);
 
-    const previousMileage = prevLog?.mileage ?? 0;
-    const kilometersTraveled = fuelLogData.mileage - previousMileage;
-    const performance = calculatePerformance(kilometersTraveled, fuelLogData.liters);
+  const newLogData = {
+    ...fuelLogData,
+    vehicleId: safeVehicleId,
+    timestamp: newTimestamp,
+    kilometersTraveled: kilometersTraveled > 0 ? kilometersTraveled : 0,
+    previousMileage,
+    ...performance,
+  };
 
-    const newLogData = {
-      vehicleId: safeVehicleId,
-      timestamp: newTimestamp,
-      mileage: fuelLogData.mileage,
-      liters: fuelLogData.liters,
-      pricePerLiter: fuelLogData.pricePerLiter || 0,
-      kilometersTraveled: kilometersTraveled > 0 ? kilometersTraveled : 0,
-      previousMileage,
-      ...performance,
-    };
+  const docRef = await safeAddDoc(collectionPath, newLogData);
 
-    batch.set(newDocRef, newLogData);
-
-    if (nextLog && nextLogDoc) {
-      const nextLogRef = doc(collectionRef, nextLogDoc.id);
-      const nextKmsTraveled = nextLog.mileage - fuelLogData.mileage;
-      const nextPerformance = calculatePerformance(nextKmsTraveled, nextLog.liters);
-      
-      batch.update(nextLogRef, {
-        previousMileage: fuelLogData.mileage,
-        kilometersTraveled: nextKmsTraveled,
-        ...nextPerformance,
-      });
-    }
-
-    await batch.commit();
-  } catch (e: any) {
-    console.error('[addFuelLog] Error:', e);
-    throw e;
+  if (nextLogDoc) {
+    const nextLog = nextLogDoc.data();
+    const nextKms = nextLog.mileage - fuelLogData.mileage;
+    const nextPerf = calculatePerformance(nextKms, nextLog.liters);
+    
+    await safeUpdateDoc(collectionPath, nextLogDoc.id, {
+      previousMileage: fuelLogData.mileage,
+      kilometersTraveled: nextKms,
+      ...nextPerf,
+    });
   }
 }
 
 export async function deleteFuelLog(
   _db_unused: any,
-  logToDelete: FuelLog
+  logToDelete: any
 ): Promise<void> {
-  const safeVehicleId = ensureStringId(logToDelete.vehicleId);
-  const logId = ensureStringId(logToDelete.id);
+  const safeVehicleId = String(logToDelete.vehicleId);
+  const collectionPath = `vehicles/${safeVehicleId}/fuelLogs`;
   const collectionRef = collection(db, 'vehicles', safeVehicleId, 'fuelLogs');
-  const batch = writeBatch(db);
 
-  batch.delete(doc(collectionRef, logId));
+  const nextLogQuery = query(collectionRef, where('timestamp', '>', logToDelete.timestamp), orderBy('timestamp', 'asc'), limit(1));
+  const nextLogsSnapshot = await getDocs(nextLogQuery);
 
-  const nextLogQuery = query(
-    collectionRef,
-    where('timestamp', '>', logToDelete.timestamp),
-    orderBy('timestamp', 'asc'),
-    limit(1)
-  );
+  if (!nextLogsSnapshot.empty) {
+    const nextLogDoc = nextLogsSnapshot.docs[0];
+    const nextLog = nextLogDoc.data();
+    const newPrevMileage = logToDelete.previousMileage ?? 0;
+    const newKms = nextLog.mileage - newPrevMileage;
+    const performance = calculatePerformance(newKms, nextLog.liters);
 
-  try {
-    const nextLogsSnapshot = await getDocs(nextLogQuery);
-    if (!nextLogsSnapshot.empty) {
-      const nextLogDoc = nextLogsSnapshot.docs[0];
-      const nextLog = nextLogDoc.data() as FuelLog;
-      
-      const newPreviousMileage = logToDelete.previousMileage ?? 0;
-      const newKilometersTraveled = nextLog.mileage - newPreviousMileage;
-      const performance = calculatePerformance(newKilometersTraveled, nextLog.liters);
-
-      batch.update(nextLogDoc.ref, {
-        previousMileage: newPreviousMileage,
-        kilometersTraveled: newKilometersTraveled > 0 ? newKilometersTraveled : 0,
-        ...performance,
-      });
-    }
-
-    await batch.commit();
-  } catch (e: any) {
-    console.error('[deleteFuelLog] Error:', e);
-    throw e;
+    await safeUpdateDoc(collectionPath, nextLogDoc.id, {
+      previousMileage: newPrevMileage,
+      kilometersTraveled: newKms > 0 ? newKms : 0,
+      ...performance,
+    });
   }
+
+  const { safeDeleteDoc } = await import('./firestoreSafe');
+  await safeDeleteDoc(collectionPath, logToDelete.id);
 }
 
-export async function getLastMileage(
-  _db_unused: any,
-  vehicleId: string
-): Promise<number | null> {
-  try {
-    const fuelLogsRef = collection(db, 'vehicles', ensureStringId(vehicleId), 'fuelLogs');
-    const q = query(fuelLogsRef, orderBy('timestamp', 'desc'), limit(1));
-    const querySnapshot = await getDocs(q);
-    if (!querySnapshot.empty) {
-      const lastLog = querySnapshot.docs[0].data() as FuelLog;
-      return lastLog.mileage;
-    }
-    return null;
-  } catch (e: any) {
-    return null;
-  }
+export async function getLastMileage(_db: any, vehicleId: string): Promise<number | null> {
+  const fuelLogsRef = collection(db, 'vehicles', String(vehicleId), 'fuelLogs');
+  const q = query(fuelLogsRef, orderBy('timestamp', 'desc'), limit(1));
+  const querySnapshot = await getDocs(q);
+  return !querySnapshot.empty ? querySnapshot.docs[0].data().mileage : null;
 }
