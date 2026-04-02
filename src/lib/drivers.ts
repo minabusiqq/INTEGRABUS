@@ -4,27 +4,27 @@ import {
   doc,
   setDoc,
   serverTimestamp,
-  Firestore,
   updateDoc,
   deleteDoc
 } from 'firebase/firestore';
-import { safeId } from './firestore-id';
 
 /**
- * 🔒 SISTEMA DE PERSISTENCIA BLINDADO V5.0
- * Forzado de tipos absoluto para sincronización Published.
+ * 🔒 SISTEMA DE PERSISTENCIA BLINDADO V7.0
+ * Forzado de tipos absoluto y rutas de texto plano para evitar error 'indexOf'.
  */
 
-export async function addDriver(db: Firestore, driverData: any): Promise<string> {
+export async function addDriver(db: any, driverData: any): Promise<string> {
   if (!db) throw new Error("Firestore instance missing");
 
-  const rawRut = String(driverData.rut || "");
-  const docId = safeId(rawRut.replace(/\./g, '').replace(/-/g, '').toLowerCase().trim() || String(Date.now()));
+  // Generamos un ID de texto puro y limpio
+  const rawId = String(driverData.rut || "");
+  const cleanId = rawId.replace(/\./g, '').replace(/-/g, '').toLowerCase().trim() || String(Date.now());
   
-  const docRef = doc(db, 'drivers', docId);
+  // REGLA DE ORO: Usamos la ruta completa como un solo string para evitar fallos en el SDK minificado
+  const docRef = doc(db, "drivers/" + cleanId);
   
   const payload = {
-    id: docId,
+    id: cleanId,
     fullName: String(driverData.fullName || "").toUpperCase().trim(),
     rut: String(driverData.rut || "").toUpperCase().trim(),
     email: String(driverData.email || "").toLowerCase().trim(),
@@ -34,25 +34,23 @@ export async function addDriver(db: Firestore, driverData: any): Promise<string>
     birthDate: String(driverData.birthDate || "").split('T')[0],
     status: String(driverData.status || "Disponible"),
     sex: String(driverData.sex || "Masculino"),
-    licenses: Array.isArray(driverData.licenses) ? driverData.licenses : [],
     createdAt: serverTimestamp(),
   };
 
+  // Guardado no bloqueante con mezcla de datos
   await setDoc(docRef, payload, { merge: true });
-  return docId;
+  return cleanId;
 }
 
-export async function updateDriver(db: Firestore, id: string, data: any) {
-  const docId = safeId(id);
-  const docRef = doc(db, 'drivers', docId);
+export async function updateDriver(db: any, id: string, data: any) {
+  const docId = String(id);
+  const docRef = doc(db, "drivers/" + docId);
   
   const cleanData: any = {};
   Object.keys(data).forEach(key => {
     if (data[key] !== undefined && data[key] !== null) {
       if (key === 'fullName' || key === 'nationality' || key === 'rut') {
         cleanData[key] = String(data[key]).toUpperCase().trim();
-      } else if (Array.isArray(data[key])) {
-        cleanData[key] = data[key];
       } else {
         cleanData[key] = String(data[key]).trim();
       }
@@ -62,7 +60,7 @@ export async function updateDriver(db: Firestore, id: string, data: any) {
   return await updateDoc(docRef, cleanData);
 }
 
-export async function deleteDriver(db: Firestore, id: string) {
-  const docId = safeId(id);
-  return await deleteDoc(doc(db, 'drivers', docId));
+export async function deleteDriver(db: any, id: string) {
+  const docId = String(id);
+  return await deleteDoc(doc(db, "drivers/" + docId));
 }

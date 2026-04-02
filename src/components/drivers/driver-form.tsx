@@ -14,12 +14,17 @@ import {
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader, Save, UserPlus, ArrowLeft } from 'lucide-react';
+import { Loader, Save, UserPlus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useFirestore } from '@/firebase/provider';
 import { useToast } from '@/hooks/use-toast';
 import { addDriver, updateDriver } from '@/lib/drivers';
 import { driverFormSchema } from '@/lib/schemas';
+
+/**
+ * 📝 FORMULARIO DE CONDUCTORES V7.0
+ * Con soporte para autocomplete y blindaje de tipos para evitar errores de SDK.
+ */
 
 export function DriverForm({ driver }: { driver?: any }) {
   const router = useRouter();
@@ -61,27 +66,27 @@ export function DriverForm({ driver }: { driver?: any }) {
 
   async function onSubmit(values: any) {
     if (!firestore) {
-      toast({ variant: 'destructive', title: 'ERROR DE SISTEMA', description: 'Base de datos no detectada.' });
+      toast({ variant: 'destructive', title: 'ERROR CRÍTICO', description: 'Base de datos no disponible.' });
       return;
     }
     
     try {
       if (driver?.id) {
         await updateDriver(firestore, String(driver.id), values);
-        toast({ title: 'CONDUCTOR ACTUALIZADO' });
+        toast({ title: 'CAMBIOS GUARDADOS' });
       } else {
         await addDriver(firestore, values);
-        toast({ title: 'REGISTRO EXITOSO' });
+        toast({ title: 'CONDUCTOR REGISTRADO' });
       }
       
       router.push('/drivers');
       router.refresh();
     } catch (error: any) {
-      console.error('🔴 CRITICAL FORM ERROR:', error);
+      console.error('🔴 ERROR TÉCNICO EN FORMULARIO:', error);
       toast({ 
         variant: 'destructive', 
-        title: 'ERROR DE GUARDADO', 
-        description: error.message || 'Error en comunicación con Firebase' 
+        title: 'FALLO AL GUARDAR', 
+        description: 'Error interno de comunicación. Reintente en un momento.' 
       });
     }
   }
@@ -100,7 +105,13 @@ export function DriverForm({ driver }: { driver?: any }) {
             <FormField control={form.control} name="fullName" render={({ field }) => (
               <FormItem className="md:col-span-2">
                 <FormLabel className="text-[10px] font-black uppercase text-slate-500">Nombres y Apellidos</FormLabel>
-                <FormControl><Input className="h-12 uppercase font-bold border-2 focus:border-primary" {...field} /></FormControl>
+                <FormControl>
+                  <Input 
+                    className="h-12 uppercase font-bold border-2 focus:border-primary" 
+                    autoComplete="name"
+                    {...field} 
+                  />
+                </FormControl>
                 <FormMessage />
               </FormItem>
             )} />
@@ -108,7 +119,13 @@ export function DriverForm({ driver }: { driver?: any }) {
             <FormField control={form.control} name="rut" render={({ field }) => (
               <FormItem>
                 <FormLabel className="text-[10px] font-black uppercase text-slate-500">RUT</FormLabel>
-                <FormControl><Input className="h-12 uppercase font-bold border-2 focus:border-primary" {...field} /></FormControl>
+                <FormControl>
+                  <Input 
+                    className="h-12 uppercase font-bold border-2 focus:border-primary" 
+                    autoComplete="off"
+                    {...field} 
+                  />
+                </FormControl>
                 <FormMessage />
               </FormItem>
             )} />
@@ -116,7 +133,14 @@ export function DriverForm({ driver }: { driver?: any }) {
             <FormField control={form.control} name="email" render={({ field }) => (
               <FormItem>
                 <FormLabel className="text-[10px] font-black uppercase text-slate-500">Correo Electrónico</FormLabel>
-                <FormControl><Input type="email" className="h-12 border-2 focus:border-primary" {...field} /></FormControl>
+                <FormControl>
+                  <Input 
+                    type="email" 
+                    className="h-12 border-2 focus:border-primary" 
+                    autoComplete="email"
+                    {...field} 
+                  />
+                </FormControl>
                 <FormMessage />
               </FormItem>
             )} />
@@ -124,7 +148,13 @@ export function DriverForm({ driver }: { driver?: any }) {
             <FormField control={form.control} name="address" render={({ field }) => (
               <FormItem className="md:col-span-2">
                 <FormLabel className="text-[10px] font-black uppercase text-slate-500">Domicilio</FormLabel>
-                <FormControl><Input className="h-12 border-2 focus:border-primary" {...field} /></FormControl>
+                <FormControl>
+                  <Input 
+                    className="h-12 border-2 focus:border-primary" 
+                    autoComplete="street-address"
+                    {...field} 
+                  />
+                </FormControl>
                 <FormMessage />
               </FormItem>
             )} />
@@ -132,7 +162,13 @@ export function DriverForm({ driver }: { driver?: any }) {
             <FormField control={form.control} name="phone" render={({ field }) => (
               <FormItem>
                 <FormLabel className="text-[10px] font-black uppercase text-slate-500">Teléfono</FormLabel>
-                <FormControl><Input className="h-12 border-2 focus:border-primary" {...field} /></FormControl>
+                <FormControl>
+                  <Input 
+                    className="h-12 border-2 focus:border-primary" 
+                    autoComplete="tel"
+                    {...field} 
+                  />
+                </FormControl>
                 <FormMessage />
               </FormItem>
             )} />
@@ -140,7 +176,14 @@ export function DriverForm({ driver }: { driver?: any }) {
             <FormField control={form.control} name="birthDate" render={({ field }) => (
               <FormItem>
                 <FormLabel className="text-[10px] font-black uppercase text-slate-500">Fecha de Nacimiento</FormLabel>
-                <FormControl><Input type="date" className="h-12 border-2 focus:border-primary" {...field} /></FormControl>
+                <FormControl>
+                  <Input 
+                    type="date" 
+                    className="h-12 border-2 focus:border-primary" 
+                    autoComplete="bday"
+                    {...field} 
+                  />
+                </FormControl>
                 <FormMessage />
               </FormItem>
             )} />
