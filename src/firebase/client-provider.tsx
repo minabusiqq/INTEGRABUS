@@ -10,8 +10,8 @@ import { getFirestore } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 
 /**
- * 🔒 INICIALIZADOR MAESTRO V50.0
- * Forzado de instancia (default) para eliminar desincronizaciones entre carpetas.
+ * 🔒 INICIALIZADOR MAESTRO V60.0
+ * Garantiza que el proveedor de React use exactamente la misma configuración que el núcleo de la App.
  */
 export function FirebaseClientProvider({ children }: { children: ReactNode }) {
   const [mounted, setMounted] = useState(false);
@@ -27,8 +27,6 @@ export function FirebaseClientProvider({ children }: { children: ReactNode }) {
     
     try {
       const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
-      
-      // BLINDAJE: Forzado de base de datos maestra
       const firestore = getFirestore(app);
       const auth = getAuth(app);
       const storage = getStorage(app);
