@@ -6,9 +6,8 @@ import { sanitizeFirestoreData } from "./firestoreSanitizer";
 import { ensureStringId } from "./firestoreId";
 
 /**
- * 🛡️ WRAPPERS SEGUROS PARA FIRESTORE V3.0
+ * 🛡️ WRAPPERS SEGUROS PARA FIRESTORE
  * Aplican sanitización de datos y blindaje de IDs automáticamente.
- * Garantizan compatibilidad total entre Desarrollo y Producción.
  */
 
 export async function safeAddDoc(collectionName: string, data: any) {

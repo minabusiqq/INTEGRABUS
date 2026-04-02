@@ -2,22 +2,25 @@
 
 import { ensureStringId } from './firestoreId';
 import { safeAddDoc, safeUpdateDoc } from './firestoreSafe';
+import { doc, deleteDoc } from 'firebase/firestore';
+import { db } from './firebase';
 
 /**
- * 🔒 MOTOR DE CONDUCTORES V700.0 - BLINDAJE ABSOLUTO
+ * 🔒 MOTOR DE CONDUCTORES - BLINDAJE ABSOLUTO
  */
-export async function addDriver(db: any, driverData: any): Promise<string> {
+export async function addDriver(dbInstance: any, driverData: any): Promise<string> {
   const payload = {
     ...driverData,
     createdAt: new Date(),
     updatedAt: new Date()
   };
 
+  // Usamos el wrapper seguro que ya aplica sanitize y blindaje
   const docRef = await safeAddDoc("drivers", payload);
   return ensureStringId(docRef.id);
 }
 
-export async function updateDriver(db: any, id: any, data: any) {
+export async function updateDriver(dbInstance: any, id: any, data: any) {
   const safeId = ensureStringId(id);
   const payload = {
     ...data,
@@ -27,11 +30,10 @@ export async function updateDriver(db: any, id: any, data: any) {
   return await safeUpdateDoc("drivers", safeId, payload);
 }
 
-export async function deleteDriver(db: any, id: any) {
-  const { deleteDoc, doc } = await import('firebase/firestore');
-  const { db: firebaseDb } = await import('./firebase');
+export async function deleteDriver(dbInstance: any, id: any) {
   const safeId = ensureStringId(id);
-  return await deleteDoc(doc(firebaseDb, "drivers", safeId));
+  const docRef = doc(db, "drivers", safeId);
+  return await deleteDoc(docRef);
 }
 
 /**

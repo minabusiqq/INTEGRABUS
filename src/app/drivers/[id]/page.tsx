@@ -1,5 +1,7 @@
 'use client';
 
+export const dynamic = "force-dynamic";
+
 import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { doc, deleteDoc } from 'firebase/firestore';
 import { useParams, useRouter, notFound } from 'next/navigation';
@@ -23,20 +25,21 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { ensureStringId } from '@/lib/firestoreId';
+import { db } from '@/lib/firebase';
 
 export default function DriverDetailsPage() {
   const params = useParams();
   const rawId = Array.isArray(params?.id) ? params.id[0] : params?.id || "";
   
-  // 🛡️ BLINDAJE DE ID: Garantiza que el ID de la URL sea string puro
-  const driverId = rawId ? ensureStringId(rawId) : "";
+  // 🛡️ BLINDAJE DE ID: Garantiza que el ID sea string puro
+  const driverId = ensureStringId(rawId);
   
   const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
 
   const driverDocRef = useMemoFirebase(
-    () => (firestore && driverId !== "" ? doc(firestore, 'drivers', driverId) : null),
+    () => (firestore && driverId !== "" ? doc(db, 'drivers', driverId) : null),
     [firestore, driverId]
   );
 
@@ -45,9 +48,8 @@ export default function DriverDetailsPage() {
   const handleDelete = async () => {
     if (!firestore || !driverId) return;
     try {
-      // Blindaje de ID en la operación de borrado físico
-      const safeIdToDelete = ensureStringId(driverId);
-      await deleteDoc(doc(firestore, "drivers", safeIdToDelete));
+      const safeId = ensureStringId(driverId);
+      await deleteDoc(doc(db, "drivers", safeId));
       toast({ title: 'REGISTRO ELIMINADO CORRECTAMENTE' });
       router.push('/drivers');
     } catch (error) {
@@ -100,7 +102,7 @@ export default function DriverDetailsPage() {
 
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button variant="destructive" className="font-bold uppercase tracking-widest text-xs h-11 px-6 shadow-sm hover:scale-105 transition-transform">
+                <Button variant="destructive" className="font-bold uppercase tracking-widest text-xs h-11 px-6 shadow-sm">
                   <Trash2 className="mr-2 h-4 w-4" /> Eliminar Registro
                 </Button>
               </AlertDialogTrigger>
@@ -108,7 +110,7 @@ export default function DriverDetailsPage() {
                 <AlertDialogHeader>
                   <AlertDialogTitle className="font-black text-red-600 uppercase">¿Confirmar eliminación definitiva?</AlertDialogTitle>
                   <AlertDialogDescription className="font-bold text-slate-700 uppercase text-[10px] tracking-wider">
-                    Esta acción borrará a {driver.fullName} de la base de datos (default) permanentemente.
+                    Esta acción borrará a {driver.fullName} permanentemente.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
