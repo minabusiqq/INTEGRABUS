@@ -1,39 +1,46 @@
 'use client';
 
 /**
- * 🚀 VISTA CONDUCTORES PROFESIONAL V2.0
- * Implementa Accordion (Desplegable) y forzado dinámico para producción.
+ * 🚀 VISTA CONDUCTORES PROFESIONAL V3.0
+ * Implementa LISTA DESPLEGABLE (Select) para optimizar espacio.
+ * Forzado dinámico para garantizar sincronización Published/Dev.
  */
 
 export const dynamic = "force-dynamic";
 
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, query, orderBy } from 'firebase/firestore';
+import { collection, query, orderBy, doc, deleteDoc } from 'firebase/firestore';
 import type { Driver } from '@/lib/types';
 import { PageShell } from '@/components/page-shell';
 import { Button } from '@/components/ui/button';
 import { 
-  Accordion, 
-  AccordionContent, 
-  AccordionItem, 
-  AccordionTrigger 
-} from '@/components/ui/accordion';
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from '@/components/ui/select';
+import { 
+  Card, 
+  CardContent, 
+  CardHeader, 
+  CardTitle,
+  CardDescription
+} from '@/components/ui/card';
 import { 
   PlusCircle, 
   Pencil, 
   Trash2, 
   Loader2, 
   User, 
-  Mail, 
-  Phone, 
-  MapPin, 
-  Calendar,
-  Flag
+  Search,
+  ArrowRight,
+  FileArchive
 } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
-import { deleteDriver } from '@/lib/drivers';
-import {
+import { useState, useMemo } from 'react';
+import { 
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -44,11 +51,12 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { Badge } from '@/components/ui/badge';
+import { DriverDetails } from '@/components/drivers/driver-details';
 
 export default function DriversPage() {
   const firestore = useFirestore();
   const { toast } = useToast();
+  const [selectedDriverId, setSelectedDriverId] = useState<string | null>(null);
   
   const driversQuery = useMemoFirebase(
     () => (firestore ? query(collection(firestore, 'drivers'), orderBy('fullName')) : null),
@@ -57,144 +65,116 @@ export default function DriversPage() {
   
   const { data: drivers, isLoading } = useCollection<Driver>(driversQuery);
 
-  const handleDelete = async (id: string) => {
-    if (!firestore) return;
+  const selectedDriver = useMemo(() => {
+    return drivers?.find(d => d.id === selectedDriverId) || null;
+  }, [drivers, selectedDriverId]);
+
+  const handleDelete = async () => {
+    if (!firestore || !selectedDriverId) return;
     try {
-      await deleteDriver(firestore, id);
-      toast({ title: 'CONDUCTOR ELIMINADO', description: 'El registro ha sido removido con éxito.' });
+      await deleteDoc(doc(firestore, "drivers", selectedDriverId));
+      toast({ title: 'CONDUCTOR ELIMINADO' });
+      setSelectedDriverId(null);
     } catch (e) {
-      toast({ variant: 'destructive', title: 'ERROR', description: 'No se pudo eliminar el registro.' });
+      toast({ variant: 'destructive', title: 'ERROR AL ELIMINAR' });
     }
   };
 
   return (
     <PageShell
-      pageTitle="Gestión de Conductores"
-      description="Listado maestro interactivo de operadores."
+      pageTitle="Gestión de Personal"
+      description="Selecciona un conductor para ver su expediente completo."
       action={
-        <Button asChild className="font-black uppercase text-[10px] h-10 px-6 shadow-lg">
+        <Button asChild className="font-black uppercase text-[10px] h-10 px-6 shadow-lg bg-primary text-white">
           <Link href="/drivers/new">
             <PlusCircle className="mr-2 h-4 w-4" /> REGISTRAR NUEVO
           </Link>
         </Button>
       }
     >
-      <div className="px-4 sm:px-6 lg:px-8 pb-20">
-        {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-20 bg-white rounded-xl border shadow-sm">
-            <Loader2 className="animate-spin h-10 w-10 text-primary mb-4" />
-            <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Sincronizando con la nube...</p>
-          </div>
-        ) : drivers && drivers.length > 0 ? (
-          <div className="bg-white rounded-xl border shadow-xl overflow-hidden">
-            <div className="p-4 bg-slate-50 border-b">
-                <p className="text-[10px] font-black uppercase text-slate-500 tracking-widest">
-                    Total Registrados: {drivers.length}
-                </p>
+      <div className="px-4 sm:px-6 lg:px-8 space-y-6 pb-20">
+        {/* BUSCADOR DESPLEGABLE */}
+        <Card className="shadow-lg border-primary/10 overflow-hidden">
+          <CardHeader className="bg-slate-50/50 p-4">
+            <CardTitle className="text-[10px] font-black uppercase tracking-widest text-slate-500 flex items-center gap-2">
+              <Search className="h-3 w-3" /> BUSCADOR MAESTRO DE CONDUCTORES
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-6">
+            {isLoading ? (
+              <div className="flex items-center gap-3">
+                <Loader2 className="animate-spin h-5 w-5 text-primary" />
+                <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Sincronizando base de datos...</span>
+              </div>
+            ) : (
+              <div className="flex flex-col sm:flex-row gap-4">
+                <Select onValueChange={setSelectedDriverId} value={selectedDriverId || ''}>
+                  <SelectTrigger className="h-12 text-sm font-bold uppercase border-2 focus:ring-primary flex-1">
+                    <SelectValue placeholder="SELECCIONAR CONDUCTOR DE LA LISTA..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {drivers?.map((driver) => (
+                      <SelectItem key={driver.id} value={driver.id} className="font-bold uppercase text-xs">
+                        {driver.fullName} - {driver.rut}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {!selectedDriverId && (
+                  <div className="flex items-center justify-center px-4 bg-muted/20 rounded-lg border border-dashed border-muted-foreground/30">
+                    <p className="text-[9px] font-black text-muted-foreground uppercase text-center">Selecciona uno para activar la gestión</p>
+                  </div>
+                )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* FICHA DE GESTIÓN DEL CONDUCTOR SELECCIONADO */}
+        {selectedDriver ? (
+          <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <DriverDetails driver={selectedDriver} />
+            
+            <div className="mt-6 flex flex-wrap items-center gap-3 p-6 bg-white rounded-xl border shadow-xl">
+              <Button asChild className="h-11 px-6 font-black uppercase text-xs tracking-widest shadow-md">
+                <Link href={`/archivo-maestro/conductores/${selectedDriver.id}`}>
+                  <FileArchive className="mr-2 h-4 w-4" /> ARCHIVO MAESTRO
+                </Link>
+              </Button>
+              
+              <Button variant="outline" asChild className="h-11 px-6 font-bold uppercase text-xs tracking-widest border-2">
+                <Link href={`/drivers/edit/${selectedDriver.id}`}>
+                  <Pencil className="mr-2 h-4 w-4" /> EDITAR DATOS
+                </Link>
+              </Button>
+
+              <div className="flex-1"></div>
+
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="destructive" className="h-11 px-6 font-black uppercase text-xs tracking-widest">
+                    <Trash2 className="mr-2 h-4 w-4" /> ELIMINAR
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle className="font-black text-red-600 uppercase">¿CONFIRMAS LA ELIMINACIÓN?</AlertDialogTitle>
+                    <AlertDialogDescription className="font-bold">
+                      Esta acción borrará permanentemente a <span className="font-black text-black">{selectedDriver.fullName}</span> del sistema.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel className="font-bold uppercase text-xs">Cancelar</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleDelete} className="bg-red-600 font-black uppercase text-xs text-white">ELIMINAR AHORA</AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
             </div>
-            <Accordion type="single" collapsible className="w-full">
-              {drivers.map((driver) => (
-                <AccordionItem key={driver.id} value={driver.id} className="border-b px-4 hover:bg-slate-50/50 transition-colors">
-                  <AccordionTrigger className="hover:no-underline py-6">
-                    <div className="flex items-center gap-4 text-left w-full">
-                      <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary shrink-0">
-                        <User className="h-5 w-5" />
-                      </div>
-                      <div className="flex flex-col flex-1 min-w-0">
-                        <span className="font-black text-xs sm:text-sm uppercase tracking-tight truncate">
-                          {driver.fullName}
-                        </span>
-                        <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
-                          RUT: {driver.rut}
-                        </span>
-                      </div>
-                      <div className="hidden sm:block mr-4">
-                        <Badge variant="outline" className="text-[9px] font-black uppercase border-primary/20 text-primary px-3 h-6">
-                            {driver.status || 'Disponible'}
-                        </Badge>
-                      </div>
-                    </div>
-                  </AccordionTrigger>
-                  <AccordionContent className="pb-6">
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4 border-t border-dashed">
-                      {/* Columna 1: Contacto */}
-                      <div className="space-y-3">
-                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-2">Contacto Directo</p>
-                        <div className="flex items-center gap-3 text-xs">
-                          <Mail className="h-4 w-4 text-primary" />
-                          <span className="font-medium">{driver.email}</span>
-                        </div>
-                        <div className="flex items-center gap-3 text-xs">
-                          <Phone className="h-4 w-4 text-primary" />
-                          <span className="font-medium">{driver.phone}</span>
-                        </div>
-                      </div>
-
-                      {/* Columna 2: Ubicación y Origen */}
-                      <div className="space-y-3">
-                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-2">Ubicación y Origen</p>
-                        <div className="flex items-center gap-3 text-xs">
-                          <MapPin className="h-4 w-4 text-primary" />
-                          <span className="font-medium uppercase">{driver.address}</span>
-                        </div>
-                        <div className="flex items-center gap-3 text-xs">
-                          <Flag className="h-4 w-4 text-primary" />
-                          <span className="font-medium uppercase">{driver.nationality}</span>
-                        </div>
-                      </div>
-
-                      {/* Columna 3: Datos Personales */}
-                      <div className="space-y-3">
-                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-2">Información Personal</p>
-                        <div className="flex items-center gap-3 text-xs">
-                          <Calendar className="h-4 w-4 text-primary" />
-                          <span className="font-medium">Nacido el: {driver.birthDate ? new Date(driver.birthDate + 'T00:00:00').toLocaleDateString('es-CL') : 'S/I'}</span>
-                        </div>
-                        <div className="flex items-center gap-3 text-xs">
-                          <User className="h-4 w-4 text-primary" />
-                          <span className="font-medium uppercase">Sexo: {driver.sex || 'S/I'}</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex justify-end gap-3 mt-8 pt-4 border-t">
-                      <Button variant="outline" size="sm" asChild className="h-9 px-4 font-bold text-[10px] uppercase border-2">
-                        <Link href={`/drivers/edit/${driver.id}`}>
-                          <Pencil className="mr-2 h-3.5 w-3.5" /> Editar
-                        </Link>
-                      </Button>
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button variant="destructive" size="sm" className="h-9 px-4 font-bold text-[10px] uppercase shadow-md">
-                            <Trash2 className="mr-2 h-3.5 w-3.5" /> Eliminar
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle className="font-black uppercase text-red-600">¿Confirmas la eliminación?</AlertDialogTitle>
-                            <AlertDialogDescription className="font-medium">
-                              Esta acción borrará definitivamente a <span className="font-black">{driver.fullName}</span> del archivo maestro. No se puede deshacer.
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel className="font-bold text-xs uppercase">Cancelar</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => handleDelete(driver.id)} className="bg-red-600 font-black text-xs uppercase">Eliminar Ahora</AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
-                    </div>
-                  </AccordionContent>
-                </AccordionItem>
-              ))}
-            </Accordion>
           </div>
-        ) : (
-          <div className="flex flex-col items-center justify-center py-24 border-2 border-dashed rounded-2xl bg-slate-50">
+        ) : !isLoading && (
+          <div className="flex flex-col items-center justify-center py-32 border-2 border-dashed rounded-2xl bg-slate-50/50 opacity-60">
             <User className="h-16 w-16 text-slate-200 mb-4" />
-            <p className="text-slate-400 font-bold uppercase text-xs tracking-widest">No se encontraron conductores en la base de datos</p>
-            <Button asChild className="mt-6" variant="outline">
-                <Link href="/drivers/new">Agregar mi primer conductor</Link>
-            </Button>
+            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">MAESTRO DE CONDUCTORES VACÍO O NO SELECCIONADO</p>
           </div>
         )}
       </div>

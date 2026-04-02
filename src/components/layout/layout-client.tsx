@@ -37,8 +37,6 @@ import { ClientOnly } from '@/components/client-only';
 import { useSettings } from '@/firebase/settings-provider';
 import { SelfDestruct } from '@/components/admin/self-destruct';
 
-const PUBLIC_PATHS = ['/login', '/signup', '/checklist'];
-
 function UIErrorBoundary({ children }: { children: ReactNode }) {
   const [hasError, setHasError] = useState(false);
   useEffect(() => {
@@ -99,7 +97,6 @@ export function LayoutClient({ children }: { children: ReactNode }) {
                 </SidebarMenuButton>
                 </SidebarMenuItem>
 
-                {/* MODULO CONDUCTORES - NIVEL RAIZ SOLICITADO */}
                 <SidebarMenuItem>
                   <SidebarMenuButton asChild>
                     <Link href="/drivers" prefetch={false} onClick={handleLinkClick}>
@@ -258,3 +255,5 @@ export function LayoutClient({ children }: { children: ReactNode }) {
     </UIErrorBoundary>
   );
 }
+
+const PUBLIC_PATHS = ['/login', '/signup', '/checklist'];
