@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useEffect } from 'react';
@@ -24,14 +23,12 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader, Save, UserPlus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useFirestore } from '@/firebase/provider';
 import { useToast } from '@/hooks/use-toast';
 import { addDriver, updateDriver } from '@/lib/drivers';
 import { driverFormSchema } from '@/lib/schemas';
 
 export function DriverForm({ driver }: { driver?: any }) {
   const router = useRouter();
-  const firestore = useFirestore();
   const { toast } = useToast();
 
   const form = useForm({
@@ -68,14 +65,20 @@ export function DriverForm({ driver }: { driver?: any }) {
   const { isSubmitting } = form.formState;
 
   async function onSubmit(formData: any) {
-    if (!firestore) return;
-    
     try {
+      // Saneamiento manual extra antes de enviar al motor de drivers
+      const cleanData = {
+        ...formData,
+        fullName: String(formData.fullName || "").toUpperCase(),
+        rut: String(formData.rut || "").toUpperCase(),
+        email: String(formData.email || "").toLowerCase(),
+      };
+
       if (driver?.id) {
-        await updateDriver(driver.id, formData);
+        await updateDriver(driver.id, cleanData);
         toast({ title: 'CONDUCTOR ACTUALIZADO' });
       } else {
-        await addDriver(formData);
+        await addDriver(cleanData);
         toast({ title: 'CONDUCTOR REGISTRADO' });
       }
       
