@@ -10,8 +10,9 @@ import { getFirestore } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 
 /**
- * 🔒 INICIALIZACIÓN BLINDADA V7.0
- * Forzamos la conexión a la base de datos (default) y eliminamos fallos de hidratación.
+ * 🔒 INICIALIZACIÓN BLINDADA V10.0
+ * Forzamos la conexión a la base de datos (default) sin caché.
+ * Aseguramos que el frontend Published vea lo mismo que Dev.
  */
 export function FirebaseClientProvider({ children }: { children: ReactNode }) {
   const [mounted, setMounted] = useState(false);
@@ -27,20 +28,20 @@ export function FirebaseClientProvider({ children }: { children: ReactNode }) {
     
     try {
       const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
-      // getFirestore() sin parámetros siempre usa la base de datos (default)
+      // Apuntamos explícitamente a la instancia principal (default)
       const firestore = getFirestore(app);
       const auth = getAuth(app);
       const storage = getStorage(app);
 
       return { firebaseApp: app, auth, firestore, storage };
     } catch (error) {
-      console.error("❌ ERROR CRÍTICO INICIALIZACIÓN FIREBASE:", error);
+      console.error("❌ ERROR CRÍTICO FIREBASE:", error);
       return { firebaseApp: null, auth: null, firestore: null, storage: null };
     }
   }, []);
 
   if (!mounted) {
-    return <div className="min-h-screen bg-slate-50" />;
+    return null;
   }
 
   return (

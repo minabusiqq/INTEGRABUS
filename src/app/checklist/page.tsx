@@ -1,13 +1,15 @@
 'use client';
 
 /**
- * ✅ CHECKLIST MAESTRO V8.0 - SINCRONIZADO CON MOLIE BELEN
- * Se integra a la nueva conductora y se blinda la conexión a la DB (default).
+ * ✅ CHECKLIST DINÁMICO V15.0 - SOLUCIÓN DEFINITIVA DESINCRO
+ * 1. Forzado dinámico para eliminar caché de producción.
+ * 2. Eliminación de lista estática para evitar duplicados.
+ * 3. Sincronización absoluta con la base de datos (default).
  */
 
 export const dynamic = "force-dynamic";
 
-import React, { useMemo, useEffect } from 'react';
+import React, { useMemo, useEffect, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
@@ -30,7 +32,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import { Loader, ClipboardCheck } from 'lucide-react';
+import { Loader, ClipboardCheck, AlertCircle } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { addChecklist } from '@/lib/checklist';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
@@ -38,28 +40,13 @@ import { getVehicleDisplayName } from '@/lib/utils';
 import { collection, query, orderBy } from 'firebase/firestore';
 import type { Driver, Vehicle } from '@/lib/types';
 
-// 📋 LISTA DE CONDUCTORES MAESTRA (INCLUYE A MOLIE BELEN)
-const BASE_DRIVERS = [
-    { id: '190366669', fullName: 'MOLIE BELEN MADARIAGA MORENO', rut: '19.036.666-9' },
-    { id: '123959205', fullName: 'LIDIA SUSANA ALMENDARES MERCADO', rut: '12.395.920-5' },
-    { id: '102902629', fullName: 'ERNESTO SIMON GOMEZ MAMANI', rut: '10.290.262-9' },
-    { id: '14103703k', fullName: 'JAVIER ISAIAS FIGUEROA ZARATE', rut: '14.103.703-k' },
-    { id: '12436101k', fullName: 'JUAN ARNOLDO LECAROS GALVEZ', rut: '12.436.101-k' },
-    { id: '99271736', fullName: 'LUIS SEGUNDO ARAYA FRITIS', rut: '9.927.173-6' },
-    { id: '65906821', fullName: 'GUILLERMO RICARDO BRAVO GODOY', rut: '6.590.682-1' },
-    { id: '60889422', fullName: 'MARIO OLGUIN MARTINEZ', rut: '6.088.942-2' },
-    { id: '106311544', fullName: 'MARCELO ISMAEL OTAIZA VARAS', rut: '10.631.154-4' },
-    { id: '74882234', fullName: 'CARLOS RODOLFO VALENZUELA SEURA', rut: '7.488.223-4' },
-    { id: '118218310', fullName: 'JOHN ALEX ANGULO GONZALEZ', rut: '11.821.831-0' },
-];
-
 const checklistSchema = z.object({
   vehicleId: z.string({ required_error: 'Debe seleccionar un vehículo.' }),
-  startDate: z.string({ required_error: 'La fecha de inicio es requerida.' }),
+  startDate: z.string({ required_error: 'La fecha es requerida.' }),
   driverId: z.string({ required_error: 'Debe seleccionar un conductor.' }),
   contract: z.string({ required_error: 'Debe seleccionar un cliente.' }),
   fuelLevel: z.string({ required_error: 'Debe seleccionar el nivel de combustible.' }),
-  endDate: z.string({ required_error: 'La fecha de término es requerida.' }),
+  endDate: z.string({ required_error: 'La fecha es requerida.' }),
   adblueLevel: z.string({ required_error: 'Debe seleccionar el nivel de AdBlue.' }),
   lastMaintenanceDate: z.string({ required_error: 'La fecha es requerida.' }),
   mileage: z.string().min(1, 'El kilometraje es requerido.'),
@@ -73,6 +60,7 @@ export default function ChecklistPage() {
   const router = useRouter();
   const firestore = useFirestore();
 
+  // CONSULTA DIRECTA A LA BASE DE DATOS (DEFAULT)
   const driversQuery = useMemoFirebase(
     () => (firestore ? query(collection(firestore, 'drivers'), orderBy('fullName')) : null),
     [firestore]
@@ -84,19 +72,6 @@ export default function ChecklistPage() {
     [firestore]
   );
   const { data: dbVehicles, isLoading: isLoadingVehicles } = useCollection<Vehicle>(vehiclesQuery);
-
-  const allDrivers = useMemo(() => {
-    const list = [...BASE_DRIVERS];
-    if (dbDrivers) {
-        dbDrivers.forEach(d => {
-            const cleanId = String(d.id).replace(/\./g, '').replace(/-/g, '').toLowerCase();
-            if (!list.some(existing => String(existing.id) === cleanId)) {
-                list.push({ id: cleanId, fullName: d.fullName, rut: d.rut });
-            }
-        });
-    }
-    return list.sort((a, b) => a.fullName.localeCompare(b.fullName));
-  }, [dbDrivers]);
 
   const form = useForm<ChecklistFormValues>({
     resolver: zodResolver(checklistSchema),
@@ -120,11 +95,12 @@ export default function ChecklistPage() {
     if (!firestore) return;
 
     try {
-      const driver = allDrivers.find(d => String(d.id) === values.driverId);
-      const vehicle = dbVehicles?.find(v => String(v.id) === values.vehicleId);
+      // Buscamos los datos extendidos del conductor y vehículo para el registro
+      const driver = dbDrivers?.find(d => String(d.id) === String(values.driverId));
+      const vehicle = dbVehicles?.find(v => String(v.id) === String(values.vehicleId));
 
       if (!driver || !vehicle) {
-        toast({ variant: 'destructive', title: 'Error de Selección' });
+        toast({ variant: 'destructive', title: 'Error: Conductor o Vehículo no encontrado en sistema.' });
         return;
       }
       
@@ -139,50 +115,62 @@ export default function ChecklistPage() {
         }
       });
 
-      toast({ title: 'Checklist Enviado Correctamente' });
+      toast({ title: 'CHECKLIST ENVIADO', description: 'Se ha registrado correctamente.' });
       router.push(`/checklist/${checklistId}`);
 
     } catch (error) {
-      toast({ variant: 'destructive', title: 'Error al enviar' });
+      toast({ variant: 'destructive', title: 'Error al enviar datos a la nube.' });
     }
   }
 
   return (
-    <div className="flex flex-col flex-grow items-center justify-center bg-gray-50 dark:bg-gray-800 p-4">
+    <div className="flex flex-col flex-grow items-center justify-center bg-slate-50 p-4">
       <div className="w-full max-w-4xl py-8">
         <div className="mb-8 flex flex-col items-center text-center">
-            <h1 className="mt-4 text-4xl font-bold tracking-tight">
-                <span style={{color: '#36a9e1'}}>Integra</span><span style={{color: '#808285'}}>bus</span>
+            <h1 className="mt-4 text-4xl font-black tracking-tighter uppercase">
+                <span className="text-[#36a9e1]">Integra</span><span className="text-[#808285]">bus</span>
             </h1>
-          <p className="text-muted-foreground mt-4 max-w-2xl">
-            Inspección Pre-Uso Obligatoria. Complete todos los campos para validar su salida a faena.
+          <p className="text-slate-500 mt-4 max-w-2xl font-bold uppercase text-[10px] tracking-[0.2em]">
+            Formulario de Inspección Pre-Operacional | MinaBus @2025
           </p>
         </div>
+
+        {!isLoadingDrivers && dbDrivers?.length === 0 && (
+            <Card className="mb-6 border-red-200 bg-red-50">
+                <CardContent className="p-4 flex items-center gap-3 text-red-700">
+                    <AlertCircle />
+                    <p className="text-xs font-bold uppercase">No hay conductores registrados en la base de datos (default). Agrégalos en el panel Admin.</p>
+                </CardContent>
+            </Card>
+        )}
+
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-            <Card className="border-t-4 border-t-primary shadow-lg">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                    <ClipboardCheck className="text-primary" />
-                    Información del Conductor y Vehículo
+            <Card className="border-t-4 border-t-primary shadow-2xl overflow-hidden">
+              <CardHeader className="bg-slate-50/50">
+                <CardTitle className="flex items-center gap-2 text-sm font-black uppercase tracking-widest text-primary">
+                    <ClipboardCheck className="h-5 w-5" />
+                    IDENTIFICACIÓN DE VIAJE
                 </CardTitle>
               </CardHeader>
-              <CardContent className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+              <CardContent className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 pt-6">
                  <FormField
                   control={form.control}
                   name="driverId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Nombre del Conductor</FormLabel>
+                      <FormLabel className="text-[10px] font-black uppercase text-slate-500">Conductor</FormLabel>
                       <Select onValueChange={field.onChange} value={field.value} disabled={isLoadingDrivers}>
                         <FormControl>
-                          <SelectTrigger className="h-12 border-primary/20 bg-white">
-                            <SelectValue placeholder={isLoadingDrivers ? "Cargando..." : "Selecciona tu nombre"} />
+                          <SelectTrigger className="h-12 border-2 font-bold uppercase text-xs">
+                            <SelectValue placeholder={isLoadingDrivers ? "Sincronizando..." : "BUSCAR CONDUCTOR..."} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {allDrivers.map(d => (
-                            <SelectItem key={d.id} value={String(d.id)}>{d.fullName}</SelectItem>
+                          {dbDrivers?.map(d => (
+                            <SelectItem key={d.id} value={String(d.id)} className="font-bold uppercase text-xs">
+                                {d.fullName}
+                            </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
@@ -195,16 +183,16 @@ export default function ChecklistPage() {
                   name="vehicleId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Vehículo a Cargo</FormLabel>
+                      <FormLabel className="text-[10px] font-black uppercase text-slate-500">Vehículo</FormLabel>
                       <Select onValueChange={field.onChange} value={field.value} disabled={isLoadingVehicles}>
                         <FormControl>
-                          <SelectTrigger className="h-12 border-primary/20 bg-white">
-                            <SelectValue placeholder={isLoadingVehicles ? "Cargando flota..." : "Bus o Minibus"} />
+                          <SelectTrigger className="h-12 border-2 font-bold uppercase text-xs">
+                            <SelectValue placeholder={isLoadingVehicles ? "Cargando..." : "BUSCAR BUS/MINIBUS..."} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
                           {dbVehicles?.map(v => (
-                            <SelectItem key={v.id} value={String(v.id)}>
+                            <SelectItem key={v.id} value={String(v.id)} className="font-bold uppercase text-xs">
                                 {getVehicleDisplayName(v)} | {v.licensePlate}
                             </SelectItem>
                           ))}
@@ -219,27 +207,27 @@ export default function ChecklistPage() {
                   name="contract"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Cliente / Contrato</FormLabel>
+                      <FormLabel className="text-[10px] font-black uppercase text-slate-500">Cliente</FormLabel>
                       <Select onValueChange={field.onChange} value={field.value}>
-                        <FormControl><SelectTrigger className="h-12 border-primary/20 bg-white"><SelectValue placeholder="Seleccionar" /></SelectTrigger></FormControl>
+                        <FormControl><SelectTrigger className="h-12 border-2 font-bold uppercase text-xs"><SelectValue placeholder="SELECCIONAR..." /></SelectTrigger></FormControl>
                         <SelectContent>
-                           <SelectItem value="PYB">PYB</SelectItem>
-                           <SelectItem value="TECK (SERVICIOS)">TECK (SERVICIOS)</SelectItem>
-                           <SelectItem value="BHP">BHP</SelectItem>
-                           <SelectItem value="COLLAHUASI">COLLAHUASI</SelectItem>
-                           <SelectItem value="SERVICIO SPOT">SERVICIO SPOT</SelectItem>
+                           <SelectItem value="PYB" className="font-bold text-xs uppercase">PYB</SelectItem>
+                           <SelectItem value="TECK (SERVICIOS)" className="font-bold text-xs uppercase">TECK (SERVICIOS)</SelectItem>
+                           <SelectItem value="BHP" className="font-bold text-xs uppercase">BHP</SelectItem>
+                           <SelectItem value="COLLAHUASI" className="font-bold text-xs uppercase">COLLAHUASI</SelectItem>
+                           <SelectItem value="SERVICIO SPOT" className="font-bold text-xs uppercase">SERVICIO SPOT</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-                 <FormField control={form.control} name="startDate" render={({ field }) => ( <FormItem><FormLabel>Fecha Inicio</FormLabel><FormControl><Input type="date" className="h-12" {...field} /></FormControl></FormItem> )} />
-                 <FormField control={form.control} name="endDate" render={({ field }) => ( <FormItem><FormLabel>Fecha Término</FormLabel><FormControl><Input type="date" className="h-12" {...field} /></FormControl></FormItem> )} />
+                 <FormField control={form.control} name="startDate" render={({ field }) => ( <FormItem><FormLabel className="text-[10px] font-black uppercase">Fecha Inicio</FormLabel><FormControl><Input type="date" className="h-12 border-2 font-bold" {...field} /></FormControl></FormItem> )} />
+                 <FormField control={form.control} name="endDate" render={({ field }) => ( <FormItem><FormLabel className="text-[10px] font-black uppercase">Fecha Término</FormLabel><FormControl><Input type="date" className="h-12 border-2 font-bold" {...field} /></FormControl></FormItem> )} />
                  <FormField control={form.control} name="fuelLevel" render={({ field }) => ( 
-                    <FormItem><FormLabel>Combustible</FormLabel>
+                    <FormItem><FormLabel className="text-[10px] font-black uppercase">Combustible</FormLabel>
                        <Select onValueChange={field.onChange} value={field.value}>
-                        <FormControl><SelectTrigger className="h-12"><SelectValue placeholder="Nivel" /></SelectTrigger></FormControl>
+                        <FormControl><SelectTrigger className="h-12 border-2 font-bold"><SelectValue placeholder="NIVEL" /></SelectTrigger></FormControl>
                         <SelectContent>
                           <SelectItem value="0">0</SelectItem>
                           <SelectItem value="1/4">1/4</SelectItem>
@@ -250,15 +238,15 @@ export default function ChecklistPage() {
                       </Select>
                     </FormItem>
                   )} />
-                  <FormField control={form.control} name="mileage" render={({ field }) => ( <FormItem><FormLabel>Kilometraje Actual</FormLabel><FormControl><Input type="number" className="h-12" placeholder="Ingrese KM" {...field} /></FormControl></FormItem> )} />
-                  <FormField control={form.control} name="lastMaintenanceDate" render={({ field }) => ( <FormItem><FormLabel>Última Mantención</FormLabel><FormControl><Input type="date" className="h-12" {...field} /></FormControl></FormItem> )} />
+                  <FormField control={form.control} name="mileage" render={({ field }) => ( <FormItem className="md:col-span-2"><FormLabel className="text-[10px] font-black uppercase">Kilometraje Actual</FormLabel><FormControl><Input type="number" className="h-12 border-2 text-xl font-black text-primary" placeholder="000000" {...field} /></FormControl></FormItem> )} />
+                  <FormField control={form.control} name="lastMaintenanceDate" render={({ field }) => ( <FormItem><FormLabel className="text-[10px] font-black uppercase">Última Mantención</FormLabel><FormControl><Input type="date" className="h-12 border-2" {...field} /></FormControl></FormItem> )} />
               </CardContent>
             </Card>
 
-            <div className="flex justify-end">
-              <Button type="submit" disabled={isSubmitting} className="h-14 px-12 text-lg font-bold rounded-xl shadow-xl bg-primary text-white hover:scale-105 transition-transform">
-                {isSubmitting && <Loader className="mr-2 h-5 w-5 animate-spin" />}
-                ENVIAR INSPECCIÓN
+            <div className="flex justify-end pb-20">
+              <Button type="submit" disabled={isSubmitting} className="h-16 px-12 text-lg font-black uppercase rounded-xl shadow-2xl bg-primary text-white hover:scale-105 transition-transform">
+                {isSubmitting ? <Loader className="mr-2 h-6 w-6 animate-spin" /> : <ClipboardCheck className="mr-2 h-6 w-6" />}
+                ENVIAR INSPECCIÓN A SUPERVISOR
               </Button>
             </div>
           </form>
