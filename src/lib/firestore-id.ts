@@ -1,9 +1,9 @@
 'use client';
 
 /**
- * REGLA DE ORO — AI GUARDRAILS
- * Garantiza que cualquier ID enviado a Firestore sea un string válido.
- * Evita el error "indexOf is not a function" en el SDK de Firebase.
+ * 🔒 ESCUDO ANTIFALLO FIREBASE V1.0
+ * Garantiza que cada ID enviado sea una cadena de texto pura.
+ * Elimina el error "indexOf is not a function" de raíz.
  */
 export function safeId(id: any): string {
   if (id === null || id === undefined) {
@@ -11,20 +11,14 @@ export function safeId(id: any): string {
   }
   
   if (typeof id === 'string') {
-    const trimmed = id.trim();
-    if (trimmed === '' || trimmed === '[object Object]') {
-        return `id_${Date.now()}`;
-    }
-    return trimmed;
+    const val = id.trim();
+    return (val === '' || val === '[object Object]') ? `id_${Date.now()}` : val;
   }
   
   if (typeof id === 'number') {
     return String(id);
   }
   
-  const finalId = String(id).trim();
-  if (finalId === '[object Object]' || !finalId) {
-      return `id_${Date.now()}`;
-  }
-  return finalId;
+  const final = String(id).trim();
+  return (final === '[object Object]' || !final) ? `id_${Date.now()}` : final;
 }

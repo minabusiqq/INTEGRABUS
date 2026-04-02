@@ -1,9 +1,9 @@
 'use client';
 
 /**
- * 🔒 GESTIÓN DE CONDUCTORES V13.0 - FIX COMPILACIÓN
- * Corregido error 'indexOf' y error de importación 'lucide-center'.
- * Forzado dinámico para reflejar cambios en Published inmediatamente.
+ * 🔒 GESTIÓN DE CONDUCTORES V20.0
+ * Sincronización absoluta con la base de datos (default).
+ * Eliminación definitiva del error de tipos y errores de importación.
  */
 
 export const dynamic = "force-dynamic";
@@ -34,7 +34,7 @@ import {
   User, 
   Search,
   FileArchive
-} from 'lucide-react'; // Corregido: antes decía 'lucide-center'
+} from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { useState, useMemo } from 'react';
@@ -50,6 +50,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { DriverDetails } from '@/components/drivers/driver-details';
+import { safeId } from '@/lib/firestore-id';
 
 export default function DriversPage() {
   const firestore = useFirestore();
@@ -65,18 +66,16 @@ export default function DriversPage() {
 
   const selectedDriver = useMemo(() => {
     if (!drivers || !selectedDriverId) return null;
-    return drivers.find(d => String(d.id) === String(selectedDriverId)) || null;
+    return drivers.find(d => safeId(d.id) === safeId(selectedDriverId)) || null;
   }, [drivers, selectedDriverId]);
 
   const handleDelete = async () => {
     if (!firestore || !selectedDriverId) return;
     try {
-      const docId = String(selectedDriverId);
-      await deleteDoc(doc(firestore, "drivers", docId));
+      await deleteDoc(doc(firestore, "drivers", safeId(selectedDriverId)));
       toast({ title: 'CONDUCTOR ELIMINADO' });
       setSelectedDriverId(null);
     } catch (e) {
-      console.error("Error al eliminar:", e);
       toast({ variant: 'destructive', title: 'FALLO AL ELIMINAR' });
     }
   };
@@ -107,17 +106,17 @@ export default function DriversPage() {
                 <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Sincronizando base de datos...</span>
               </div>
             ) : (
-              <Select onValueChange={(val) => setSelectedDriverId(String(val))} value={selectedDriverId || ''}>
+              <Select onValueChange={(val) => setSelectedDriverId(safeId(val))} value={selectedDriverId || ''}>
                 <SelectTrigger className="h-14 text-sm font-bold uppercase border-2 shadow-sm bg-white">
                   <SelectValue placeholder="SELECCIONAR UN OPERADOR DEL LISTADO..." />
                 </SelectTrigger>
                 <SelectContent>
                   {drivers && drivers.length > 0 ? drivers.map((driver) => (
-                    <SelectItem key={driver.id} value={String(driver.id)} className="font-bold uppercase text-xs">
+                    <SelectItem key={driver.id} value={safeId(driver.id)} className="font-bold uppercase text-xs">
                       {driver.fullName} | {driver.rut}
                     </SelectItem>
                   )) : (
-                    <div className="p-4 text-center text-xs font-bold text-muted-foreground uppercase">No hay registros en la base de datos</div>
+                    <div className="p-4 text-center text-xs font-bold text-muted-foreground uppercase">No hay registros</div>
                   )}
                 </SelectContent>
               </Select>
