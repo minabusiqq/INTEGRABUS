@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -10,7 +11,7 @@ import {
 
 /**
  * 🔒 HOOK DE COLECCIÓN BLINDADO V100.0
- * Elimina cualquier acceso a propiedades internas (_query) que causan error indexOf.
+ * Garantiza la estabilidad en producción eliminando accesos a propiedades privadas.
  */
 export function useCollection<T = any>(query: Query<DocumentData> | null | undefined) {
   const [data, setData] = useState<(T & { id: string })[] | null>(null);

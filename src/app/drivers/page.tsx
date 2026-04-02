@@ -1,9 +1,9 @@
+
 'use client';
 
 /**
- * 🔒 GESTIÓN DE CONDUCTORES V40.0
- * Sincronización absoluta con la base de datos (default).
- * REGLA DE ORO: force-dynamic para igualar desarrollo y producción.
+ * 🔒 GESTIÓN DE CONDUCTORES V100.0
+ * Sincronización absoluta Dev/Published mediante force-dynamic.
  */
 
 export const dynamic = "force-dynamic";
@@ -50,6 +50,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { DriverDetails } from '@/components/drivers/driver-details';
+import { safeId } from '@/lib/firestore-id';
 
 export default function DriversPage() {
   const firestore = useFirestore();
@@ -65,15 +66,15 @@ export default function DriversPage() {
 
   const selectedDriver = useMemo(() => {
     if (!drivers || !selectedDriverId) return null;
-    return drivers.find(d => String(d.id) === String(selectedDriverId)) || null;
+    const searchId = safeId(selectedDriverId);
+    return drivers.find(d => safeId(d.id) === searchId) || null;
   }, [drivers, selectedDriverId]);
 
   const handleDelete = async () => {
     if (!firestore || !selectedDriverId) return;
     try {
-      const docId = String(selectedDriverId);
-      const docRef = doc(collection(firestore, "drivers"), docId);
-      await deleteDoc(docRef);
+      const docId = safeId(selectedDriverId);
+      await deleteDoc(doc(firestore, "drivers", docId));
       toast({ title: 'CONDUCTOR ELIMINADO' });
       setSelectedDriverId(null);
     } catch (e) {
@@ -104,20 +105,20 @@ export default function DriversPage() {
             {isLoading ? (
               <div className="flex items-center gap-3">
                 <Loader2 className="animate-spin h-5 w-5 text-primary" />
-                <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Sincronizando base de datos...</span>
+                <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Sincronizando...</span>
               </div>
             ) : (
-              <Select onValueChange={(val) => setSelectedDriverId(String(val))} value={selectedDriverId || ''}>
+              <Select onValueChange={(val) => setSelectedDriverId(safeId(val))} value={selectedDriverId || ''}>
                 <SelectTrigger className="h-14 text-sm font-bold uppercase border-2 shadow-sm bg-white">
                   <SelectValue placeholder="SELECCIONAR UN OPERADOR DEL LISTADO..." />
                 </SelectTrigger>
                 <SelectContent>
                   {drivers && drivers.length > 0 ? drivers.map((driver) => (
-                    <SelectItem key={driver.id} value={String(driver.id)} className="font-bold uppercase text-xs">
+                    <SelectItem key={driver.id} value={safeId(driver.id)} className="font-bold uppercase text-xs">
                       {driver.fullName} | {driver.rut}
                     </SelectItem>
                   )) : (
-                    <div className="p-4 text-center text-xs font-bold text-muted-foreground uppercase">No hay registros cargados</div>
+                    <div className="p-4 text-center text-xs font-bold text-muted-foreground uppercase">No hay registros</div>
                   )}
                 </SelectContent>
               </Select>
@@ -154,7 +155,7 @@ export default function DriversPage() {
                   <AlertDialogHeader>
                     <AlertDialogTitle className="font-black text-red-600 uppercase">¿Confirmar eliminación?</AlertDialogTitle>
                     <AlertDialogDescription className="font-bold text-slate-700 uppercase text-xs">
-                      Esta acción borrará permanentemente a {selectedDriver.fullName} de la base de datos (default).
+                      Esta acción borrará permanentemente a {selectedDriver.fullName} de la base de datos maestra.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
