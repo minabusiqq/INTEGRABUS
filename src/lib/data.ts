@@ -1,25 +1,16 @@
 'use client';
 
-import {
-  doc,
-  updateDoc,
-  Firestore,
-  setDoc,
-} from 'firebase/firestore';
+import { doc, Firestore } from 'firebase/firestore';
 import { safeId } from '@/lib/firestore-id';
-import type { Vehicle } from './types';
-import { vehicleFormSchema } from './schemas';
-import type { z } from 'zod';
+import { safeSetDoc, safeUpdateDoc } from './firestoreSafe';
 import { uploadFile } from './storage';
 import type { FirebaseStorage } from 'firebase/storage';
-
-type VehicleData = z.infer<typeof vehicleFormSchema>;
 
 export async function addVehicle(
   db: Firestore,
   storage: FirebaseStorage,
   vehicleId: string,
-  vehicleData: VehicleData,
+  vehicleData: any,
   photoFile: File | null
 ): Promise<string> {
   const docId = safeId(vehicleId);
@@ -31,7 +22,7 @@ export async function addVehicle(
       photoUrl = await uploadFile(storage, photoFile, `vehicles/${docId}/profile`, 'photo');
     }
     
-    const dataToSave: Partial<Vehicle> = {
+    const dataToSave = {
       ...vehicleData,
       id: docId,
       year: Number(vehicleData.year),
@@ -41,9 +32,8 @@ export async function addVehicle(
       otherDocumentsUrls: [],
     };
 
-    await setDoc(newVehicleRef, dataToSave);
+    await safeSetDoc(newVehicleRef, dataToSave);
     return docId;
-
   } catch(e: any) {
     throw e;
   }
@@ -53,27 +43,20 @@ export async function updateVehicle(
   db: Firestore,
   storage: FirebaseStorage,
   id: string,
-  newData: Partial<VehicleData>,
+  newData: any,
   photoFile: File | null
 ) {
   const docId = safeId(id);
   const vehicleDocRef = doc(db, 'vehicles', docId);
   
   try {
-    const dataToUpdate: { [key: string]: any } = { ...newData };
+    const dataToUpdate: any = { ...newData };
 
     if (photoFile) {
         dataToUpdate.photoUrl = await uploadFile(storage, photoFile, `vehicles/${docId}/profile`, "photo");
     }
     
-    Object.keys(dataToUpdate).forEach(key => {
-        if (dataToUpdate[key] === undefined) {
-          delete dataToUpdate[key];
-        }
-    });
-
-    await updateDoc(vehicleDocRef, dataToUpdate);
-  
+    return await safeUpdateDoc(vehicleDocRef, dataToUpdate);
   } catch (e: any) {
     throw e;
   }

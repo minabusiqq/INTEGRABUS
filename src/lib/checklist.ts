@@ -1,16 +1,7 @@
 'use client';
 
-import {
-  collection,
-  doc,
-  setDoc,
-  updateDoc,
-  deleteDoc,
-  serverTimestamp,
-  Firestore,
-  Timestamp,
-} from 'firebase/firestore';
-import { sanitizeFirestoreData } from "@/firebase/firestore-sanitizer";
+import { collection, doc, Firestore, Timestamp, serverTimestamp } from 'firebase/firestore';
+import { safeSetDoc, safeUpdateDoc } from './firestoreSafe';
 
 export async function addChecklist({ db, checklistData }: { db: Firestore, checklistData: any }): Promise<string> {
   const newChecklistRef = doc(collection(db, 'checklists'));
@@ -25,9 +16,7 @@ export async function addChecklist({ db, checklistData }: { db: Firestore, check
   };
 
   try {
-    // Aplicación del Parche Nuclear antes de enviar a Firestore
-    const normalizedData = sanitizeFirestoreData(dataToSave);
-    await setDoc(newChecklistRef, normalizedData, { merge: true });
+    await safeSetDoc(newChecklistRef, dataToSave, { merge: true });
     return newChecklistRef.id;
   } catch (e: any) {
     console.error(`[checklist.ts:addChecklist] Error:`, e);
@@ -36,8 +25,7 @@ export async function addChecklist({ db, checklistData }: { db: Firestore, check
 }
 
 export async function approveChecklist(db: Firestore, id: string, approverName: string, approverRut: string) {
-  const docId = String(id);
-  const checklistDocRef = doc(db, 'checklists', docId);
+  const checklistDocRef = doc(db, 'checklists', String(id));
   const updateData = {
     status: 'approved' as const,
     approvedBy: String(approverName),
@@ -45,24 +33,21 @@ export async function approveChecklist(db: Firestore, id: string, approverName: 
     approvedAt: serverTimestamp(),
   };
 
-  const cleanData = sanitizeFirestoreData(updateData);
-  await updateDoc(checklistDocRef, cleanData);
+  await safeUpdateDoc(checklistDocRef, updateData);
 }
 
 export async function rejectChecklist(db: Firestore, id: string, reason: string) {
-  const docId = String(id);
-  const checklistDocRef = doc(db, 'checklists', docId);
+  const checklistDocRef = doc(db, 'checklists', String(id));
   const updateData = {
     status: 'rejected' as const,
     rejectionReason: String(reason),
     approvedAt: serverTimestamp(),
   };
   
-  const cleanData = sanitizeFirestoreData(updateData);
-  await updateDoc(checklistDocRef, cleanData);
+  await safeUpdateDoc(checklistDocRef, updateData);
 }
 
 export async function deleteChecklist(db: Firestore, id: string) {
-  const docId = String(id);
-  await deleteDoc(doc(db, 'checklists', docId));
+  const { deleteDoc } = await import('firebase/firestore');
+  await deleteDoc(doc(db, 'checklists', String(id)));
 }
