@@ -1,46 +1,53 @@
 'use client';
 
 /**
- * 🔒 GESTIÓN DE CONDUCTORES V50.0 - BLINDAJE TOTAL
- * REGLA DE ORO: Todo ID es forzado a String para matar el error indexOf.
- * Sincronización absoluta con la base de datos (default).
+ * 🔒 BLINDAJE DE CONDUCTORES V60.0 - PROYECTO UNIFICADO
+ * REGLA DE ORO: ID forzado a String puro para eliminar error indexOf.
+ * Sincronización con base de datos (default).
  */
-import { collection, doc, setDoc, serverTimestamp, Firestore, updateDoc, deleteDoc } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp, Firestore, updateDoc, deleteDoc } from 'firebase/firestore';
+
+/**
+ * Limpia y normaliza los datos para Firestore.
+ */
+function sanitizeData(data: any) {
+  const clean = JSON.parse(JSON.stringify(data));
+  // Re-inyectar serverTimestamp si es necesario o usar ISO string para máxima compatibilidad
+  return clean;
+}
 
 export async function addDriver(db: Firestore, driverData: any): Promise<string> {
-  // BLINDAJE: Extracción y limpieza de RUT para ID único
+  // 1. Limpieza absoluta del ID (RUT como Texto)
   const rawRut = String(driverData.rut || "");
-  const cleanId = String(rawRut.replace(/\./g, '').replace(/-/g, '').toLowerCase().trim());
+  const docId = String(rawRut.replace(/[^a-zA-Z0-9]/g, '').toLowerCase().trim());
   
-  if (!cleanId || cleanId === "" || cleanId === "undefined" || cleanId === "[object Object]") {
-      throw new Error("RUT inválido para generar ID de documento.");
+  if (!docId || docId === "undefined" || docId === "object") {
+      throw new Error("RUT_INVALIDO_PARA_ID");
   }
 
-  // PATRÓN ANTIFALLO: Construcción segmentada de la ruta
-  const docRef = doc(collection(db, 'drivers'), cleanId);
+  // 2. Patrón de acceso directo (Evita indexOf al no usar CollectionReference intermedio)
+  const docRef = doc(db, 'drivers', docId);
 
   const payload = {
-    ...driverData,
-    id: cleanId,
+    ...sanitizeData(driverData),
+    id: docId,
     fullName: String(driverData.fullName || "").toUpperCase().trim(),
     rut: String(driverData.rut || "").toUpperCase().trim(),
-    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
   };
   
   await setDoc(docRef, payload, { merge: true });
-  return cleanId;
+  return docId;
 }
 
 export async function updateDriver(db: Firestore, id: string, data: any) {
   const docId = String(id).trim();
-  if (!docId || docId === "[object Object]") throw new Error("ID de documento inválido");
-  
-  const docRef = doc(collection(db, 'drivers'), docId);
-  return await updateDoc(docRef, data);
+  const docRef = doc(db, 'drivers', docId);
+  return await updateDoc(docRef, sanitizeData(data));
 }
 
 export async function deleteDriver(db: Firestore, id: string) {
   const docId = String(id).trim();
-  const docRef = doc(collection(db, 'drivers'), docId);
+  const docRef = doc(db, 'drivers', docId);
   return await deleteDoc(docRef);
 }

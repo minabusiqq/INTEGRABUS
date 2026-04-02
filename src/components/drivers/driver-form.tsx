@@ -61,43 +61,39 @@ export function DriverForm({ driver }: { driver?: any }) {
 
   async function onSubmit(values: any) {
     if (!firestore) {
-      toast({ 
-        variant: 'destructive', 
-        title: 'ERROR DE CONEXIÓN', 
-        description: 'La base de datos (default) no está lista.' 
-      });
+      toast({ variant: 'destructive', title: 'SIN CONEXIÓN', description: 'Base de datos no disponible.' });
       return;
     }
     
     try {
       if (driver?.id) {
         await updateDriver(firestore, String(driver.id), values);
-        toast({ title: 'DATOS ACTUALIZADOS CORRECTAMENTE' });
+        toast({ title: 'CONDUCTOR ACTUALIZADO' });
       } else {
         await addDriver(firestore, values);
-        toast({ title: 'CONDUCTOR REGISTRADO EN DB (DEFAULT)' });
+        toast({ title: 'CONDUCTOR REGISTRADO EXITOSAMENTE' });
       }
       
       router.push('/drivers');
       router.refresh();
     } catch (error: any) {
-      console.error('🔴 ERROR CRÍTICO FORMULARIO:', error);
+      console.error('🔴 FATAL ERROR:', error);
       toast({ 
         variant: 'destructive', 
-        title: 'ERROR DE COMUNICACIÓN', 
-        description: 'El motor de base de datos rechazó el ID o la ruta. Intente de nuevo.' 
+        title: 'ERROR DE MOTOR DE DATOS', 
+        description: 'El ID enviado no pudo ser procesado. Verifique el RUT.' 
       });
     }
   }
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6" autoComplete="on">
         <Card className="border-t-4 border-t-primary shadow-xl">
           <CardHeader className="bg-slate-50/50">
             <CardTitle className="text-xl font-black uppercase flex items-center gap-2">
               <UserPlus className="h-5 w-5 text-primary" />
-              DATOS MAESTROS DEL CONDUCTOR
+              FICHA MAESTRA DE PERSONAL
             </CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-6">
