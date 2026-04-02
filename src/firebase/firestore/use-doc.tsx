@@ -7,15 +7,12 @@ import {
   DocumentData,
   DocumentSnapshot,
 } from 'firebase/firestore';
-import { safeId } from '@/lib/firestore-id';
-
-type WithId<T> = T & { id: string };
 
 /**
- * Hook de Documento Blindado V5.0
+ * 🔒 HOOK DE DOCUMENTO BLINDADO V100.0
  */
 export function useDoc<T = any>(docRef: DocumentReference<DocumentData> | null | undefined) {
-  const [data, setData] = useState<WithId<T> | null>(null);
+  const [data, setData] = useState<(T & { id: string }) | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   useEffect(() => {
@@ -25,18 +22,20 @@ export function useDoc<T = any>(docRef: DocumentReference<DocumentData> | null |
       return;
     }
 
+    setIsLoading(true);
+
     const unsubscribe = onSnapshot(docRef, (snapshot: DocumentSnapshot<DocumentData>) => {
       if (snapshot.exists()) {
         setData({ 
           ...(snapshot.data() as T), 
-          id: safeId(snapshot.id) 
-        } as WithId<T>);
+          id: String(snapshot.id) 
+        });
       } else {
         setData(null);
       }
       setIsLoading(false);
     }, (error) => {
-      console.error("Firestore Doc Fatal:", error);
+      console.error("❌ ERROR FIRESTORE DOC:", error);
       setIsLoading(false);
     });
 

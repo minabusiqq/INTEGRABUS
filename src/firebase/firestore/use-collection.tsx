@@ -9,8 +9,8 @@ import {
 } from 'firebase/firestore';
 
 /**
- * 🔒 HOOK BLINDADO V50.0
- * Elimina accesos a propiedades internas que causan error indexOf en producción.
+ * 🔒 HOOK DE COLECCIÓN BLINDADO V100.0
+ * Elimina cualquier acceso a propiedades internas (_query) que causan error indexOf.
  */
 export function useCollection<T = any>(query: Query<DocumentData> | null | undefined) {
   const [data, setData] = useState<(T & { id: string })[] | null>(null);
@@ -23,19 +23,18 @@ export function useCollection<T = any>(query: Query<DocumentData> | null | undef
       return;
     }
 
+    setIsLoading(true);
+
     const unsubscribe = onSnapshot(query, (snapshot: QuerySnapshot<DocumentData>) => {
-      const result = snapshot.docs.map((doc) => {
-        const docData = doc.data() as T;
-        return {
-          ...docData,
-          id: String(doc.id), // Forzado a String para evitar indexOf
-        } as T & { id: string };
-      });
+      const result = snapshot.docs.map((doc) => ({
+        ...(doc.data() as T),
+        id: String(doc.id), 
+      }));
 
       setData(result);
       setIsLoading(false);
     }, (error) => {
-      console.error("Firestore Fail:", error);
+      console.error("❌ ERROR FIRESTORE COLLECTION:", error);
       setIsLoading(false);
     });
 
