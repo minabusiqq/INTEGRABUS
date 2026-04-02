@@ -27,7 +27,6 @@ import { useFirestore } from '@/firebase/provider';
 import { useToast } from '@/hooks/use-toast';
 import { addDriver, updateDriver } from '@/lib/drivers';
 import { driverFormSchema } from '@/lib/schemas';
-import { sanitizeFirestoreData } from '@/firebase/firestore-sanitizer';
 import { ensureStringId } from '@/lib/firestoreId';
 
 export function DriverForm({ driver }: { driver?: any }) {
@@ -75,8 +74,7 @@ export function DriverForm({ driver }: { driver?: any }) {
     }
     
     try {
-      // 🛡️ CASTING EXPLÍCITO A STRING Y SANITIZACIÓN
-      const cleanData = sanitizeFirestoreData({
+      const cleanData = {
         fullName: String(formData.fullName || "").toUpperCase().trim(),
         rut: String(formData.rut || "").toUpperCase().trim(),
         email: String(formData.email || "").toLowerCase().trim(),
@@ -86,11 +84,11 @@ export function DriverForm({ driver }: { driver?: any }) {
         birthDate: formData.birthDate || null,
         status: String(formData.status || "Disponible"),
         sex: String(formData.sex || "Masculino"),
-      });
+      };
 
       if (driver?.id) {
-        const safeId = ensureStringId(driver.id);
-        await updateDriver(firestore, safeId, cleanData);
+        const safeDocId = ensureStringId(driver.id);
+        await updateDriver(firestore, safeDocId, cleanData);
         toast({ title: 'CONDUCTOR ACTUALIZADO' });
       } else {
         await addDriver(firestore, cleanData);
@@ -123,7 +121,7 @@ export function DriverForm({ driver }: { driver?: any }) {
             <FormField control={form.control} name="fullName" render={({ field }) => (
               <FormItem className="md:col-span-2">
                 <FormLabel className="text-[10px] font-black uppercase text-slate-500">Nombres y Apellidos</FormLabel>
-                <FormControl><Input className="h-12 uppercase font-bold border-2" {...field} /></FormControl>
+                <FormControl><Input className="h-12 uppercase font-bold border-2" {...field} autoComplete="name" /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
@@ -131,7 +129,7 @@ export function DriverForm({ driver }: { driver?: any }) {
             <FormField control={form.control} name="rut" render={({ field }) => (
               <FormItem>
                 <FormLabel className="text-[10px] font-black uppercase text-slate-500">RUT</FormLabel>
-                <FormControl><Input className="h-12 uppercase font-bold border-2" {...field} /></FormControl>
+                <FormControl><Input className="h-12 uppercase font-bold border-2" {...field} autoComplete="off" /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
@@ -139,7 +137,7 @@ export function DriverForm({ driver }: { driver?: any }) {
             <FormField control={form.control} name="email" render={({ field }) => (
               <FormItem>
                 <FormLabel className="text-[10px] font-black uppercase text-slate-500">Email</FormLabel>
-                <FormControl><Input type="email" className="h-12 border-2 font-bold" {...field} /></FormControl>
+                <FormControl><Input type="email" className="h-12 border-2 font-bold" {...field} autoComplete="email" /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
@@ -164,7 +162,7 @@ export function DriverForm({ driver }: { driver?: any }) {
             <FormField control={form.control} name="phone" render={({ field }) => (
               <FormItem>
                 <FormLabel className="text-[10px] font-black uppercase text-slate-500">Teléfono</FormLabel>
-                <FormControl><Input className="h-12 border-2 font-bold" {...field} /></FormControl>
+                <FormControl><Input className="h-12 border-2 font-bold" {...field} autoComplete="tel" /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
@@ -172,7 +170,7 @@ export function DriverForm({ driver }: { driver?: any }) {
             <FormField control={form.control} name="birthDate" render={({ field }) => (
               <FormItem>
                 <FormLabel className="text-[10px] font-black uppercase text-slate-500">Fecha de Nacimiento</FormLabel>
-                <FormControl><Input type="date" className="h-12 border-2 font-bold" {...field} /></FormControl>
+                <FormControl><Input type="date" className="h-12 border-2 font-bold" {...field} autoComplete="bday" /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />

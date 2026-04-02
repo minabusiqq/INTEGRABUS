@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * 🔒 GESTIÓN DE CONDUCTORES - BLINDAJE DE IDS
+ * 🔒 GESTIÓN DE CONDUCTORES - REGLA DE ORO
  */
 
 export const dynamic = "force-dynamic";
@@ -72,8 +72,8 @@ export default function DriversPage() {
   const handleDelete = async () => {
     if (!firestore || !selectedDriverId) return;
     try {
-      const safeId = ensureStringId(selectedDriverId);
-      await deleteDoc(doc(db, "drivers", safeId));
+      const safeDocId = ensureStringId(selectedDriverId);
+      await deleteDoc(doc(db, "drivers", safeDocId));
       toast({ title: 'CONDUCTOR ELIMINADO' });
       setSelectedDriverId(null);
     } catch (e) {
@@ -85,7 +85,7 @@ export default function DriversPage() {
   return (
     <PageShell
       pageTitle="Base de Conductores"
-      description="Gestión con blindaje de integridad de datos."
+      description="Sincronización espejo total entre Desarrollo y Público."
       action={
         <Button asChild className="font-black uppercase text-[10px] h-10 px-6 bg-primary shadow-lg">
           <Link href="/drivers/new">
@@ -105,7 +105,7 @@ export default function DriversPage() {
             {isLoading ? (
               <div className="flex items-center gap-3">
                 <Loader2 className="animate-spin h-5 w-5 text-primary" />
-                <span className="text-xs font-bold uppercase">Sincronizando...</span>
+                <span className="text-xs font-bold uppercase text-muted-foreground">Sincronizando con (default)...</span>
               </div>
             ) : (
               <Select onValueChange={(val) => setSelectedDriverId(ensureStringId(val))} value={selectedDriverId || ''}>

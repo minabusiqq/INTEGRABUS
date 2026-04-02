@@ -16,3 +16,10 @@ export function ensureStringId(id: any): string {
 
   return String(id);
 }
+
+export function safeId(id: any): string {
+  if (!id) return "";
+  if (typeof id === "string") return id;
+  if (id.id) return String(id.id);
+  return String(id);
+}

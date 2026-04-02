@@ -1,5 +1,9 @@
 'use client';
 
+/**
+ * 🔒 FICHA DE CONDUCTOR - BLINDAJE DE IDS
+ */
+
 export const dynamic = "force-dynamic";
 
 import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
@@ -24,7 +28,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { ensureStringId } from '@/lib/firestoreId';
+import { ensureStringId, safeId } from '@/lib/firestoreId';
 import { db } from '@/lib/firebase';
 
 export default function DriverDetailsPage() {
@@ -39,7 +43,7 @@ export default function DriverDetailsPage() {
   const { toast } = useToast();
 
   const driverDocRef = useMemoFirebase(
-    () => (firestore && driverId !== "" ? doc(db, 'drivers', driverId) : null),
+    () => (firestore && driverId !== "" ? doc(db, 'drivers', safeId(driverId)) : null),
     [firestore, driverId]
   );
 
@@ -48,8 +52,8 @@ export default function DriverDetailsPage() {
   const handleDelete = async () => {
     if (!firestore || !driverId) return;
     try {
-      const safeId = ensureStringId(driverId);
-      await deleteDoc(doc(db, "drivers", safeId));
+      const safeDocId = ensureStringId(driverId);
+      await deleteDoc(doc(db, "drivers", safeDocId));
       toast({ title: 'REGISTRO ELIMINADO CORRECTAMENTE' });
       router.push('/drivers');
     } catch (error) {

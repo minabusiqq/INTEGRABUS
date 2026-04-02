@@ -1,13 +1,13 @@
 'use client';
 
 /**
- * ✅ CHECKLIST MAESTRO V100.0
- * Sincronización absoluta Dev/Published mediante force-dynamic.
+ * ✅ CHECKLIST MAESTRO V200.0
+ * REGLA DE ORO: Sincronización absoluta mediante force-dynamic.
  */
 
 export const dynamic = "force-dynamic";
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useEffect } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
@@ -70,7 +70,6 @@ export default function ChecklistPage() {
   );
   const { data: dbVehicles, isLoading: isLoadingVehicles } = useCollection<Vehicle>(vehiclesQuery);
 
-  // Inyección de Molie Belen y limpieza de duplicados
   const allDrivers = useMemo(() => {
     const list = [...(dbDrivers || [])];
     const molieRut = '19.036.666-9';
@@ -86,8 +85,8 @@ export default function ChecklistPage() {
       driverId: '',
       vehicleId: '',
       contract: '',
-      startDate: new Date().toISOString().split('T')[0],
-      endDate: new Date().toISOString().split('T')[0],
+      startDate: '',
+      endDate: '',
       fuelLevel: '',
       adblueLevel: '',
       mileage: '',
@@ -95,6 +94,12 @@ export default function ChecklistPage() {
       observations: '',
     },
   });
+
+  useEffect(() => {
+    const today = new Date().toISOString().split('T')[0];
+    form.setValue('startDate', today);
+    form.setValue('endDate', today);
+  }, [form]);
 
   async function onSubmit(values: ChecklistFormValues) {
     if (!firestore) return;
@@ -130,7 +135,7 @@ export default function ChecklistPage() {
       <div className="w-full max-w-4xl mx-auto">
         <div className="text-center mb-8">
             <h1 className="text-4xl font-black uppercase"><span className="text-[#36a9e1]">Integra</span><span className="text-[#808285]">bus</span></h1>
-            <p className="text-[10px] font-black text-slate-400 tracking-[0.3em] mt-2">SISTEMA DE SEGURIDAD OPERACIONAL</p>
+            <p className="text-[10px] font-black text-slate-400 tracking-[0.3em] mt-2 uppercase">SISTEMA DE SEGURIDAD OPERACIONAL</p>
         </div>
 
         <Form {...form}>

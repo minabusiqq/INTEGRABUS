@@ -1,3 +1,5 @@
+'use client';
+
 /**
  * 🔒 SANITIZADOR GLOBAL DE DATOS FIRESTORE
  * Erradica el error 'indexOf' al convertir objetos de selectores y timestamps
@@ -16,8 +18,8 @@ export function sanitizeFirestoreData(data: any): any {
 
   if (typeof data === "object") {
     // Si es un objeto de selector (React-Select o Shadcn Select con objetos)
-    if ("value" in data && (typeof data.value === "string" || typeof data.value === "number")) {
-      return String(data.value);
+    if ("value" in data && typeof data.value === "string") {
+      return data.value;
     }
 
     // Si es un Timestamp de Firestore

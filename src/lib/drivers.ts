@@ -1,12 +1,12 @@
 'use client';
 
-import { ensureStringId } from './firestoreId';
+import { ensureStringId, safeId } from './firestoreId';
 import { safeAddDoc, safeUpdateDoc } from './firestoreSafe';
 import { doc, deleteDoc } from 'firebase/firestore';
 import { db } from './firebase';
 
 /**
- * 🔒 MOTOR DE CONDUCTORES - BLINDAJE ABSOLUTO
+ * 🔒 CRUD DE CONDUCTORES BLINDADO
  */
 export async function addDriver(dbInstance: any, driverData: any): Promise<string> {
   const payload = {
@@ -15,29 +15,28 @@ export async function addDriver(dbInstance: any, driverData: any): Promise<strin
     updatedAt: new Date()
   };
 
-  // Usamos el wrapper seguro que ya aplica sanitize y blindaje
   const docRef = await safeAddDoc("drivers", payload);
   return ensureStringId(docRef.id);
 }
 
 export async function updateDriver(dbInstance: any, id: any, data: any) {
-  const safeId = ensureStringId(id);
+  const safeDocId = ensureStringId(id);
   const payload = {
     ...data,
     updatedAt: new Date()
   };
   
-  return await safeUpdateDoc("drivers", safeId, payload);
+  return await safeUpdateDoc("drivers", safeDocId, payload);
 }
 
 export async function deleteDriver(dbInstance: any, id: any) {
-  const safeId = ensureStringId(id);
-  const docRef = doc(db, "drivers", safeId);
+  const safeDocId = ensureStringId(id);
+  const docRef = doc(db, "drivers", safeId(safeDocId));
   return await deleteDoc(docRef);
 }
 
 /**
- * Genera un archivo ZIP con todos los documentos del conductor.
+ * Descarga masiva de documentos en ZIP.
  */
 export async function downloadAllDriverDocsZip(driver: any) {
     const JSZip = (await import('jszip')).default;

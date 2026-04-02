@@ -1,8 +1,8 @@
 'use client';
 
 /**
- * 🏠 DASHBOARD DINÁMICO V200.0
- * Regla de Oro: Sincronización absoluta.
+ * 🏠 DASHBOARD DINÁMICO V300.0
+ * REGLA DE ORO: Sincronización absoluta.
  */
 
 export const dynamic = "force-dynamic";

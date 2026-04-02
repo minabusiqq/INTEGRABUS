@@ -14,12 +14,7 @@ export async function safeAddDoc(collectionName: string, data: any) {
   const cleanData = sanitizeFirestoreData(data);
   const colName = String(collectionName);
   
-  try {
-    return await addDoc(collection(db, colName), cleanData);
-  } catch (error: any) {
-    console.error(`🔴 Error en safeAddDoc (${colName}):`, error);
-    throw error;
-  }
+  return await addDoc(collection(db, colName), cleanData);
 }
 
 export async function safeUpdateDoc(
@@ -31,12 +26,7 @@ export async function safeUpdateDoc(
   const docId = ensureStringId(id);
   const colName = String(collectionName);
   
-  try {
-    return await updateDoc(doc(db, colName, docId), cleanData);
-  } catch (error: any) {
-    console.error(`🔴 Error en safeUpdateDoc (${colName}/${docId}):`, error);
-    throw error;
-  }
+  return await updateDoc(doc(db, colName, docId), cleanData);
 }
 
 export async function safeSetDoc(
@@ -49,10 +39,5 @@ export async function safeSetDoc(
   const docId = ensureStringId(id);
   const colName = String(collectionName);
 
-  try {
-    return await setDoc(doc(db, colName, docId), cleanData, options);
-  } catch (error: any) {
-    console.error(`🔴 Error en safeSetDoc (${colName}/${docId}):`, error);
-    throw error;
-  }
+  return await setDoc(doc(db, colName, docId), cleanData, options);
 }
