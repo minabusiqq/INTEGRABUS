@@ -1,10 +1,12 @@
+
 {
   "hosting": {
     "source": ".",
     "ignore": [
       "firebase.json",
       "**/.*",
-      "**/node_modules/**"
+      "**/node_modules/**",
+      "INTEGRABUS/**"
     ],
     "frameworksBackend": {
       "region": "us-central1"

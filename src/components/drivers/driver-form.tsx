@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useEffect } from 'react';
@@ -27,7 +28,6 @@ import { useFirestore } from '@/firebase/provider';
 import { useToast } from '@/hooks/use-toast';
 import { addDriver, updateDriver } from '@/lib/drivers';
 import { driverFormSchema } from '@/lib/schemas';
-import { ensureStringId } from '@/lib/firestoreId';
 
 export function DriverForm({ driver }: { driver?: any }) {
   const router = useRouter();
@@ -68,37 +68,20 @@ export function DriverForm({ driver }: { driver?: any }) {
   const { isSubmitting } = form.formState;
 
   async function onSubmit(formData: any) {
-    if (!firestore) {
-      toast({ variant: 'destructive', title: 'ERROR DE CONEXIÓN' });
-      return;
-    }
+    if (!firestore) return;
     
     try {
-      const cleanData = {
-        fullName: String(formData.fullName || "").toUpperCase().trim(),
-        rut: String(formData.rut || "").toUpperCase().trim(),
-        email: String(formData.email || "").toLowerCase().trim(),
-        address: String(formData.address || "").toUpperCase().trim(),
-        phone: String(formData.phone || "").trim(),
-        nationality: String(formData.nationality || "CHILENA").toUpperCase().trim(),
-        birthDate: formData.birthDate || null,
-        status: String(formData.status || "Disponible"),
-        sex: String(formData.sex || "Masculino"),
-      };
-
       if (driver?.id) {
-        const safeDocId = ensureStringId(driver.id);
-        await updateDriver(firestore, safeDocId, cleanData);
+        await updateDriver(driver.id, formData);
         toast({ title: 'CONDUCTOR ACTUALIZADO' });
       } else {
-        await addDriver(firestore, cleanData);
+        await addDriver(formData);
         toast({ title: 'CONDUCTOR REGISTRADO' });
       }
       
       router.push('/drivers');
       router.refresh();
     } catch (error: any) {
-      console.error('🔴 ERROR AL GUARDAR:', error);
       toast({ 
         variant: 'destructive', 
         title: 'ERROR AL GUARDAR', 
@@ -121,7 +104,7 @@ export function DriverForm({ driver }: { driver?: any }) {
             <FormField control={form.control} name="fullName" render={({ field }) => (
               <FormItem className="md:col-span-2">
                 <FormLabel className="text-[10px] font-black uppercase text-slate-500">Nombres y Apellidos</FormLabel>
-                <FormControl><Input className="h-12 uppercase font-bold border-2" {...field} autoComplete="name" /></FormControl>
+                <FormControl><Input className="h-12 uppercase font-bold border-2" {...field} /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
@@ -129,7 +112,7 @@ export function DriverForm({ driver }: { driver?: any }) {
             <FormField control={form.control} name="rut" render={({ field }) => (
               <FormItem>
                 <FormLabel className="text-[10px] font-black uppercase text-slate-500">RUT</FormLabel>
-                <FormControl><Input className="h-12 uppercase font-bold border-2" {...field} autoComplete="off" /></FormControl>
+                <FormControl><Input className="h-12 uppercase font-bold border-2" {...field} /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
@@ -137,7 +120,7 @@ export function DriverForm({ driver }: { driver?: any }) {
             <FormField control={form.control} name="email" render={({ field }) => (
               <FormItem>
                 <FormLabel className="text-[10px] font-black uppercase text-slate-500">Email</FormLabel>
-                <FormControl><Input type="email" className="h-12 border-2 font-bold" {...field} autoComplete="email" /></FormControl>
+                <FormControl><Input type="email" className="h-12 border-2 font-bold" {...field} /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
@@ -162,7 +145,7 @@ export function DriverForm({ driver }: { driver?: any }) {
             <FormField control={form.control} name="phone" render={({ field }) => (
               <FormItem>
                 <FormLabel className="text-[10px] font-black uppercase text-slate-500">Teléfono</FormLabel>
-                <FormControl><Input className="h-12 border-2 font-bold" {...field} autoComplete="tel" /></FormControl>
+                <FormControl><Input className="h-12 border-2 font-bold" {...field} /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />
@@ -170,7 +153,7 @@ export function DriverForm({ driver }: { driver?: any }) {
             <FormField control={form.control} name="birthDate" render={({ field }) => (
               <FormItem>
                 <FormLabel className="text-[10px] font-black uppercase text-slate-500">Fecha de Nacimiento</FormLabel>
-                <FormControl><Input type="date" className="h-12 border-2 font-bold" {...field} autoComplete="bday" /></FormControl>
+                <FormControl><Input type="date" className="h-12 border-2 font-bold" {...field} /></FormControl>
                 <FormMessage />
               </FormItem>
             )} />

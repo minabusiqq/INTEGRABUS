@@ -1,12 +1,13 @@
+
 'use client';
 
-import { ensureStringId } from './firestoreId';
-import { doc, deleteDoc, serverTimestamp, setDoc, updateDoc, collection, addDoc } from 'firebase/firestore';
+import { doc, deleteDoc, serverTimestamp, updateDoc, collection, addDoc } from 'firebase/firestore';
 import { db } from './firebase';
+import { safeId } from './safeId';
 
 /**
- * 🔒 CRUD DE CONDUCTORES BLINDADO V500.0
- * Regla de Oro: Datos purificados antes de tocar la base de datos (default).
+ * 🔒 CRUD DE CONDUCTORES BLINDADO
+ * Saneamiento total de datos antes de entrar a la base de datos.
  */
 export async function addDriver(data: any): Promise<string> {
   const payload = {
@@ -24,12 +25,12 @@ export async function addDriver(data: any): Promise<string> {
   };
 
   const docRef = await addDoc(collection(db, "drivers"), payload);
-  return ensureStringId(docRef.id);
+  return safeId(docRef.id);
 }
 
 export async function updateDriver(id: any, data: any) {
-  const safeDocId = ensureStringId(id);
-  if (!safeDocId) throw new Error("ID de conductor inválido para actualizar");
+  const docId = safeId(id);
+  if (!docId) throw new Error("ID de conductor inválido");
 
   const payload = {
     fullName: String(data.fullName || "").toUpperCase().trim(),
@@ -44,12 +45,11 @@ export async function updateDriver(id: any, data: any) {
     updatedAt: serverTimestamp()
   };
   
-  return await updateDoc(doc(db, "drivers", safeDocId), payload);
+  return await updateDoc(doc(db, "drivers", docId), payload);
 }
 
 export async function deleteDriver(id: any) {
-  const safeDocId = ensureStringId(id);
-  if (!safeDocId) return;
-  const docRef = doc(db, "drivers", safeDocId);
-  return await deleteDoc(docRef);
+  const docId = safeId(id);
+  if (!docId) return;
+  return await deleteDoc(doc(db, "drivers", docId));
 }
