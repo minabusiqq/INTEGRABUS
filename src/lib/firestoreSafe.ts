@@ -39,10 +39,11 @@ export function cleanFirestoreData(data: any) {
       // Caso: Objeto de selector React {label, value}
       if (value.value !== undefined) {
         clean[key] = String(value.value);
+      } else if (Array.isArray(value)) {
+        clean[key] = value;
       } else {
         // Para otros objetos, intentar stringify para evitar el error indexOf
         try {
-          // Si el objeto está vacío o no es serializable, evitamos romper
           clean[key] = JSON.stringify(value);
         } catch (e) {
           clean[key] = String(value);
@@ -76,10 +77,10 @@ export async function safeUpdateDoc(collectionName: string, id: string, data: an
 /**
  * 🛡️ SET DOCUMENTO SEGURO (CON MERGE)
  */
-export async function safeSetDoc(collectionName: string, id: string, data: any) {
+export async function safeSetDoc(collectionName: string, id: string, data: any, options = { merge: true }) {
   const cleanData = cleanFirestoreData(data);
   const docRef = doc(db, collectionName, String(id));
-  return await setDoc(docRef, cleanData, { merge: true });
+  return await setDoc(docRef, cleanData, options);
 }
 
 /**
