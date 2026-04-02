@@ -1,8 +1,8 @@
 'use client';
 
 /**
- * 🔒 GESTIÓN DE CONDUCTORES V11.0 - SINCRONIZACIÓN TOTAL
- * Corregido error 'indexOf' y error de importación lucide.
+ * 🔒 GESTIÓN DE CONDUCTORES V12.0 - SINCRONIZACIÓN TOTAL
+ * Corregido error 'indexOf' y error de importación lucide-react.
  * Forzado dinámico para reflejar cambios en Published inmediatamente.
  */
 
@@ -117,7 +117,7 @@ export default function DriversPage() {
                       {driver.fullName} | {driver.rut}
                     </SelectItem>
                   )) : (
-                    <div className="p-4 text-center text-xs font-bold text-muted-foreground uppercase">No hay registros en la base de datos (default)</div>
+                    <div className="p-4 text-center text-xs font-bold text-muted-foreground uppercase">No hay registros en la base de datos</div>
                   )}
                 </SelectContent>
               </Select>

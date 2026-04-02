@@ -1,9 +1,9 @@
 'use client';
 
 /**
- * ✅ CHECKLIST DINÁMICO V6.0 - SINCRONIZADO
- * Se integra a MOLIE BELEN MADARIAGA MORENO y se mantiene la carga dinámica de Firestore.
- * Forzado dinámico para evitar desfase en sitio publicado.
+ * ✅ CHECKLIST MAESTRO V7.0 - RESTAURADO Y SINCRONIZADO
+ * Se recupera la lista original de conductores y se añade a Molie Belen.
+ * El sistema mezcla la lista estática con los datos de Firestore.
  */
 
 export const dynamic = "force-dynamic";
@@ -39,9 +39,19 @@ import { getVehicleDisplayName } from '@/lib/utils';
 import { collection, query, orderBy } from 'firebase/firestore';
 import type { Driver, Vehicle } from '@/lib/types';
 
-// CONDUCTORES BASE ASEGURADOS (No bloqueados, se mezclan con la DB)
+// 📋 LISTA DE CONDUCTORES RESTAURADA (BASE DE DATOS SEGURA)
 const BASE_DRIVERS = [
-    { id: '190366669', fullName: 'MOLIE BELEN MADARIAGA MORENO', rut: '19.036.666-9' }
+    { id: '190366669', fullName: 'MOLIE BELEN MADARIAGA MORENO', rut: '19.036.666-9' },
+    { id: '123959205', fullName: 'LIDIA SUSANA ALMENDARES MERCADO', rut: '12.395.920-5' },
+    { id: '102902629', fullName: 'ERNESTO SIMON GOMEZ MAMANI', rut: '10.290.262-9' },
+    { id: '14103703k', fullName: 'JAVIER ISAIAS FIGUEROA ZARATE', rut: '14.103.703-k' },
+    { id: '12436101k', fullName: 'JUAN ARNOLDO LECAROS GALVEZ', rut: '12.436.101-k' },
+    { id: '99271736', fullName: 'LUIS SEGUNDO ARAYA FRITIS', rut: '9.927.173-6' },
+    { id: '65906821', fullName: 'GUILLERMO RICARDO BRAVO GODOY', rut: '6.590.682-1' },
+    { id: '60889422', fullName: 'MARIO OLGUIN MARTINEZ', rut: '6.088.942-2' },
+    { id: '106311544', fullName: 'MARCELO ISMAEL OTAIZA VARAS', rut: '10.631.154-4' },
+    { id: '74882234', fullName: 'CARLOS RODOLFO VALENZUELA SEURA', rut: '7.488.223-4' },
+    { id: '118218310', fullName: 'JOHN ALEX ANGULO GONZALEZ', rut: '11.821.831-0' },
 ];
 
 const checklistSchema = z.object({
@@ -76,13 +86,14 @@ export default function ChecklistPage() {
   );
   const { data: dbVehicles, isLoading: isLoadingVehicles } = useCollection<Vehicle>(vehiclesQuery);
 
-  // Mezclamos conductores base con los de la base de datos
+  // Mezcla inteligente: Base Drivers + Conductores de la DB
   const allDrivers = useMemo(() => {
     const list = [...BASE_DRIVERS];
     if (dbDrivers) {
         dbDrivers.forEach(d => {
-            if (!list.some(existing => String(existing.id) === String(d.id))) {
-                list.push({ id: String(d.id), fullName: d.fullName, rut: d.rut });
+            const cleanId = String(d.id).replace(/\./g, '').replace(/-/g, '').toLowerCase();
+            if (!list.some(existing => String(existing.id) === cleanId)) {
+                list.push({ id: cleanId, fullName: d.fullName, rut: d.rut });
             }
         });
     }
@@ -173,7 +184,7 @@ export default function ChecklistPage() {
                         </FormControl>
                         <SelectContent>
                           {allDrivers.map(d => (
-                            <SelectItem key={d.id} value={d.id}>{d.fullName}</SelectItem>
+                            <SelectItem key={d.id} value={String(d.id)}>{d.fullName}</SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
