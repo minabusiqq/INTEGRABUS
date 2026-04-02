@@ -4,8 +4,9 @@ import { serverTimestamp, Timestamp } from 'firebase/firestore';
 import { safeAddDoc, safeUpdateDoc, safeDeleteDoc } from './firestoreSafe';
 
 /**
- * 🔒 GESTIÓN DE CHECKLIST BLINDADA
+ * CHECKLIST MODULE - BLINDADO
  */
+
 export async function addChecklist({ db: _unused, checklistData }: { db: any, checklistData: any }): Promise<string> {
   const payload = {
     ...checklistData,
@@ -20,7 +21,7 @@ export async function addChecklist({ db: _unused, checklistData }: { db: any, ch
   return String(docRef.id);
 }
 
-export async function approveChecklist(db: any, id: string, approverName: string, approverRut: string) {
+export async function approveChecklist(db_unused: any, id: string, approverName: string, approverRut: string) {
   const updateData = {
     status: 'approved',
     approvedBy: String(approverName),
@@ -31,7 +32,7 @@ export async function approveChecklist(db: any, id: string, approverName: string
   await safeUpdateDoc('checklists', String(id), updateData);
 }
 
-export async function rejectChecklist(db: any, id: string, reason: string) {
+export async function rejectChecklist(db_unused: any, id: string, reason: string) {
   const updateData = {
     status: 'rejected',
     rejectionReason: String(reason),
@@ -41,6 +42,6 @@ export async function rejectChecklist(db: any, id: string, reason: string) {
   await safeUpdateDoc('checklists', String(id), updateData);
 }
 
-export async function deleteChecklist(db: any, id: string) {
+export async function deleteChecklist(db_unused: any, id: string) {
   await safeDeleteDoc('checklists', String(id));
 }

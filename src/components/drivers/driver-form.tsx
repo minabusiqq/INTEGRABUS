@@ -27,20 +27,6 @@ import { useToast } from '@/hooks/use-toast';
 import { addDriver, updateDriver } from '@/lib/drivers';
 import { driverFormSchema } from '@/lib/schemas';
 
-/** 🛡️ FUNCIÓN DE NORMALIZACIÓN EXTRA */
-function normalizeForm(data: any) {
-  const clean: any = {};
-  for (const key in data) {
-    const v = data[key];
-    if (v && typeof v === "object" && v.value !== undefined) {
-      clean[key] = String(v.value);
-    } else {
-      clean[key] = v;
-    }
-  }
-  return clean;
-}
-
 export function DriverForm({ driver }: { driver?: any }) {
   const router = useRouter();
   const { toast } = useToast();
@@ -79,13 +65,12 @@ export function DriverForm({ driver }: { driver?: any }) {
   const { isSubmitting } = form.formState;
 
   async function onSubmit(data: any) {
-    const payload = normalizeForm(data);
     try {
       if (driver?.id) {
-        await updateDriver(driver.id, payload);
+        await updateDriver(driver.id, data);
         toast({ title: 'CONDUCTOR ACTUALIZADO' });
       } else {
-        await addDriver(payload);
+        await addDriver(data);
         toast({ title: 'CONDUCTOR REGISTRADO' });
       }
       

@@ -96,7 +96,7 @@ export async function deleteFuelLog(
   await safeDeleteDoc(`vehicles/${safeVehicleId}/fuelLogs`, logToDelete.id);
 }
 
-export async function getLastMileage(_db: any, vehicleId: string): Promise<number | null> {
+export async function getLastMileage(_db_unused: any, vehicleId: string): Promise<number | null> {
   const fuelLogsRef = collection(db, 'vehicles', String(vehicleId), 'fuelLogs');
   const q = query(fuelLogsRef, orderBy('timestamp', 'desc'), limit(1));
   const querySnapshot = await getDocs(q);
