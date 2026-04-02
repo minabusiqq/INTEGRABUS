@@ -26,6 +26,7 @@ export function useCollection<T = any>(query: Query<DocumentData> | null | undef
 
     setIsLoading(true);
 
+    // REGLA: Usar onSnapshot directamente sin intentar leer query.path (causa indexOf error)
     const unsubscribe = onSnapshot(query, (snapshot: QuerySnapshot<DocumentData>) => {
       const result = snapshot.docs.map((doc) => ({
         ...(doc.data() as T),

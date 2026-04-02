@@ -6,7 +6,7 @@
  * Erradica el error "TypeError: n.indexOf is not a function".
  */
 export function ensureStringId(id: any): string {
-  if (!id) return "";
+  if (id === null || id === undefined) return "";
 
   if (typeof id === "string") return id.trim();
 
@@ -14,5 +14,7 @@ export function ensureStringId(id: any): string {
     return String(id.id).trim();
   }
 
-  return String(id).trim();
+  const final = String(id).trim();
+  // Evitar que el objeto entero se convierta en la cadena "[object Object]"
+  return final === "[object Object]" ? "" : final;
 }

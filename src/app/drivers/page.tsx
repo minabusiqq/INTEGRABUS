@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * 🔒 GESTIÓN DE CONDUCTORES - REGLA DE ORO V500.0
+ * 🔒 GESTIÓN DE CONDUCTORES - REGLA DE ORO V600.0
  * Sincronización espejo total mediante force-dynamic.
  */
 export const dynamic = "force-dynamic";
@@ -13,7 +13,7 @@ import { PageShell } from '@/components/page-shell';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { PlusCircle, Pencil, Trash2, Loader2, User, Search, FileArchive } from 'lucide-react';
+import { PlusCircle, Pencil, Trash2, Loader2, User, FileArchive } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { useState, useMemo } from 'react';
@@ -27,6 +27,7 @@ export default function DriversPage() {
   const { toast } = useToast();
   const [selectedDriverId, setSelectedDriverId] = useState<string | null>(null);
   
+  // Consulta directa a la DB (default) sin caché
   const driversQuery = useMemoFirebase(
     () => (firestore ? query(collection(db, 'drivers'), orderBy('fullName')) : null),
     [firestore]
@@ -40,7 +41,7 @@ export default function DriversPage() {
   }, [drivers, selectedDriverId]);
 
   const handleDelete = async () => {
-    if (!firestore || !selectedDriverId) return;
+    if (!selectedDriverId) return;
     try {
       await deleteDoc(doc(db, "drivers", selectedDriverId));
       toast({ title: 'CONDUCTOR ELIMINADO' });
@@ -63,14 +64,14 @@ export default function DriversPage() {
       }
     >
       <div className="px-4 sm:px-6 lg:px-8 space-y-6 pb-20">
-        <Card className="shadow-xl">
+        <Card className="shadow-xl border-t-4 border-t-primary">
           <CardHeader className="bg-slate-50/80 border-b">
-            <CardTitle className="text-[10px] font-black uppercase text-slate-500">Listado Maestro de Personal</CardTitle>
+            <CardTitle className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Listado Maestro de Personal</CardTitle>
           </CardHeader>
           <CardContent className="pt-6">
-            {isLoading ? <Loader2 className="animate-spin h-8 w-8 text-primary mx-auto" /> : (
+            {isLoading ? <div className="flex justify-center"><Loader2 className="animate-spin h-8 w-8 text-primary" /></div> : (
               <Select onValueChange={setSelectedDriverId} value={selectedDriverId || ''}>
-                <SelectTrigger className="h-14 font-bold border-2">
+                <SelectTrigger className="h-14 font-bold border-2 text-primary">
                   <SelectValue placeholder="SELECCIONE UN CONDUCTOR PARA GESTIONAR..." />
                 </SelectTrigger>
                 <SelectContent>
@@ -89,13 +90,13 @@ export default function DriversPage() {
           <div className="animate-in fade-in zoom-in-95 duration-300">
             <DriverDetails driver={selectedDriver} />
             <div className="mt-6 flex flex-wrap items-center gap-3 p-6 bg-slate-900 rounded-xl shadow-xl">
-              <Button asChild className="h-12 px-8 font-black uppercase text-xs bg-blue-600">
+              <Button asChild className="h-12 px-8 font-black uppercase text-xs bg-blue-600 hover:bg-blue-700">
                 <Link href={`/archivo-maestro/conductores/${selectedDriver.id}`}>
                   <FileArchive className="mr-2 h-5 w-5" /> EXPEDIENTE DIGITAL
                 </Link>
               </Button>
-              <Button variant="outline" asChild className="h-12 px-8 font-black uppercase text-xs text-white border-2">
-                <Link href={`/drivers/edit/${selectedDriver.id}`}><Pencil className="mr-2 h-4 w-4" /> EDITAR</Link>
+              <Button variant="outline" asChild className="h-12 px-8 font-black uppercase text-xs text-white border-2 hover:bg-white hover:text-black">
+                <Link href={`/drivers/edit/${selectedDriver.id}`}><Pencil className="mr-2 h-4 w-4" /> EDITAR DATOS</Link>
               </Button>
               <div className="flex-1" />
               <AlertDialog>
@@ -103,8 +104,8 @@ export default function DriversPage() {
                 <AlertDialogContent>
                   <AlertDialogHeader><AlertDialogTitle className="font-black text-red-600">¿BORRAR REGISTRO?</AlertDialogTitle></AlertDialogHeader>
                   <AlertDialogFooter>
-                    <AlertDialogCancel>CANCELAR</AlertDialogCancel>
-                    <AlertDialogAction onClick={handleDelete} className="bg-red-600 font-black">BORRAR AHORA</AlertDialogAction>
+                    <AlertDialogCancel className="font-bold uppercase text-xs">CANCELAR</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleDelete} className="bg-red-600 font-black text-xs">BORRAR AHORA</AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
               </AlertDialog>
@@ -112,8 +113,8 @@ export default function DriversPage() {
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center py-32 border-2 border-dashed rounded-2xl opacity-40">
-            <User className="h-16 w-16 mb-4" />
-            <p className="font-black uppercase tracking-widest text-[10px]">Seleccione un perfil para operar</p>
+            <User className="h-16 w-16 mb-4 text-slate-300" />
+            <p className="font-black uppercase tracking-widest text-[10px] text-slate-400">Seleccione un perfil para operar</p>
           </div>
         )}
       </div>
