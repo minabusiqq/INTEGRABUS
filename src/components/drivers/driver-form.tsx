@@ -64,8 +64,8 @@ export function DriverForm({ driver }: { driver?: any }) {
     if (!firestore) {
       toast({ 
         variant: 'destructive', 
-        title: 'SISTEMA EN ESPERA', 
-        description: 'La base de datos aún se está conectando. Por favor, espere 2 segundos y vuelva a intentar.' 
+        title: 'SISTEMA NO SINCRONIZADO', 
+        description: 'Esperando conexión con la base de datos (default)...' 
       });
       return;
     }
@@ -73,40 +73,32 @@ export function DriverForm({ driver }: { driver?: any }) {
     try {
       if (driver?.id) {
         await updateDriver(firestore, String(driver.id), values);
-        toast({ title: 'CONDUCTOR ACTUALIZADO' });
+        toast({ title: 'DATOS ACTUALIZADOS' });
       } else {
         await addDriver(firestore, values);
-        toast({ title: 'CONDUCTOR REGISTRADO EXITOSAMENTE' });
+        toast({ title: 'CONDUCTOR REGISTRADO EN DB (DEFAULT)' });
       }
       
       router.push('/drivers');
       router.refresh();
     } catch (error: any) {
-      console.error('🔴 ERROR CRÍTICO:', error);
+      console.error('🔴 ERROR CRÍTICO FORMULARIO:', error);
       toast({ 
         variant: 'destructive', 
-        title: 'ERROR DE GUARDADO', 
-        description: 'No se pudo procesar el registro. Verifique que todos los campos sean válidos.' 
+        title: 'ERROR DE COMUNICACIÓN', 
+        description: 'El SDK de Firebase rechazó la operación. Revisa la consola.' 
       });
     }
   }
 
   return (
     <Form {...form}>
-      {!firestore && (
-        <Alert variant="destructive" className="mb-6">
-          <AlertCircle className="h-4 w-4" />
-          <AlertDescription>
-            Conectando con la base de datos maestra... Por favor espere.
-          </AlertDescription>
-        </Alert>
-      )}
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        <Card className="border-t-4 border-t-primary shadow-2xl">
+        <Card className="border-t-4 border-t-primary shadow-xl">
           <CardHeader className="bg-slate-50/50">
             <CardTitle className="text-xl font-black uppercase flex items-center gap-2">
               <UserPlus className="h-5 w-5 text-primary" />
-              REGISTRO DE PERSONAL OPERATIVO
+              DATOS MAESTROS DEL CONDUCTOR
             </CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-6">
@@ -115,9 +107,9 @@ export function DriverForm({ driver }: { driver?: any }) {
                 <FormLabel className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Nombres y Apellidos</FormLabel>
                 <FormControl>
                   <Input 
-                    className="h-12 uppercase font-bold border-2 focus:border-primary" 
+                    className="h-12 uppercase font-bold border-2" 
                     autoComplete="name"
-                    placeholder="EJ: JUAN PÉREZ GÓMEZ"
+                    placeholder="NOMBRE COMPLETO"
                     {...field} 
                   />
                 </FormControl>
@@ -127,10 +119,10 @@ export function DriverForm({ driver }: { driver?: any }) {
             
             <FormField control={form.control} name="rut" render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-[10px] font-black uppercase text-slate-500 tracking-widest">RUT (ID)</FormLabel>
+                <FormLabel className="text-[10px] font-black uppercase text-slate-500 tracking-widest">RUT / DNI</FormLabel>
                 <FormControl>
                   <Input 
-                    className="h-12 uppercase font-bold border-2 focus:border-primary" 
+                    className="h-12 uppercase font-bold border-2" 
                     autoComplete="off"
                     placeholder="12.345.678-9"
                     {...field} 
@@ -142,11 +134,11 @@ export function DriverForm({ driver }: { driver?: any }) {
 
             <FormField control={form.control} name="email" render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-[10px] font-black uppercase text-slate-500 tracking-widest">E-Mail</FormLabel>
+                <FormLabel className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Correo Electrónico</FormLabel>
                 <FormControl>
                   <Input 
                     type="email" 
-                    className="h-12 border-2 focus:border-primary" 
+                    className="h-12 border-2" 
                     autoComplete="email"
                     placeholder="correo@ejemplo.com"
                     {...field} 
@@ -158,12 +150,12 @@ export function DriverForm({ driver }: { driver?: any }) {
 
             <FormField control={form.control} name="address" render={({ field }) => (
               <FormItem className="md:col-span-2">
-                <FormLabel className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Domicilio Particular</FormLabel>
+                <FormLabel className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Dirección de Domicilio</FormLabel>
                 <FormControl>
                   <Input 
-                    className="h-12 border-2 focus:border-primary" 
+                    className="h-12 border-2" 
                     autoComplete="street-address"
-                    placeholder="Dirección completa"
+                    placeholder="CALLE, NÚMERO, CIUDAD"
                     {...field} 
                   />
                 </FormControl>
@@ -173,10 +165,10 @@ export function DriverForm({ driver }: { driver?: any }) {
 
             <FormField control={form.control} name="phone" render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Teléfono de Contacto</FormLabel>
+                <FormLabel className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Teléfono Movil</FormLabel>
                 <FormControl>
                   <Input 
-                    className="h-12 border-2 focus:border-primary" 
+                    className="h-12 border-2" 
                     autoComplete="tel"
                     placeholder="+56 9 ..."
                     {...field} 
@@ -192,7 +184,7 @@ export function DriverForm({ driver }: { driver?: any }) {
                 <FormControl>
                   <Input 
                     type="date" 
-                    className="h-12 border-2 focus:border-primary" 
+                    className="h-12 border-2" 
                     autoComplete="bday"
                     {...field} 
                   />
@@ -203,15 +195,15 @@ export function DriverForm({ driver }: { driver?: any }) {
           </CardContent>
         </Card>
 
-        <div className="flex justify-end gap-4">
+        <div className="flex justify-end gap-4 pb-10">
           <Button type="button" variant="outline" onClick={() => router.back()} className="h-12 px-8 font-bold border-2">CANCELAR</Button>
           <Button 
             type="submit" 
             disabled={isSubmitting || !firestore} 
-            className="h-12 px-10 font-black shadow-lg bg-primary text-white hover:scale-105 transition-transform"
+            className="h-12 px-10 font-black bg-primary text-white shadow-lg hover:scale-105 transition-transform"
           >
             {isSubmitting ? <Loader className="animate-spin mr-2" /> : <Save className="mr-2 h-4 w-4" />}
-            CONFIRMAR Y GUARDAR
+            GUARDAR REGISTRO
           </Button>
         </div>
       </form>

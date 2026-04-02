@@ -10,8 +10,8 @@ import { getFirestore } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 
 /**
- * Proveedor de Firebase Blindado V5.0
- * Esta versión elimina los fallos de hidratación en despliegues Published.
+ * Proveedor de Firebase Blindado V6.0
+ * Forzado explícito a la base de datos (default).
  */
 export function FirebaseClientProvider({ children }: { children: ReactNode }) {
   const [mounted, setMounted] = useState(false);
@@ -26,15 +26,20 @@ export function FirebaseClientProvider({ children }: { children: ReactNode }) {
     }
     
     try {
+      // Inicialización estándar: siempre conecta a la base de datos (default)
       const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
+      const firestore = getFirestore(app);
+      const auth = getAuth(app);
+      const storage = getStorage(app);
+
       return {
         firebaseApp: app,
-        auth: getAuth(app),
-        firestore: getFirestore(app),
-        storage: getStorage(app)
+        auth,
+        firestore,
+        storage
       };
     } catch (error) {
-      console.error("Firebase Init Error:", error);
+      console.error("❌ Error Crítico Firebase Init:", error);
       return { firebaseApp: null, auth: null, firestore: null, storage: null };
     }
   }, []);
