@@ -5,7 +5,7 @@ import { safeAddDoc, safeUpdateDoc, safeDeleteDoc } from './firestoreSafe';
 
 /**
  * 🔒 MÓDULO CONDUCTORES BLINDADO
- * Uso exclusivo de wrappers seguros para evitar errores de tipo e IDs.
+ * Uso exclusivo de wrappers seguros para evitar el error indexOf.
  */
 
 export async function addDriver(data: any): Promise<string> {

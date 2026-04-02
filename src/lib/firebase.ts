@@ -6,7 +6,7 @@ import { firebaseConfig } from "@/firebase/config";
 
 /**
  * 🔒 NÚCLEO DE CONEXIÓN UNIFICADO
- * Instancia maestra vinculada físicamente a las credenciales oficiales.
+ * Inyección directa de credenciales para evitar fallos de API Key en Published.
  */
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 
