@@ -10,20 +10,23 @@ import {
 
 type WithId<T> = T & { id: string };
 
-export function useDoc<T = any>(memoizedDocRef: DocumentReference<DocumentData> | null | undefined) {
+/**
+ * Hook de Documento Blindado V4.0
+ * Garantiza que el ID sea siempre una cadena para evitar fallos de hidratación.
+ */
+export function useDoc<T = any>(docRef: DocumentReference<DocumentData> | null | undefined) {
   const [data, setData] = useState<WithId<T> | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    if (!memoizedDocRef) {
+    if (!docRef) {
       setData(null);
       setIsLoading(false);
       return;
     }
 
-    const unsubscribe = onSnapshot(memoizedDocRef, (snapshot: DocumentSnapshot<DocumentData>) => {
+    const unsubscribe = onSnapshot(docRef, (snapshot: DocumentSnapshot<DocumentData>) => {
       if (snapshot.exists()) {
-        // REGLA CRITICA: ID forzado a String en la fuente para evitar indexOf error
         setData({ 
           ...(snapshot.data() as T), 
           id: String(snapshot.id) 
@@ -33,12 +36,12 @@ export function useDoc<T = any>(memoizedDocRef: DocumentReference<DocumentData> 
       }
       setIsLoading(false);
     }, (error) => {
-      console.error("useDoc Error:", error);
+      console.error("Critical Firestore Document Error:", error);
       setIsLoading(false);
     });
 
     return () => unsubscribe();
-  }, [memoizedDocRef]);
+  }, [docRef]);
 
   return { data, isLoading };
 }

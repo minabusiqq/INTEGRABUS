@@ -26,40 +26,18 @@ import {
   Gauge,
   FileText,
   Presentation,
-  Users,
+  Users, // Importación corregida para evitar ReferenceError
 } from 'lucide-react';
 import Link from 'next/link';
 import { UserNav } from '@/components/user-nav';
 import { usePathname } from 'next/navigation';
-import { type ReactNode, useState, useEffect } from 'react';
+import { type ReactNode } from 'react';
 import { PageHeaderWave } from '@/components/ui/page-header-wave';
 import { ClientOnly } from '@/components/client-only';
 import { useSettings } from '@/firebase/settings-provider';
 import { SelfDestruct } from '@/components/admin/self-destruct';
 
-function UIErrorBoundary({ children }: { children: ReactNode }) {
-  const [hasError, setHasError] = useState(false);
-  useEffect(() => {
-    const handleError = (e: ErrorEvent) => {
-      if (e.message.includes('ChunkLoadError')) setHasError(true);
-    };
-    window.addEventListener('error', handleError);
-    return () => window.removeEventListener('error', handleError);
-  }, []);
-
-  if (hasError) {
-    return (
-      <div className="flex h-screen items-center justify-center bg-slate-50 p-4 text-center">
-        <div className="max-w-md bg-white p-8 rounded-xl shadow-lg border-t-4 border-red-600">
-          <h2 className="text-xl font-black mb-4 uppercase">Error de Sistema</h2>
-          <p className="text-sm text-slate-600 mb-6">Se detectó un fallo al cargar los recursos.</p>
-          <button onClick={() => window.location.reload()} className="bg-primary text-white px-6 py-2 rounded font-bold uppercase text-xs tracking-widest">Reintentar</button>
-        </div>
-      </div>
-    );
-  }
-  return children;
-}
+const PUBLIC_PATHS = ['/login', '/signup', '/checklist'];
 
 export function LayoutClient({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -79,7 +57,7 @@ export function LayoutClient({ children }: { children: ReactNode }) {
   }
 
   return (
-    <UIErrorBoundary>
+    <>
         <Sidebar className='hide-on-print'>
             <SidebarHeader>
                 <div className="flex items-center justify-center p-4">
@@ -97,6 +75,7 @@ export function LayoutClient({ children }: { children: ReactNode }) {
                 </SidebarMenuButton>
                 </SidebarMenuItem>
 
+                {/* MÓDULO CONDUCTORES - NIVEL SUPERIOR */}
                 <SidebarMenuItem>
                   <SidebarMenuButton asChild>
                     <Link href="/drivers" prefetch={false} onClick={handleLinkClick}>
@@ -227,7 +206,7 @@ export function LayoutClient({ children }: { children: ReactNode }) {
             </SidebarMenu>
             </SidebarContent>
             <SidebarFooter>
-                <div className='relative z-10 p-2 text-center text-xs text-sidebar-foreground/50'>
+                <div className='relative z-10 p-2 text-center text-xs text-sidebar-foreground/50 font-black uppercase tracking-widest'>
                     IntegraBus | MinaBus @2025
                 </div>
             </SidebarFooter>
@@ -248,12 +227,10 @@ export function LayoutClient({ children }: { children: ReactNode }) {
             <div className="flex-grow">
               <main>{children}</main>
             </div>
-            <footer className="w-full py-4 text-center text-xs text-muted-foreground font-sans">
-                IntegraBus | MinaBus Todos los derechos reservados 2025@
+            <footer className="w-full py-4 text-center text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">
+                IntegraBus | Sistema creado por MinaBus Todos los derechos reservados 2025@
             </footer>
         </SidebarInset>
-    </UIErrorBoundary>
+    </>
   );
 }
-
-const PUBLIC_PATHS = ['/login', '/signup', '/checklist'];

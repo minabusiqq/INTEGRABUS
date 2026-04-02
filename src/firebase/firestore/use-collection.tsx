@@ -11,8 +11,8 @@ import {
 export type WithId<T> = T & { id: string };
 
 /**
- * Hook de Colección Blindado.
- * Asegura la inyección del ID del documento como STRING para evitar error indexOf.
+ * Hook de Colección Blindado V4.0
+ * Inyecta forzosamente el ID como String en la fuente para prevenir errores de SDK.
  */
 export function useCollection<T = any>(query: Query<DocumentData> | null | undefined) {
   const [data, setData] = useState<WithId<T>[] | null>(null);
@@ -26,9 +26,9 @@ export function useCollection<T = any>(query: Query<DocumentData> | null | undef
     }
 
     const unsubscribe = onSnapshot(query, (snapshot: QuerySnapshot<DocumentData>) => {
-      // PARCHE FIRESTORE OBLIGATORIO: Inyección de ID forzado a String
       const result = snapshot.docs.map((doc) => {
         const docData = doc.data() as T;
+        // REGLA DE ORO: ID forzado a String absoluto
         return {
           ...docData,
           id: String(doc.id),
@@ -38,7 +38,7 @@ export function useCollection<T = any>(query: Query<DocumentData> | null | undef
       setData(result);
       setIsLoading(false);
     }, (error) => {
-      console.error("Firestore UseCollection Error:", error);
+      console.error("Critical Firestore Collection Error:", error);
       setIsLoading(false);
     });
 
