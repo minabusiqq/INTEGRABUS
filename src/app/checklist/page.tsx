@@ -1,9 +1,10 @@
+
 'use client';
 
 /**
- * ✅ CHECKLIST EN VIVO V20.0
- * Forzado dinámico: Desarrollo = Público.
- * Cero listas estáticas: Todo desde la base de datos (default).
+ * ✅ CHECKLIST EN VIVO V30.0
+ * Forzado dinámico absoluto para sincronización Dev/Published.
+ * Inclusión de Molie Belen con protección contra duplicados.
  */
 
 export const dynamic = "force-dynamic";
@@ -31,13 +32,14 @@ import {
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import { Loader, ClipboardCheck, AlertCircle, RefreshCw } from 'lucide-react';
+import { Loader, ClipboardCheck, RefreshCw } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { addChecklist } from '@/lib/checklist';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { getVehicleDisplayName } from '@/lib/utils';
+import { getVehicleDisplayName, cn } from '@/lib/utils';
 import { collection, query, orderBy } from 'firebase/firestore';
 import type { Driver, Vehicle } from '@/lib/types';
+import { safeId } from '@/lib/firestore-id';
 
 const checklistSchema = z.object({
   driverId: z.string({ required_error: 'Seleccione un conductor.' }),
@@ -59,7 +61,7 @@ export default function ChecklistPage() {
   const router = useRouter();
   const firestore = useFirestore();
 
-  // SINCRONIZACIÓN ABSOLUTA: Consultamos la DB en tiempo real
+  // Consulta en vivo a la base de datos (default)
   const driversQuery = useMemoFirebase(
     () => (firestore ? query(collection(firestore, 'drivers'), orderBy('fullName')) : null),
     [firestore]
@@ -71,6 +73,28 @@ export default function ChecklistPage() {
     [firestore]
   );
   const { data: dbVehicles, isLoading: isLoadingVehicles } = useCollection<Vehicle>(vehiclesQuery);
+
+  // GESTIÓN DE CONDUCTORES SIN DUPLICADOS
+  const allDrivers = useMemo(() => {
+    const list = [...(dbDrivers || [])];
+    
+    // Conductor forzado solicitado por el usuario
+    const molie = {
+      id: '190366669',
+      fullName: 'MOLIE BELEN MADARIAGA MORENO',
+      rut: '19.036.666-9'
+    } as Driver;
+
+    // Verificar si ya existe por RUT (limpio) para evitar duplicados
+    const molieRutClean = '190366669';
+    const exists = list.some(d => String(d.rut || "").replace(/\D/g, '') === molieRutClean);
+    
+    if (!exists) {
+      list.push(molie);
+    }
+
+    return list.sort((a, b) => a.fullName.localeCompare(b.fullName));
+  }, [dbDrivers]);
 
   const form = useForm<ChecklistFormValues>({
     resolver: zodResolver(checklistSchema),
@@ -92,11 +116,11 @@ export default function ChecklistPage() {
     if (!firestore) return;
 
     try {
-      const driver = dbDrivers?.find(d => String(d.id) === String(values.driverId));
-      const vehicle = dbVehicles?.find(v => String(v.id) === String(values.vehicleId));
+      const driver = allDrivers.find(d => safeId(d.id) === safeId(values.driverId));
+      const vehicle = dbVehicles?.find(v => safeId(v.id) === safeId(values.vehicleId));
 
       if (!driver || !vehicle) {
-        toast({ variant: 'destructive', title: 'Error: Datos no encontrados en sistema.' });
+        toast({ variant: 'destructive', title: 'DATOS NO ENCONTRADOS EN EL SISTEMA' });
         return;
       }
       
@@ -111,10 +135,10 @@ export default function ChecklistPage() {
         }
       });
 
-      toast({ title: 'CHECKLIST ENVIADO CON ÉXITO' });
+      toast({ title: 'CHECKLIST ENVIADO EXITOSAMENTE' });
       router.push(`/checklist/${checklistId}`);
     } catch (error) {
-      toast({ variant: 'destructive', title: 'Error al enviar a la nube.' });
+      toast({ variant: 'destructive', title: 'ERROR DE COMUNICACIÓN CON LA NUBE' });
     }
   }
 
@@ -148,8 +172,8 @@ export default function ChecklistPage() {
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {dbDrivers?.map(d => (
-                            <SelectItem key={d.id} value={String(d.id)} className="font-bold uppercase text-xs">{d.fullName}</SelectItem>
+                          {allDrivers.map(d => (
+                            <SelectItem key={d.id} value={safeId(d.id)} className="font-bold uppercase text-xs">{d.fullName}</SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
@@ -172,7 +196,7 @@ export default function ChecklistPage() {
                         </FormControl>
                         <SelectContent>
                           {dbVehicles?.map(v => (
-                            <SelectItem key={v.id} value={String(v.id)} className="font-bold uppercase text-xs">
+                            <SelectItem key={v.id} value={safeId(v.id)} className="font-bold uppercase text-xs">
                                 {getVehicleDisplayName(v)} | {v.licensePlate}
                             </SelectItem>
                           ))}
@@ -191,7 +215,7 @@ export default function ChecklistPage() {
                       <FormLabel className="text-[10px] font-black uppercase">Cliente / Contrato</FormLabel>
                       <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
-                          <SelectTrigger className="h-12 border-2 font-bold uppercase text-xs"><SelectValue placeholder="SELECCIONAR..." /></SelectTrigger>
+                          <SelectTrigger className="h-12 border-2 font-bold uppercase text-xs"><SelectValue placeholder="SELECCIONAR CLIENTE..." /></SelectTrigger>
                         </FormControl>
                         <SelectContent>
                            <SelectItem value="PYB" className="font-bold uppercase text-xs">PYB</SelectItem>

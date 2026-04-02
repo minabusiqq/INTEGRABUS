@@ -1,9 +1,10 @@
+
 'use client';
 
 /**
- * 🔒 GESTIÓN DE CONDUCTORES V20.0
+ * 🔒 GESTIÓN DE CONDUCTORES V30.0
  * Sincronización absoluta con la base de datos (default).
- * Eliminación definitiva del error de tipos y errores de importación.
+ * Forzado dinámico para evitar desincronización Published.
  */
 
 export const dynamic = "force-dynamic";
@@ -72,18 +73,19 @@ export default function DriversPage() {
   const handleDelete = async () => {
     if (!firestore || !selectedDriverId) return;
     try {
-      await deleteDoc(doc(firestore, "drivers", safeId(selectedDriverId)));
+      const docId = safeId(selectedDriverId);
+      await deleteDoc(doc(firestore, "drivers", docId));
       toast({ title: 'CONDUCTOR ELIMINADO' });
       setSelectedDriverId(null);
     } catch (e) {
-      toast({ variant: 'destructive', title: 'FALLO AL ELIMINAR' });
+      toast({ variant: 'destructive', title: 'FALLO AL ELIMINAR REGISTRO' });
     }
   };
 
   return (
     <PageShell
       pageTitle="Gestión de Conductores"
-      description="Base de datos maestra sincronizada en tiempo real."
+      description="Base de datos maestra sincronizada en tiempo real con la nube."
       action={
         <Button asChild className="font-black uppercase text-[10px] h-10 px-6 bg-primary text-white shadow-lg">
           <Link href="/drivers/new">
@@ -116,7 +118,7 @@ export default function DriversPage() {
                       {driver.fullName} | {driver.rut}
                     </SelectItem>
                   )) : (
-                    <div className="p-4 text-center text-xs font-bold text-muted-foreground uppercase">No hay registros</div>
+                    <div className="p-4 text-center text-xs font-bold text-muted-foreground uppercase">No hay registros cargados</div>
                   )}
                 </SelectContent>
               </Select>
@@ -153,7 +155,7 @@ export default function DriversPage() {
                   <AlertDialogHeader>
                     <AlertDialogTitle className="font-black text-red-600 uppercase">¿Confirmar eliminación?</AlertDialogTitle>
                     <AlertDialogDescription className="font-bold text-slate-700 uppercase text-xs">
-                      Esta acción borrará permanentemente a {selectedDriver.fullName} de la base de datos principal.
+                      Esta acción borrará permanentemente a {selectedDriver.fullName} de la base de datos (default).
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
@@ -167,7 +169,7 @@ export default function DriversPage() {
         ) : !isLoading && (
           <div className="flex flex-col items-center justify-center py-32 border-2 border-dashed rounded-2xl bg-white/50 opacity-60">
             <User className="h-16 w-16 text-slate-300 mb-4" />
-            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">Seleccione un conductor para ver su ficha</p>
+            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">Seleccione un conductor para visualizar su ficha técnica</p>
           </div>
         )}
       </div>

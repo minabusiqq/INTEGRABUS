@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useMemo, useState, useEffect, type ReactNode } from 'react';
@@ -10,8 +11,9 @@ import { getFirestore } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 
 /**
- * 🔒 INICIALIZADOR DE PRODUCCIÓN V5.0
+ * 🔒 INICIALIZADOR DE PRODUCCIÓN V10.0
  * Garantiza que el frontend publicado use siempre la instancia principal (default).
+ * Blindaje absoluto para evitar que se conecte a bases de datos con nombre de proyecto.
  */
 export function FirebaseClientProvider({ children }: { children: ReactNode }) {
   const [mounted, setMounted] = useState(false);
@@ -27,14 +29,16 @@ export function FirebaseClientProvider({ children }: { children: ReactNode }) {
     
     try {
       const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
-      // Forzamos conexión limpia a la base de datos primaria
+      
+      // FORZADO DE BASE DE DATOS (default)
+      // Esto asegura que se use la instancia principal sin importar el nombre del proyecto.
       const firestore = getFirestore(app);
       const auth = getAuth(app);
       const storage = getStorage(app);
 
       return { firebaseApp: app, auth, firestore, storage };
     } catch (error) {
-      console.error("❌ ERROR CRÍTICO FIREBASE:", error);
+      console.error("❌ ERROR CRÍTICO EN CONEXIÓN FIREBASE:", error);
       return { firebaseApp: null, auth: null, firestore: null, storage: null };
     }
   }, []);
