@@ -17,14 +17,15 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuth, useUser } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { signInWithEmailAndPassword } from 'firebase/auth';
-import { Loader, Eye, EyeOff } from 'lucide-react';
+import { Loader, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { useSettings } from '@/firebase/settings-provider';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 const formSchema = z.object({
-  email: z.string().email('Invalid email address.'),
-  password: z.string().min(1, 'Password is required.'),
+  email: z.string().email('Email inválido.').trim(),
+  password: z.string().min(1, 'La contraseña es requerida.'),
 });
 
 export default function LoginPage() {
@@ -33,6 +34,7 @@ export default function LoginPage() {
   const router = useRouter();
   const { user, isUserLoading } = useUser();
   const [showPassword, setShowPassword] = useState(false);
+  const [loginError, setLoginError] = useState<string | null>(null);
   const { integrabusLogoUrl } = useSettings();
 
   useEffect(() => {
@@ -52,26 +54,32 @@ export default function LoginPage() {
   const { isSubmitting } = form.formState;
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    setLoginError(null);
     if (!auth) {
-      toast({
-        variant: 'destructive',
-        title: 'Authentication Error',
-        description: 'Firebase Auth is not available. Please try again later.',
-      });
+      setLoginError("Error de conexión: El servicio de autenticación no está disponible.");
       return;
     }
+    
     try {
       await signInWithEmailAndPassword(auth, values.email, values.password);
       router.push('/');
     } catch (error: any) {
-      let description = 'An unexpected error occurred. Please try again.';
-      if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
-        description = 'Email o contraseña inválidos. Por favor, revisa tus credenciales.';
+      console.error('Login error:', error);
+      let message = error.message;
+      
+      if (error.code === 'auth/user-not-found') {
+        message = "El usuario no existe en este proyecto. Si es tu primera vez aquí, por favor utiliza la página de Registro.";
+      } else if (error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
+        message = "Contraseña incorrecta o credenciales inválidas. Por favor verifica tus datos.";
+      } else if (error.code === 'auth/too-many-requests') {
+        message = "Demasiados intentos fallidos. La cuenta ha sido temporalmente bloqueada.";
       }
+      
+      setLoginError(message);
       toast({
         variant: 'destructive',
-        title: 'Error de Inicio de Sesión',
-        description,
+        title: 'Fallo en Inicio de Sesión',
+        description: message,
       });
     }
   }
@@ -79,7 +87,7 @@ export default function LoginPage() {
   if (isUserLoading || user) {
     return (
        <div className="flex h-screen w-screen items-center justify-center">
-        <Loader className="h-16 w-16 animate-spin" />
+        <Loader className="h-16 w-16 animate-spin text-primary" />
       </div>
     );
   }
@@ -89,27 +97,40 @@ export default function LoginPage() {
       <div className="animated-gradient-bg absolute inset-0 z-0"></div>
       <div className="relative z-10 flex flex-grow flex-col items-center justify-center p-4">
         <div className="w-full max-w-sm">
-            <div className="bg-card text-card-foreground p-6 rounded-lg shadow-lg">
-                <div className="mb-6 flex flex-col items-center">
-                    <div className="flex justify-center mb-4">
-                        <img src={integrabusLogoUrl} alt="Integrabus Logo" style={{width: '180px', height: 'auto', objectFit: 'contain'}} />
+            <div className="bg-card text-card-foreground p-8 rounded-2xl shadow-2xl border-t-4 border-t-primary">
+                <div className="mb-8 flex flex-col items-center">
+                    <div className="flex justify-center mb-6">
+                        <img src={integrabusLogoUrl} alt="Integrabus Logo" style={{width: '200px', height: 'auto', objectFit: 'contain'}} />
                     </div>
-                    <p className="text-muted-foreground">Inicia sesión en tu cuenta</p>
+                    <h2 className="text-xl font-black uppercase tracking-tighter text-primary">Control de Acceso</h2>
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">Identifíquese para continuar</p>
                 </div>
+
+                {loginError && (
+                  <Alert variant="destructive" className="mb-6">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertTitle>Error</AlertTitle>
+                    <AlertDescription className="text-xs">
+                      {loginError}
+                    </AlertDescription>
+                  </Alert>
+                )}
+
                 <Form {...form}>
-                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
                     <FormField
                         control={form.control}
                         name="email"
                         render={({ field }) => (
                         <FormItem>
-                            <FormLabel>Email</FormLabel>
+                            <FormLabel className="text-[10px] font-black uppercase text-slate-500">Correo Electrónico</FormLabel>
                             <FormControl>
                             <Input
-                                placeholder="admin@integrafleet.com"
+                                placeholder="minabusiqq@gmail.com"
                                 {...field}
                                 type="email"
                                 autoComplete="email"
+                                className="h-12 border-2 font-semibold"
                             />
                             </FormControl>
                             <FormMessage />
@@ -121,7 +142,7 @@ export default function LoginPage() {
                         name="password"
                         render={({ field }) => (
                         <FormItem>
-                            <FormLabel>Contraseña</FormLabel>
+                            <FormLabel className="text-[10px] font-black uppercase text-slate-500">Contraseña</FormLabel>
                             <div className="relative">
                             <FormControl>
                                 <Input
@@ -129,7 +150,7 @@ export default function LoginPage() {
                                 {...field}
                                 type={showPassword ? 'text' : 'password'}
                                 autoComplete="current-password"
-                                className="pr-10"
+                                className="pr-10 h-12 border-2 font-semibold"
                                 />
                             </FormControl>
                             <button
@@ -144,29 +165,39 @@ export default function LoginPage() {
                         </FormItem>
                         )}
                     />
-                    <Button type="submit" className="w-full" disabled={isSubmitting}>
-                        {isSubmitting && (
-                        <Loader className="mr-2 h-4 w-4 animate-spin" />
-                        )}
-                        Iniciar Sesión
+                    <Button type="submit" className="w-full h-14 text-lg font-black uppercase shadow-lg hover:scale-[1.02] transition-transform" disabled={isSubmitting}>
+                        {isSubmitting ? (
+                        <Loader className="mr-2 h-5 w-5 animate-spin" />
+                        ) : "Iniciar Sesión"}
                     </Button>
                     </form>
                 </Form>
                 
-                <p className="mt-4 text-center text-sm text-muted-foreground">
-                    ¿Eres conductor?{' '}
-                    <Link
-                    href="/checklist"
-                    className="font-semibold text-primary hover:underline"
-                    >
-                    Completa tu checklist acá
-                    </Link>
-                </p>
+                <div className="mt-8 pt-6 border-t flex flex-col gap-4 text-center">
+                    <p className="text-xs text-muted-foreground font-bold uppercase">
+                        ¿No tienes una cuenta?{' '}
+                        <Link
+                        href="/signup"
+                        className="font-black text-primary hover:underline"
+                        >
+                        Regístrate aquí
+                        </Link>
+                    </p>
+                    <p className="text-xs text-muted-foreground font-bold uppercase">
+                        ¿Eres conductor?{' '}
+                        <Link
+                        href="/checklist"
+                        className="font-black text-primary hover:underline"
+                        >
+                        Checklist Diario
+                        </Link>
+                    </p>
+                </div>
             </div>
         </div>
       </div>
-      <footer className="relative z-10 w-full py-4 text-center text-xs text-white/70 font-sans">
-        INTEGRABUS | UN SISTEMA CREADO POR MINABUS TODOS LOS DERECHOS RESERVADOS @2025
+      <footer className="relative z-10 w-full py-6 text-center text-[9px] font-black text-white/50 uppercase tracking-[0.4em]">
+        INTEGRABUS | SISTEMA DE SEGURIDAD MINABUS @2025
       </footer>
     </div>
   );
