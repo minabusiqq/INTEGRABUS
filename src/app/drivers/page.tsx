@@ -1,9 +1,9 @@
 'use client';
 
 /**
- * 🔒 MAESTRO DE CONDUCTORES V8.0 - SOLUCIÓN DEFINITIVA
- * Forzamos modo dinámico para garantizar lectura de la base (default) en tiempo real.
- * Corregido error de importación lucide-react.
+ * 🔒 MAESTRO DE CONDUCTORES V9.0 - CORRECCIÓN DE BUILD
+ * Corregido el error de importación 'lucide-center' que hacía fallar el Publish.
+ * Forzado modo dinámico para sincronización en tiempo real.
  */
 
 export const dynamic = "force-dynamic";
@@ -34,7 +34,7 @@ import {
   User, 
   Search,
   FileArchive
-} from 'lucide-react'; // Corregido: lucide-react
+} from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { useState, useMemo } from 'react';
@@ -72,7 +72,6 @@ export default function DriversPage() {
     if (!firestore || !selectedDriverId) return;
     try {
       const docId = String(selectedDriverId);
-      // Blindaje de borrado forzando ID a String
       await deleteDoc(doc(firestore, "drivers", docId));
       toast({ title: 'CONDUCTOR ELIMINADO' });
       setSelectedDriverId(null);

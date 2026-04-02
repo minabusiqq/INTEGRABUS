@@ -26,36 +26,13 @@ import { useRouter } from 'next/navigation';
 import { Loader, ClipboardCheck } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { addChecklist } from '@/lib/checklist';
-import { useFirestore } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { getVehicleDisplayName } from '@/lib/utils';
-
-// DATOS ESTÁTICOS - AISLAMIENTO TOTAL DEL MÓDULO CONDUCTORES
-const STATIC_DRIVERS = [
-    { id: '12.395.920-5', fullName: 'LIDIA SUSANA ALMENDARES MERCADO', rut: '12.395.920-5' },
-    { id: '10.290.262-9', fullName: 'ERNESTO SIMON GOMEZ MAMANI', rut: '10.290.262-9' },
-    { id: '14.103.703-k', fullName: 'JAVIER ISAIAS FIGUEROA ZARATE', rut: '14.103.703-k' },
-    { id: '12.436.101-k', fullName: 'JUAN ARNOLDO LECAROS GALVEZ', rut: '12.436.101-k' },
-    { id: '9.927.173-6', fullName: 'LUIS SEGUNDO ARAYA FRITIS', rut: '9.927.173-6' },
-    { id: '6.590.682-1', fullName: 'GUILLERMO RICARDO BRAVO GODOY', rut: '6.590.682-1' },
-    { id: '6.088.942-2', fullName: 'MARIO OLGUIN MARTINEZ', rut: '6.088.942-2' },
-    { id: '10.631.154-4', fullName: 'MARCELO ISMAEL OTAIZA VARAS', rut: '10.631.154-4' },
-    { id: '7.488.223-4', fullName: 'CARLOS RODOLFO VALENZUELA SEURA', rut: '7.488.223-4' },
-    { id: '11.821.831-0', fullName: 'JOHN ALEX ANGULO GONZALEZ', rut: '11.821.831-0' },
-];
-
-// DATOS ESTÁTICOS - AISLAMIENTO TOTAL DEL MÓDULO FLOTA (CONTRATO B101-M102)
-const STATIC_FLEET = [
-    { id: 'B101', busNumber: 'B101', licensePlate: 'VFKZ32', type: 'Bus' },
-    { id: 'B102', busNumber: 'B102', licensePlate: 'VFKZ29', type: 'Bus' },
-    { id: 'B103', busNumber: 'B103', licensePlate: 'VPHT98', type: 'Bus' },
-    { id: 'B104', busNumber: 'B104', licensePlate: 'VPHV27', type: 'Bus' },
-    { id: 'B105', busNumber: 'B105', licensePlate: 'TPBG57', type: 'Bus' },
-    { id: 'M101', busNumber: 'M101', licensePlate: 'VCFJ74', type: 'Minibus' },
-    { id: 'M102', busNumber: 'M102', licensePlate: 'VCFJ73', type: 'Minibus' },
-];
+import { collection, query, orderBy } from 'firebase/firestore';
+import type { Driver, Vehicle } from '@/lib/types';
 
 const checklistSchema = z.object({
-  vehicleId: z.string({ required_error: 'Debe seleccionar un bus.' }),
+  vehicleId: z.string({ required_error: 'Debe seleccionar un vehículo.' }),
   startDate: z.string({ required_error: 'La fecha de inicio es requerida.' }),
   driverId: z.string({ required_error: 'Debe seleccionar un conductor.' }),
   contract: z.string({ required_error: 'Debe seleccionar un cliente.' }),
@@ -73,6 +50,20 @@ export default function ChecklistPage() {
   const { toast } = useToast();
   const router = useRouter();
   const firestore = useFirestore();
+
+  // CONEXIÓN DINÁMICA CON FIRESTORE (DEFAULT)
+  // Esto garantiza que el Back y el Frontend estén 100% sincronizados.
+  const driversQuery = useMemoFirebase(
+    () => (firestore ? query(collection(firestore, 'drivers'), orderBy('fullName')) : null),
+    [firestore]
+  );
+  const { data: driversData, isLoading: isLoadingDrivers } = useCollection<Driver>(driversQuery);
+
+  const vehiclesQuery = useMemoFirebase(
+    () => (firestore ? query(collection(firestore, 'vehicles'), orderBy('busNumber')) : null),
+    [firestore]
+  );
+  const { data: vehiclesData, isLoading: isLoadingVehicles } = useCollection<Vehicle>(vehiclesQuery);
 
   const form = useForm<ChecklistFormValues>({
     resolver: zodResolver(checklistSchema),
@@ -102,8 +93,8 @@ export default function ChecklistPage() {
     if (!firestore) return;
 
     try {
-      const driver = STATIC_DRIVERS.find(d => d.id === values.driverId);
-      const vehicle = STATIC_FLEET.find(v => v.id === values.vehicleId);
+      const driver = driversData?.find(d => String(d.id) === values.driverId);
+      const vehicle = vehiclesData?.find(v => String(v.id) === values.vehicleId);
 
       if (!driver || !vehicle) {
         toast({ variant: 'destructive', title: 'Error de Datos', description: 'Selección no válida.' });
@@ -156,16 +147,16 @@ export default function ChecklistPage() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Vehículo</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value}>
+                      <Select onValueChange={field.onChange} value={field.value} disabled={isLoadingVehicles}>
                         <FormControl>
                           <SelectTrigger className="h-12 border-primary/20">
-                            <SelectValue placeholder="Selecciona un bus" />
+                            <SelectValue placeholder={isLoadingVehicles ? "Cargando flota..." : "Selecciona un bus"} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {STATIC_FLEET.map(v => (
-                            <SelectItem key={v.id} value={v.id}>
-                                {getVehicleDisplayName(v.busNumber)} | {v.licensePlate}
+                          {vehiclesData?.map(v => (
+                            <SelectItem key={v.id} value={String(v.id)}>
+                                {getVehicleDisplayName(v)} | {v.licensePlate}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -180,15 +171,15 @@ export default function ChecklistPage() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Realizado Por</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value}>
+                      <Select onValueChange={field.onChange} value={field.value} disabled={isLoadingDrivers}>
                         <FormControl>
                           <SelectTrigger className="h-12 border-primary/20">
-                            <SelectValue placeholder="Selecciona conductor" />
+                            <SelectValue placeholder={isLoadingDrivers ? "Cargando personal..." : "Selecciona conductor"} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {STATIC_DRIVERS.map(d => (
-                            <SelectItem key={d.id} value={d.id}>{d.fullName}</SelectItem>
+                          {driversData?.map(d => (
+                            <SelectItem key={d.id} value={String(d.id)}>{d.fullName}</SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
