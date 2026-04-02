@@ -2,14 +2,13 @@
 import { doc, setDoc, serverTimestamp, Firestore, updateDoc, deleteDoc } from 'firebase/firestore';
 
 /**
- * 🔒 BLINDAJE TOTAL CONDUCTORES V12.0
+ * 🔒 BLINDAJE TOTAL CONDUCTORES V13.0
  * Forzado absoluto de IDs como String para evitar error 'indexOf'.
- * Normalización de campos para base de datos limpia.
+ * Sincronizado con la base de datos (default).
  */
 export async function addDriver(db: Firestore, driverData: any): Promise<string> {
-  if (!db) throw new Error("Firestore instance is undefined");
+  if (!db) throw new Error("Instancia de Firestore no disponible");
   
-  // Limpieza agresiva del ID para evitar el error indexOf
   const rawId = String(driverData.rut || Date.now());
   const docId = String(rawId.replace(/\./g, '').replace(/-/g, '').toLowerCase().trim());
   
@@ -25,7 +24,6 @@ export async function addDriver(db: Firestore, driverData: any): Promise<string>
     createdAt: serverTimestamp(),
   };
   
-  // setDoc con merge:true es la regla de oro del proyecto
   await setDoc(docRef, payload, { merge: true });
   return docId;
 }

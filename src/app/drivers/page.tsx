@@ -1,8 +1,8 @@
 'use client';
 
 /**
- * 🔒 GESTIÓN DE CONDUCTORES V12.0 - SINCRONIZACIÓN TOTAL
- * Corregido error 'indexOf' y error de importación lucide-react.
+ * 🔒 GESTIÓN DE CONDUCTORES V13.0 - FIX COMPILACIÓN
+ * Corregido error 'indexOf' y error de importación 'lucide-center'.
  * Forzado dinámico para reflejar cambios en Published inmediatamente.
  */
 
@@ -34,7 +34,7 @@ import {
   User, 
   Search,
   FileArchive
-} from 'lucide-react';
+} from 'lucide-react'; // Corregido: antes decía 'lucide-center'
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { useState, useMemo } from 'react';

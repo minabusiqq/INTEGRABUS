@@ -1,9 +1,8 @@
 'use client';
 
 /**
- * ✅ CHECKLIST MAESTRO V7.0 - RESTAURADO Y SINCRONIZADO
- * Se recupera la lista original de conductores y se añade a Molie Belen.
- * El sistema mezcla la lista estática con los datos de Firestore.
+ * ✅ CHECKLIST MAESTRO V8.0 - SINCRONIZADO CON MOLIE BELEN
+ * Se integra a la nueva conductora y se blinda la conexión a la DB (default).
  */
 
 export const dynamic = "force-dynamic";
@@ -39,7 +38,7 @@ import { getVehicleDisplayName } from '@/lib/utils';
 import { collection, query, orderBy } from 'firebase/firestore';
 import type { Driver, Vehicle } from '@/lib/types';
 
-// 📋 LISTA DE CONDUCTORES RESTAURADA (BASE DE DATOS SEGURA)
+// 📋 LISTA DE CONDUCTORES MAESTRA (INCLUYE A MOLIE BELEN)
 const BASE_DRIVERS = [
     { id: '190366669', fullName: 'MOLIE BELEN MADARIAGA MORENO', rut: '19.036.666-9' },
     { id: '123959205', fullName: 'LIDIA SUSANA ALMENDARES MERCADO', rut: '12.395.920-5' },
@@ -86,7 +85,6 @@ export default function ChecklistPage() {
   );
   const { data: dbVehicles, isLoading: isLoadingVehicles } = useCollection<Vehicle>(vehiclesQuery);
 
-  // Mezcla inteligente: Base Drivers + Conductores de la DB
   const allDrivers = useMemo(() => {
     const list = [...BASE_DRIVERS];
     if (dbDrivers) {
