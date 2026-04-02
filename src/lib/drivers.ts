@@ -11,16 +11,15 @@ import {
 import { safeId } from './firestore-id';
 
 /**
- * 🔒 SISTEMA DE PERSISTENCIA BLINDADO V4.0
- * Garantiza la comunicación con Firestore mediante el forzado de IDs a String.
+ * 🔒 SISTEMA DE PERSISTENCIA BLINDADO V5.0
+ * Forzado de tipos absoluto para sincronización Published.
  */
 
 export async function addDriver(db: Firestore, driverData: any): Promise<string> {
   if (!db) throw new Error("Firestore instance missing");
 
-  // Normalización del ID (RUT limpio)
   const rawRut = String(driverData.rut || "");
-  const docId = safeId(rawRut.replace(/\./g, '').replace(/-/g, '').toLowerCase().trim() || Date.now());
+  const docId = safeId(rawRut.replace(/\./g, '').replace(/-/g, '').toLowerCase().trim() || String(Date.now()));
   
   const docRef = doc(db, 'drivers', docId);
   
@@ -39,7 +38,6 @@ export async function addDriver(db: Firestore, driverData: any): Promise<string>
     createdAt: serverTimestamp(),
   };
 
-  // setDoc con merge: true es la forma más segura de persistir
   await setDoc(docRef, payload, { merge: true });
   return docId;
 }
@@ -53,6 +51,8 @@ export async function updateDriver(db: Firestore, id: string, data: any) {
     if (data[key] !== undefined && data[key] !== null) {
       if (key === 'fullName' || key === 'nationality' || key === 'rut') {
         cleanData[key] = String(data[key]).toUpperCase().trim();
+      } else if (Array.isArray(data[key])) {
+        cleanData[key] = data[key];
       } else {
         cleanData[key] = String(data[key]).trim();
       }

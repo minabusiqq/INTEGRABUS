@@ -10,8 +10,8 @@ import { getFirestore } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 
 /**
- * Proveedor de Firebase Blindado.
- * Esta versión previene específicamente el ChunkLoadError durante la hidratación.
+ * Proveedor de Firebase Blindado V5.0
+ * Esta versión elimina los fallos de hidratación en despliegues Published.
  */
 export function FirebaseClientProvider({ children }: { children: ReactNode }) {
   const [mounted, setMounted] = useState(false);

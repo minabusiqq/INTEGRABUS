@@ -5,9 +5,8 @@ import { Providers } from '@/components/layout/providers';
 import { LayoutClient } from '@/components/layout/layout-client';
 
 /**
- * RECONSTRUCCIÓN DE LAYOUT (SERVER COMPONENT)
- * Se elimina 'use client' del layout raíz para prevenir ChunkLoadError
- * y mejorar el rendimiento de carga inicial de Next.js.
+ * 🔒 RECONSTRUCCIÓN ESTRUCTURAL V5.0
+ * Layout como Server Component puro para máxima estabilidad en Published.
  */
 export default function RootLayout({
   children,

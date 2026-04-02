@@ -12,8 +12,10 @@ export function safeId(id: any): string {
   
   if (typeof id === 'string') {
     const trimmed = id.trim();
-    // Prevenir strings vacíos o representaciones de objetos
-    return (trimmed === '' || trimmed === '[object Object]') ? `id_${Date.now()}` : trimmed;
+    if (trimmed === '' || trimmed === '[object Object]') {
+        return `id_${Date.now()}`;
+    }
+    return trimmed;
   }
   
   if (typeof id === 'number') {
@@ -21,5 +23,8 @@ export function safeId(id: any): string {
   }
   
   const finalId = String(id).trim();
-  return (finalId === '[object Object]' || !finalId) ? `id_${Date.now()}` : finalId;
+  if (finalId === '[object Object]' || !finalId) {
+      return `id_${Date.now()}`;
+  }
+  return finalId;
 }

@@ -1,9 +1,8 @@
 'use client';
 
 /**
- * 🔒 MAESTRO DE CONDUCTORES V5.0 - PRODUCCIÓN
- * Forzado dinámico absoluto para evitar desincronización en Published.
- * Interfaz de Selección Desplegable para optimizar la vista.
+ * 🔒 MAESTRO DE CONDUCTORES V6.0 - SOLUCIÓN DEFINITIVA
+ * Sincronización absoluta mediante forzado dinámico.
  */
 
 export const dynamic = "force-dynamic";
@@ -65,7 +64,8 @@ export default function DriversPage() {
   const { data: drivers, isLoading } = useCollection<Driver>(driversQuery);
 
   const selectedDriver = useMemo(() => {
-    return drivers?.find(d => String(d.id) === String(selectedDriverId)) || null;
+    if (!drivers || !selectedDriverId) return null;
+    return drivers.find(d => safeId(d.id) === safeId(selectedDriverId)) || null;
   }, [drivers, selectedDriverId]);
 
   const handleDelete = async () => {
@@ -76,14 +76,14 @@ export default function DriversPage() {
       toast({ title: 'REGISTRO ELIMINADO' });
       setSelectedDriverId(null);
     } catch (e) {
-      toast({ variant: 'destructive', title: 'FALLO EN COMUNICACIÓN' });
+      toast({ variant: 'destructive', title: 'ERROR AL ELIMINAR' });
     }
   };
 
   return (
     <PageShell
       pageTitle="Maestro de Conductores"
-      description="Selecciona un operador para gestionar su ficha técnica."
+      description="Gestión profesional de personal operativo."
       action={
         <Button asChild className="font-black uppercase text-[10px] h-10 px-6 bg-primary text-white shadow-lg">
           <Link href="/drivers/new">
@@ -103,20 +103,20 @@ export default function DriversPage() {
             {isLoading ? (
               <div className="flex items-center gap-3">
                 <Loader2 className="animate-spin h-5 w-5 text-primary" />
-                <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Sincronizando con Firestore...</span>
+                <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Sincronizando...</span>
               </div>
             ) : (
-              <Select onValueChange={setSelectedDriverId} value={selectedDriverId || ''}>
+              <Select onValueChange={(val) => setSelectedDriverId(safeId(val))} value={selectedDriverId || ''}>
                 <SelectTrigger className="h-14 text-sm font-bold uppercase border-2 focus:ring-primary shadow-sm">
-                  <SelectValue placeholder="DESPLIEGUE LA LISTA PARA SELECCIONAR..." />
+                  <SelectValue placeholder="SELECCIONE UN OPERADOR..." />
                 </SelectTrigger>
                 <SelectContent>
                   {drivers && drivers.length > 0 ? drivers.map((driver) => (
-                    <SelectItem key={driver.id} value={String(driver.id)} className="font-bold uppercase text-xs">
+                    <SelectItem key={driver.id} value={safeId(driver.id)} className="font-bold uppercase text-xs">
                       {driver.fullName} | {driver.rut}
                     </SelectItem>
                   )) : (
-                    <div className="p-4 text-center text-xs font-bold text-muted-foreground uppercase">Sin datos registrados</div>
+                    <div className="p-4 text-center text-xs font-bold text-muted-foreground uppercase">Sin datos</div>
                   )}
                 </SelectContent>
               </Select>
@@ -153,7 +153,7 @@ export default function DriversPage() {
                   <AlertDialogHeader>
                     <AlertDialogTitle className="font-black text-red-600 uppercase">¿Confirmar eliminación?</AlertDialogTitle>
                     <AlertDialogDescription className="font-bold text-slate-700 uppercase text-xs">
-                      El registro de {selectedDriver.fullName} será borrado permanentemente de IntegraBus.
+                      El registro de {selectedDriver.fullName} será borrado permanentemente.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
@@ -167,7 +167,7 @@ export default function DriversPage() {
         ) : !isLoading && (
           <div className="flex flex-col items-center justify-center py-32 border-2 border-dashed rounded-2xl bg-white/50 opacity-60">
             <User className="h-16 w-16 text-slate-300 mb-4" />
-            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">Seleccione un operador en la lista superior</p>
+            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">Seleccione un operador para ver su ficha</p>
           </div>
         )}
       </div>

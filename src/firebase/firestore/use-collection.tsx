@@ -13,7 +13,6 @@ export type WithId<T> = T & { id: string };
 
 /**
  * Hook de Colección Blindado V5.0
- * Forzamos que cada ID de documento sea procesado por safeId() para erradicar errores indexOf.
  */
 export function useCollection<T = any>(query: Query<DocumentData> | null | undefined) {
   const [data, setData] = useState<WithId<T>[] | null>(null);

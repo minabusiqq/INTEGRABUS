@@ -13,7 +13,6 @@ type WithId<T> = T & { id: string };
 
 /**
  * Hook de Documento Blindado V5.0
- * Garantiza que el ID sea procesado por safeId() previniendo fallos en Published.
  */
 export function useDoc<T = any>(docRef: DocumentReference<DocumentData> | null | undefined) {
   const [data, setData] = useState<WithId<T> | null>(null);
