@@ -1,9 +1,8 @@
 'use client';
 
 /**
- * 🏠 DASHBOARD DINÁMICO V100.0
- * Forzado dinámico para sincronización inmediata Dev/Published.
- * REGLA DE ORO: ELIMINACIÓN DE CACHÉ PARA IGUALAR PRODUCCIÓN A DESARROLLO.
+ * 🏠 DASHBOARD DINÁMICO V200.0
+ * Regla de Oro: Sincronización absoluta.
  */
 
 export const dynamic = "force-dynamic";

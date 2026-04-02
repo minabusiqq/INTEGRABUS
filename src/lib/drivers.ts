@@ -1,50 +1,40 @@
 'use client';
 
-import { doc, setDoc, serverTimestamp, Firestore, updateDoc, deleteDoc, collection } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp, Firestore, updateDoc, deleteDoc, collection, addDoc } from 'firebase/firestore';
 import { safeId } from './safeId';
+import { cleanFirestoreData } from './firestoreSafe';
 
 /**
- * 🔒 MOTOR DE CONDUCTORES V200.0
- * Usa el patrón obligatorio: doc(db, "drivers", safeId(id))
+ * 🔒 MOTOR DE CONDUCTORES V300.0 - MÁXIMA SEGURIDAD
  */
 export async function addDriver(db: Firestore, driverData: any): Promise<string> {
   if (!db) throw new Error("DATABASE_NOT_READY");
   
-  // Limpieza del ID basada en el RUT
-  const rawId = String(driverData.rut || "").replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
-  const docId = safeId(rawId);
-  
-  // Patrón solicitado: doc(db, "drivers", safeId(id))
-  const docRef = doc(db, "drivers", safeId(docId));
-
-  const payload = {
+  const collectionRef = collection(db, "drivers");
+  const cleanedPayload = cleanFirestoreData({
     ...driverData,
-    id: docId,
-    fullName: String(driverData.fullName || "").toUpperCase().trim(),
-    rut: String(driverData.rut || "").toUpperCase().trim(),
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  };
-  
-  // Limpieza de undefined para estabilidad del SDK
-  const cleanPayload = JSON.parse(JSON.stringify(payload));
-  
-  await setDoc(docRef, cleanPayload, { merge: true });
-  return docId;
+    createdAt: new Date(),
+    updatedAt: new Date()
+  });
+
+  // Usamos addDoc para que Firestore genere el ID automáticamente si no se provee uno
+  const docRef = await addDoc(collectionRef, cleanedPayload);
+  return docRef.id;
 }
 
 export async function updateDriver(db: Firestore, id: string, data: any) {
   const docId = safeId(id);
-  const docRef = doc(db, "drivers", safeId(docId));
-  const cleanData = JSON.parse(JSON.stringify(data));
+  const docRef = doc(db, "drivers", docId);
   
-  return await updateDoc(docRef, {
-    ...cleanData,
-    updatedAt: serverTimestamp()
+  const cleanedData = cleanFirestoreData({
+    ...data,
+    updatedAt: new Date()
   });
+  
+  return await updateDoc(docRef, cleanedData);
 }
 
 export async function deleteDriver(db: Firestore, id: string) {
   const docId = safeId(id);
-  return await deleteDoc(doc(db, "drivers", safeId(docId)));
+  return await deleteDoc(doc(db, "drivers", docId));
 }
