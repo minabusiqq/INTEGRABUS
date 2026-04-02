@@ -1,14 +1,13 @@
-
 'use client';
+
+import { doc, setDoc, serverTimestamp, Firestore, updateDoc, deleteDoc, collection } from 'firebase/firestore';
+import { safeId } from './firestore-id';
 
 /**
  * 🔒 MOTOR DE CONDUCTORES SANEADO V100.0
  * Sincronización absoluta con base de datos (default).
- * REGLA DE ORO: ID blindado como String.
+ * REGLA DE ORO: ID blindado como String para eliminar indexOf error.
  */
-import { doc, setDoc, serverTimestamp, Firestore, updateDoc, deleteDoc, collection } from 'firebase/firestore';
-import { safeId } from './firestore-id';
-
 export async function addDriver(db: Firestore, driverData: any): Promise<string> {
   if (!db) throw new Error("DATABASE_NOT_READY");
   
@@ -28,7 +27,7 @@ export async function addDriver(db: Firestore, driverData: any): Promise<string>
     updatedAt: serverTimestamp(),
   };
   
-  // Limpieza de undefined para evitar crash de Firebase
+  // Eliminamos cualquier propiedad undefined para evitar crash del SDK
   const cleanPayload = JSON.parse(JSON.stringify(payload));
   
   await setDoc(docRef, cleanPayload, { merge: true });

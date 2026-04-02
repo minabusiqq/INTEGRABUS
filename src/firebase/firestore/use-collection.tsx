@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -12,6 +11,7 @@ import {
 /**
  * 🔒 HOOK DE COLECCIÓN BLINDADO V100.0
  * Garantiza la estabilidad en producción eliminando accesos a propiedades privadas.
+ * Se asegura que el ID sea siempre un String puro.
  */
 export function useCollection<T = any>(query: Query<DocumentData> | null | undefined) {
   const [data, setData] = useState<(T & { id: string })[] | null>(null);

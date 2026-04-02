@@ -1,4 +1,3 @@
-
 'use client';
 
 /**
@@ -8,7 +7,7 @@
  */
 export function safeId(id: any): string {
   if (id === null || id === undefined) {
-    return `gen_${Date.now()}`;
+    return `id_${Date.now()}`;
   }
   
   if (typeof id === 'string') {

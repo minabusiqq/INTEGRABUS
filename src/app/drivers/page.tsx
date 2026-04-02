@@ -1,9 +1,9 @@
-
 'use client';
 
 /**
  * 🔒 GESTIÓN DE CONDUCTORES V100.0
  * Sincronización absoluta Dev/Published mediante force-dynamic.
+ * REGLA DE ORO: ELIMINACIÓN TOTAL DEL ERROR indexOf.
  */
 
 export const dynamic = "force-dynamic";
