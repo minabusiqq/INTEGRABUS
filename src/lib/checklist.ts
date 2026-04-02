@@ -1,15 +1,12 @@
 'use client';
 
 import { serverTimestamp, Timestamp } from 'firebase/firestore';
-import { safeSetDoc, safeUpdateDoc, safeDeleteDoc } from './firestoreSafe';
+import { safeAddDoc, safeUpdateDoc, safeDeleteDoc } from './firestoreSafe';
 
 /**
- * 🔒 GESTIÓN DE CHECKLIST BLINDADA V4.0
+ * 🔒 GESTIÓN DE CHECKLIST BLINDADA V5.0
  */
 export async function addChecklist({ db: _unused, checklistData }: { db: any, checklistData: any }): Promise<string> {
-  // Generar ID único manualmente para usar safeSetDoc
-  const id = Math.random().toString(36).substring(2, 15);
-  
   const payload = {
     ...checklistData,
     startDate: checklistData.startDate ? Timestamp.fromDate(new Date(checklistData.startDate + 'T12:00:00')) : serverTimestamp(),
@@ -19,8 +16,8 @@ export async function addChecklist({ db: _unused, checklistData }: { db: any, ch
     status: 'pending',
   };
 
-  await safeSetDoc('checklists', id, payload);
-  return id;
+  const docRef = await safeAddDoc('checklists', payload);
+  return String(docRef.id);
 }
 
 export async function approveChecklist(db: any, id: string, approverName: string, approverRut: string) {

@@ -1,22 +1,21 @@
 'use client';
 
-import { doc, Firestore, serverTimestamp } from 'firebase/firestore';
-import { Auth, createUserWithEmailAndPassword } from 'firebase/auth';
+import { serverTimestamp } from 'firebase/firestore';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { safeSetDoc } from './firestoreSafe';
 
-export async function addUserToAuth(auth: Auth, email: string, password: string): Promise<string> {
+export async function addUserToAuth(auth: any, email: string, password: string): Promise<string> {
     const userCredential = await createUserWithEmailAndPassword(auth, String(email), String(password));
     return userCredential.user.uid;
 }
 
 export async function addUser(
-  db: Firestore,
+  _db: any,
   userData: any
 ): Promise<void> {
-  const newUserRef = doc(db, 'userProfiles', String(userData.uid));
   const dataToSave = {
     ...userData,
     createdAt: serverTimestamp(),
   };
-  await safeSetDoc(newUserRef, dataToSave);
+  await safeSetDoc('userProfiles', String(userData.uid), dataToSave);
 }

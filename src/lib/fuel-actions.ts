@@ -8,15 +8,9 @@ import {
   getDocs,
   where,
   Timestamp,
-  writeBatch,
-  doc
 } from 'firebase/firestore';
 import { db } from './firebase';
-import { safeAddDoc, safeUpdateDoc, cleanFirestoreData } from './firestoreSafe';
-
-/**
- * 🔒 GESTIÓN DE COMBUSTIBLE BLINDADA V4.0
- */
+import { safeAddDoc, safeUpdateDoc } from './firestoreSafe';
 
 const calculatePerformance = (kilometers: number, liters: number) => {
   if (kilometers > 0 && liters > 0) {
@@ -61,7 +55,7 @@ export async function addFuelLog(
     ...performance,
   };
 
-  const docRef = await safeAddDoc(collectionPath, newLogData);
+  await safeAddDoc(collectionPath, newLogData);
 
   if (nextLogDoc) {
     const nextLog = nextLogDoc.data();

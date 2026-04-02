@@ -4,7 +4,7 @@ import { serverTimestamp } from 'firebase/firestore';
 import { safeAddDoc, safeUpdateDoc, safeDeleteDoc } from './firestoreSafe';
 
 /**
- * 🔒 MÓDULO CONDUCTORES BLINDADO V4.0
+ * 🔒 MÓDULO CONDUCTORES BLINDADO V5.0
  * Uso exclusivo de safe wrappers para evitar error indexOf.
  */
 

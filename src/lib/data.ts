@@ -4,7 +4,7 @@ import { safeSetDoc, safeUpdateDoc, safeDeleteDoc } from './firestoreSafe';
 import { uploadFile } from './storage';
 
 /**
- * 🔒 GESTIÓN DE FLOTA BLINDADA V4.0
+ * 🔒 GESTIÓN DE FLOTA BLINDADA V5.0
  */
 export async function addVehicle(
   _db: any,
@@ -60,6 +60,6 @@ export async function updateVehicle(
   }
 }
 
-export async function deleteVehicle(db: any, id: string) {
+export async function deleteVehicle(_db: any, id: string) {
   return await safeDeleteDoc("vehicles", String(id));
 }

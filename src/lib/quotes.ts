@@ -1,37 +1,34 @@
 'use client';
-import { collection, doc, Firestore, serverTimestamp } from 'firebase/firestore';
+import { serverTimestamp } from 'firebase/firestore';
 import { safeAddDoc, safeUpdateDoc } from './firestoreSafe';
 
 export async function addQuote(
-  db: Firestore,
+  _db: any,
   quoteData: any
 ): Promise<string> {
-  const collectionRef = collection(db, 'quotes');
   const dataToSave = {
     ...quoteData,
     status: quoteData.status || 'Pendiente',
     createdAt: serverTimestamp(),
   };
-  const newDocRef = await safeAddDoc(collectionRef, dataToSave);
+  const newDocRef = await safeAddDoc('quotes', dataToSave);
   return String(newDocRef.id);
 }
 
 export async function updateQuote(
-  db: Firestore,
+  _db: any,
   quoteId: string,
   quoteData: any
 ): Promise<void> {
-  const docRef = doc(db, 'quotes', String(quoteId));
-  await safeUpdateDoc(docRef, quoteData);
+  await safeUpdateDoc('quotes', String(quoteId), quoteData);
 }
 
 export async function updateQuoteStatus(
-    db: Firestore, 
+    _db: any, 
     quoteId: string, 
     status: string, 
     motivoRechazo?: string
 ) {
-    const docRef = doc(db, 'quotes', String(quoteId));
     const updateData: any = { 
         status,
         updatedAt: serverTimestamp()
@@ -43,5 +40,5 @@ export async function updateQuoteStatus(
         updateData.motivoRechazo = String(motivoRechazo);
     }
     
-    await safeUpdateDoc(docRef, updateData);
+    await safeUpdateDoc('quotes', String(quoteId), updateData);
 }
