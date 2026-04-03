@@ -1,10 +1,5 @@
 'use client';
 
-/**
- * 🔒 FORMULARIO MAESTRO DE REGISTRO V4.0
- * REGLA DE ORO: Blindaje de datos Gemini y normalización industrial.
- */
-
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -25,7 +20,7 @@ import {
 } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Loader2, ShieldCheck, X } from 'lucide-react';
+import { Loader2, ShieldCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { addDriver, updateDriver } from '@/lib/drivers';
@@ -66,7 +61,6 @@ export function DriverForm({ driver, onSuccess, onCancel }: DriverFormProps) {
 
   async function onSubmit(values: any) {
     try {
-      // 🛡️ ADUANA DE DATOS: Limpieza y normalización forzada
       const datosLimpios = {
         fullName: String(values.fullName || "").toUpperCase().trim(),
         rut: String(values.rut || "").toUpperCase().trim(),
@@ -91,17 +85,17 @@ export function DriverForm({ driver, onSuccess, onCancel }: DriverFormProps) {
       if (onSuccess) onSuccess();
       router.refresh();
     } catch (error: any) {
-      console.error("ERROR CRÍTICO AL GUARDAR:", error);
+      console.error("ERROR AL GUARDAR:", error);
       toast({ 
         variant: 'destructive', 
-        title: 'FALLO DE COMUNICACIÓN', 
-        description: "El servidor rechazó los datos. Verifique los campos obligatorios." 
+        title: 'FALLO DE ESCRITURA', 
+        description: "Error al conectar con la base de datos."
       });
     }
   }
 
-  const labelClass = "text-[10px] font-black uppercase text-slate-500 tracking-widest mb-1.5 block";
-  const inputClass = "h-12 border-2 rounded-xl font-bold text-xs focus:border-primary transition-all bg-slate-50/50";
+  const labelClass = "text-[10px] font-bold uppercase text-slate-500 tracking-widest mb-1.5 block";
+  const inputClass = "h-12 border-2 rounded-xl font-semibold text-xs focus:border-primary bg-slate-50/50";
 
   return (
     <Form {...form}>
@@ -109,8 +103,8 @@ export function DriverForm({ driver, onSuccess, onCancel }: DriverFormProps) {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <FormField control={form.control} name="fullName" render={({ field }) => (
             <FormItem className="md:col-span-2">
-              <FormLabel className={labelClass}>Nombre Completo del Operador</FormLabel>
-              <FormControl><Input placeholder="EJ: JUAN PEREZ" className={cn(inputClass, "uppercase")} {...field} /></FormControl>
+              <FormLabel className={labelClass}>Nombre Completo</FormLabel>
+              <FormControl><Input placeholder="JUAN PEREZ" className={cn(inputClass, "uppercase")} {...field} /></FormControl>
               <FormMessage />
             </FormItem>
           )} />
@@ -125,7 +119,7 @@ export function DriverForm({ driver, onSuccess, onCancel }: DriverFormProps) {
 
           <FormField control={form.control} name="phone" render={({ field }) => (
             <FormItem>
-              <FormLabel className={labelClass}>Teléfono de Contacto</FormLabel>
+              <FormLabel className={labelClass}>Teléfono</FormLabel>
               <FormControl><Input placeholder="+569..." className={inputClass} {...field} /></FormControl>
               <FormMessage />
             </FormItem>
@@ -133,7 +127,7 @@ export function DriverForm({ driver, onSuccess, onCancel }: DriverFormProps) {
 
           <FormField control={form.control} name="email" render={({ field }) => (
             <FormItem className="md:col-span-2">
-              <FormLabel className={labelClass}>Correo Electrónico</FormLabel>
+              <FormLabel className={labelClass}>Email</FormLabel>
               <FormControl><Input placeholder="correo@ejemplo.com" type="email" className={inputClass} {...field} /></FormControl>
               <FormMessage />
             </FormItem>
@@ -141,14 +135,14 @@ export function DriverForm({ driver, onSuccess, onCancel }: DriverFormProps) {
 
           <FormField control={form.control} name="status" render={({ field }) => (
             <FormItem>
-              <FormLabel className={labelClass}>Estado Operativo</FormLabel>
+              <FormLabel className={labelClass}>Estado</FormLabel>
               <Select onValueChange={field.onChange} defaultValue={field.value}>
                 <FormControl>
-                  <SelectTrigger className={cn(inputClass, "font-black text-primary uppercase")}>
+                  <SelectTrigger className={cn(inputClass, "font-bold text-primary uppercase")}>
                     <SelectValue placeholder="Seleccionar..." />
                   </SelectTrigger>
                 </FormControl>
-                <SelectContent className="rounded-xl border-2">
+                <SelectContent>
                   <SelectItem value="Disponible">DISPONIBLE</SelectItem>
                   <SelectItem value="En Ruta">EN RUTA</SelectItem>
                   <SelectItem value="Licencia Médica">LICENCIA MÉDICA</SelectItem>
@@ -161,7 +155,7 @@ export function DriverForm({ driver, onSuccess, onCancel }: DriverFormProps) {
 
           <FormField control={form.control} name="birthDate" render={({ field }) => (
             <FormItem>
-              <FormLabel className={labelClass}>Fecha de Nacimiento</FormLabel>
+              <FormLabel className={labelClass}>Nacimiento</FormLabel>
               <FormControl><Input type="date" className={inputClass} {...field} value={field.value || ''} /></FormControl>
               <FormMessage />
             </FormItem>
@@ -175,9 +169,9 @@ export function DriverForm({ driver, onSuccess, onCancel }: DriverFormProps) {
             </Button>
           )}
           <div className="flex-1" />
-          <Button type="submit" disabled={isSubmitting} className="h-14 px-12 font-black uppercase text-[11px] tracking-widest shadow-2xl bg-primary hover:scale-[1.02] transition-transform rounded-2xl">
+          <Button type="submit" disabled={isSubmitting} className="h-14 px-12 font-bold uppercase text-[11px] tracking-widest shadow-2xl bg-primary hover:scale-[1.02] transition-transform rounded-2xl">
             {isSubmitting ? <Loader2 className="animate-spin mr-2 h-5 w-5" /> : <ShieldCheck className="mr-2 h-5 w-5" />}
-            {driver ? 'Actualizar Expediente' : 'Confirmar Alta'}
+            {driver ? 'Actualizar Datos' : 'Confirmar Alta'}
           </Button>
         </div>
       </form>
