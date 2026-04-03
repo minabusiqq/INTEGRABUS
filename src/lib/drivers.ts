@@ -1,59 +1,23 @@
-'use client';
+import { db } from './firebase'; 
+import { collection, doc, addDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
 
-import { serverTimestamp } from 'firebase/firestore';
-import { safeAddDoc, safeUpdateDoc, safeDeleteDoc } from './firestoreSafe';
-
-/**
- * MÓDULO CONDUCTORES ESTABLE PARA PRODUCCIÓN
- * Implementa normalización de datos y acceso blindado a Firestore.
- */
-
-function cleanString(value: any): string {
-  if (value === undefined || value === null) return "";
-  return String(value).trim();
-}
-
-export async function addDriver(data: any): Promise<string> {
-  if (!data) throw new Error("Driver data is required");
-
-  const payload = {
+// FUNCIÓN PARA AGREGAR CONDUCTOR
+export const addDriver = async (data: any) => {
+  if (!db) throw new Error("No hay conexión a la base de datos");
+  const colRef = collection(db, 'drivers');
+  return await addDoc(colRef, {
     ...data,
-    fullName: cleanString(data.fullName).toUpperCase(),
-    rut: cleanString(data.rut).toUpperCase(),
     createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp()
-  };
+    updatedAt: serverTimestamp(),
+  });
+};
 
-  const docRef = await safeAddDoc("drivers", payload);
-
-  if (!docRef || !docRef.id) {
-    throw new Error("Failed to create driver document");
-  }
-
-  return String(docRef.id);
-}
-
-export async function updateDriver(id: string, data: any) {
-  const cleanId = cleanString(id);
-
-  if (!cleanId) {
-    throw new Error("Invalid driver id");
-  }
-
-  const payload = {
+// FUNCIÓN PARA ACTUALIZAR CONDUCTOR
+export const updateDriver = async (id: string, data: any) => {
+  if (!db) throw new Error("No hay conexión a la base de datos");
+  const docRef = doc(db, 'drivers', id);
+  return await updateDoc(docRef, {
     ...data,
-    updatedAt: serverTimestamp()
-  };
-
-  return await safeUpdateDoc("drivers", cleanId, payload);
-}
-
-export async function deleteDriver(id: string) {
-  const cleanId = cleanString(id);
-
-  if (!cleanId) {
-    throw new Error("Invalid driver id");
-  }
-
-  return await safeDeleteDoc("drivers", cleanId);
-}
+    updatedAt: serverTimestamp(),
+  });
+};
