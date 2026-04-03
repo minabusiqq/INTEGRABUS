@@ -1,32 +1,38 @@
-'use client';
+import { db } from "@/firebase"; // ASEGÚRATE QUE ESTA RUTA ES DONDE EXPORTAS 'db'
+import { collection, doc, addDoc, updateDoc, serverTimestamp } from "firebase/firestore";
+import { sanitizeForFirestore } from "./firestoreSanitizer";
 
-import { addDoc, updateDoc, deleteDoc, collection, doc, setDoc } from "firebase/firestore";
-import { db } from "./firebase";
-import { sanitizeFirestoreData } from "./firestoreGate";
+export const safeAddDoc = async (collectionName: string, data: any) => {
+  // PROTECCIÓN CRÍTICA: Verificar que la base de datos existe
+  if (!db) {
+    throw new Error("CONEXIÓN NO DISPONIBLE: El objeto 'db' es undefined. Revisa la configuración de Firebase.");
+  }
 
-/**
- * 🛡️ WRAPPERS DE SEGURIDAD FIRESTORE
- * Garantizan que los datos enviados estén sanitizados y libres de objetos React Select o undefined.
- */
+  const sanitizedData = sanitizeForFirestore(data);
+  const dataWithTimestamp = {
+    ...sanitizedData,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
 
-export async function safeAddDoc(collectionName: string, data: any) {
-  const cleanData = sanitizeFirestoreData(data);
-  return await addDoc(collection(db, collectionName), cleanData);
-}
+  // Usamos db directamente aquí
+  const colRef = collection(db, collectionName);
+  return await addDoc(colRef, dataWithTimestamp);
+};
 
-export async function safeSetDoc(collectionName: string, id: string, data: any) {
-  const cleanData = sanitizeFirestoreData(data);
-  const ref = doc(db, collectionName, String(id));
-  return await setDoc(ref, cleanData, { merge: true });
-}
+export const safeUpdateDoc = async (collectionName: string, docId: string, data: any) => {
+  if (!db) {
+    throw new Error("CONEXIÓN NO DISPONIBLE: El objeto 'db' es undefined.");
+  }
+  if (!docId) throw new Error("ID de documento no proporcionado.");
 
-export async function safeUpdateDoc(collectionName: string, id: string, data: any) {
-  const cleanData = sanitizeFirestoreData(data);
-  const ref = doc(db, collectionName, String(id));
-  return await updateDoc(ref, cleanData);
-}
+  const sanitizedData = sanitizeForFirestore(data);
+  const dataWithTimestamp = {
+    ...sanitizedData,
+    updatedAt: serverTimestamp(),
+  };
 
-export async function safeDeleteDoc(collectionName: string, id: string) {
-  const ref = doc(db, collectionName, String(id));
-  return await deleteDoc(ref);
-}
+  // REFERENCIA DIRECTA AL DOCUMENTO
+  const docRef = doc(db, collectionName, docId);
+  return await updateDoc(docRef, dataWithTimestamp);
+};
