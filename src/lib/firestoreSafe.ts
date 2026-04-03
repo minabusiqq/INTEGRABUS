@@ -1,38 +1,57 @@
-import { db } from "@/firebase"; // ASEGÚRATE QUE ESTA RUTA ES DONDE EXPORTAS 'db'
-import { collection, doc, addDoc, updateDoc, serverTimestamp } from "firebase/firestore";
+'use client';
+
+import { db } from "@/lib/firebase";
+import { 
+  collection, 
+  doc, 
+  addDoc, 
+  updateDoc, 
+  deleteDoc, 
+  setDoc 
+} from "firebase/firestore";
 import { sanitizeForFirestore } from "./firestoreSanitizer";
 
-export const safeAddDoc = async (collectionName: string, data: any) => {
-  // PROTECCIÓN CRÍTICA: Verificar que la base de datos existe
-  if (!db) {
-    throw new Error("CONEXIÓN NO DISPONIBLE: El objeto 'db' es undefined. Revisa la configuración de Firebase.");
-  }
+/**
+ * 🛡️ WRAPPERS DE SEGURIDAD FIRESTORE
+ * Estos métodos garantizan que la instancia de DB esté lista y los datos estén limpios.
+ */
 
+export async function safeAddDoc(collectionName: string, data: any) {
+  if (!db) throw new Error('Firestore DB not initialized');
+  
+  // Limpiar datos antes de enviar
   const sanitizedData = sanitizeForFirestore(data);
-  const dataWithTimestamp = {
-    ...sanitizedData,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  };
-
-  // Usamos db directamente aquí
+  
   const colRef = collection(db, collectionName);
-  return await addDoc(colRef, dataWithTimestamp);
-};
+  return await addDoc(colRef, sanitizedData);
+}
 
-export const safeUpdateDoc = async (collectionName: string, docId: string, data: any) => {
-  if (!db) {
-    throw new Error("CONEXIÓN NO DISPONIBLE: El objeto 'db' es undefined.");
-  }
-  if (!docId) throw new Error("ID de documento no proporcionado.");
+export async function safeUpdateDoc(collectionName: string, docId: string, data: any) {
+  if (!db) throw new Error('Firestore DB not initialized');
+  if (!docId) throw new Error('Document ID is required for update');
 
+  // Limpiar datos antes de enviar
   const sanitizedData = sanitizeForFirestore(data);
-  const dataWithTimestamp = {
-    ...sanitizedData,
-    updatedAt: serverTimestamp(),
-  };
+  
+  const docRef = doc(db, collectionName, String(docId));
+  return await updateDoc(docRef, sanitizedData);
+}
 
-  // REFERENCIA DIRECTA AL DOCUMENTO
-  const docRef = doc(db, collectionName, docId);
-  return await updateDoc(docRef, dataWithTimestamp);
-};
+export async function safeSetDoc(collectionName: string, docId: string, data: any) {
+    if (!db) throw new Error('Firestore DB not initialized');
+    if (!docId) throw new Error('Document ID is required for setDoc');
+
+    // Limpiar datos antes de enviar
+    const sanitizedData = sanitizeForFirestore(data);
+    
+    const docRef = doc(db, collectionName, String(docId));
+    return await setDoc(docRef, sanitizedData, { merge: true });
+}
+
+export async function safeDeleteDoc(collectionName: string, docId: string) {
+  if (!db) throw new Error('Firestore DB not initialized');
+  if (!docId) throw new Error('Document ID is required for delete');
+
+  const docRef = doc(db, collectionName, String(docId));
+  return await deleteDoc(docRef);
+}
