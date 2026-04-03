@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Loader2, Save, X } from 'lucide-react';
+import { Loader2, Save, X, User } from 'lucide-react';
 
 interface DriverFormProps {
   onSubmit: (data: any) => Promise<void>;
@@ -24,10 +24,10 @@ export function DriverForm({ onSubmit, onCancel, initialData }: DriverFormProps)
   useEffect(() => {
     if (initialData) {
       setFormData({
-        fullName: initialData.fullName || '',
-        rut: initialData.rut || '',
-        phone: initialData.phone || '',
-        licenseNumber: initialData.licenseNumber || ''
+        fullName: String(initialData.fullName || ''),
+        rut: String(initialData.rut || ''),
+        phone: String(initialData.phone || ''),
+        licenseNumber: String(initialData.licenseNumber || '')
       });
     }
   }, [initialData]);
@@ -44,51 +44,61 @@ export function DriverForm({ onSubmit, onCancel, initialData }: DriverFormProps)
     }
   };
 
+  const inputClass = "h-12 border-2 font-bold uppercase text-xs focus:border-primary transition-all";
+  const labelClass = "text-[10px] font-black uppercase text-slate-500 tracking-widest mb-1 block";
+
   return (
-    <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <div className="space-y-2">
-        <Label className="text-[10px] font-black uppercase text-slate-500">Nombre Completo</Label>
-        <Input 
-          required
-          value={formData.fullName}
-          onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-          className="font-bold border-2"
-        />
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="space-y-1">
+          <Label className={labelClass}>Nombres y Apellidos</Label>
+          <Input 
+            required
+            placeholder="EJ: JUAN PEREZ"
+            value={formData.fullName}
+            onChange={(e) => setFormData({ ...formData, fullName: e.target.value.toUpperCase() })}
+            className={inputClass}
+          />
+        </div>
+        <div className="space-y-1">
+          <Label className={labelClass}>RUT</Label>
+          <Input 
+            required
+            placeholder="EJ: 12.345.678-9"
+            value={formData.rut}
+            onChange={(e) => setFormData({ ...formData, rut: e.target.value.toUpperCase() })}
+            className={inputClass}
+          />
+        </div>
+        <div className="space-y-1">
+          <Label className={labelClass}>Teléfono de Contacto</Label>
+          <Input 
+            required
+            placeholder="EJ: +569 1234 5678"
+            value={formData.phone}
+            onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+            className={inputClass}
+          />
+        </div>
+        <div className="space-y-1">
+          <Label className={labelClass}>Número de Licencia</Label>
+          <Input 
+            required
+            placeholder="EJ: A2-A4"
+            value={formData.licenseNumber}
+            onChange={(e) => setFormData({ ...formData, licenseNumber: e.target.value.toUpperCase() })}
+            className={inputClass}
+          />
+        </div>
       </div>
-      <div className="space-y-2">
-        <Label className="text-[10px] font-black uppercase text-slate-500">RUT</Label>
-        <Input 
-          required
-          value={formData.rut}
-          onChange={(e) => setFormData({ ...formData, rut: e.target.value })}
-          className="font-bold border-2"
-        />
-      </div>
-      <div className="space-y-2">
-        <Label className="text-[10px] font-black uppercase text-slate-500">Teléfono</Label>
-        <Input 
-          required
-          value={formData.phone}
-          onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-          className="font-bold border-2"
-        />
-      </div>
-      <div className="space-y-2">
-        <Label className="text-[10px] font-black uppercase text-slate-500">Nº de Licencia</Label>
-        <Input 
-          required
-          value={formData.licenseNumber}
-          onChange={(e) => setFormData({ ...formData, licenseNumber: e.target.value })}
-          className="font-bold border-2"
-        />
-      </div>
-      <div className="md:col-span-2 flex justify-end gap-2 pt-4">
-        <Button type="button" variant="outline" onClick={onCancel} className="font-bold uppercase text-xs">
-          <X className="mr-2 h-4 w-4" /> Cancelar
+      
+      <div className="flex flex-col sm:flex-row justify-end gap-3 pt-4 border-t">
+        <Button type="button" variant="outline" onClick={onCancel} className="h-12 px-8 font-black uppercase text-[10px] tracking-widest border-2">
+          <X className="mr-2 h-4 w-4" /> Cancelar Operación
         </Button>
-        <Button type="submit" disabled={loading} className="font-black uppercase text-xs px-8 shadow-lg">
-          {loading ? <Loader2 className="animate-spin h-4 w-4" /> : <Save className="mr-2 h-4 w-4" />}
-          Guardar Conductor
+        <Button type="submit" disabled={loading} className="h-12 px-10 font-black uppercase text-[10px] tracking-widest shadow-xl">
+          {loading ? <Loader2 className="animate-spin h-4 w-4 mr-2" /> : <Save className="mr-2 h-4 w-4" />}
+          {initialData ? 'Actualizar Ficha' : 'Guardar Conductor'}
         </Button>
       </div>
     </form>
