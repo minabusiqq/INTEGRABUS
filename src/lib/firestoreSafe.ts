@@ -1,55 +1,32 @@
 'use client';
 
-import { db } from "@/lib/firebase";
-import {
-  collection,
-  doc,
-  addDoc,
-  updateDoc,
-  deleteDoc
-} from "firebase/firestore";
+import { addDoc, updateDoc, deleteDoc, collection, doc, setDoc } from "firebase/firestore";
+import { db } from "./firebase";
+import { sanitizeFirestoreData } from "./firestoreGate";
 
 /**
- * 🔒 LIMPIADOR DE OBJETOS REACT
- * Extrae el 'value' de los selectores y evita errores de serialización.
+ * 🛡️ WRAPPERS DE SEGURIDAD FIRESTORE
+ * Garantizan que los datos enviados estén sanitizados y libres de objetos React Select o undefined.
  */
-export function cleanFirestoreData(data: any) {
-  const clean: any = {};
 
-  for (const key in data) {
-    const value = data[key];
-
-    if (value === undefined || value === null) continue;
-
-    if (typeof value === "object" && !(value instanceof Date) && !('seconds' in value)) {
-      if (value.value !== undefined) {
-        clean[key] = String(value.value);
-      } else {
-        clean[key] = JSON.stringify(value);
-      }
-    } else {
-      clean[key] = value;
-    }
-  }
-
-  return clean;
-}
-
-/** 🛡️ ADD SEGURO */
 export async function safeAddDoc(collectionName: string, data: any) {
-  const cleanData = cleanFirestoreData(data);
+  const cleanData = sanitizeFirestoreData(data);
   return await addDoc(collection(db, collectionName), cleanData);
 }
 
-/** 🛡️ UPDATE SEGURO */
-export async function safeUpdateDoc(collectionName: string, id: string, data: any) {
-  const cleanData = cleanFirestoreData(data);
-  const docRef = doc(db, collectionName, String(id));
-  return await updateDoc(docRef, cleanData);
+export async function safeSetDoc(collectionName: string, id: string, data: any) {
+  const cleanData = sanitizeFirestoreData(data);
+  const ref = doc(db, collectionName, String(id));
+  return await setDoc(ref, cleanData, { merge: true });
 }
 
-/** 🛡️ DELETE SEGURO */
+export async function safeUpdateDoc(collectionName: string, id: string, data: any) {
+  const cleanData = sanitizeFirestoreData(data);
+  const ref = doc(db, collectionName, String(id));
+  return await updateDoc(ref, cleanData);
+}
+
 export async function safeDeleteDoc(collectionName: string, id: string) {
-  const docRef = doc(db, collectionName, String(id));
-  return await deleteDoc(docRef);
+  const ref = doc(db, collectionName, String(id));
+  return await deleteDoc(ref);
 }

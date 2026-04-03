@@ -3,10 +3,10 @@
 import { serverTimestamp } from 'firebase/firestore';
 import { safeAddDoc, safeUpdateDoc, safeDeleteDoc } from './firestoreSafe';
 
-/*
-MÓDULO CONDUCTORES ESTABLE PARA PRODUCCIÓN
-Garantiza datos limpios y IDs válidos.
-*/
+/**
+ * MÓDULO CONDUCTORES ESTABLE PARA PRODUCCIÓN
+ * Implementa normalización de datos y acceso blindado a Firestore.
+ */
 
 function cleanString(value: any): string {
   if (value === undefined || value === null) return "";
@@ -25,12 +25,20 @@ export async function addDriver(data: any): Promise<string> {
   };
 
   const docRef = await safeAddDoc("drivers", payload);
+
+  if (!docRef || !docRef.id) {
+    throw new Error("Failed to create driver document");
+  }
+
   return String(docRef.id);
 }
 
 export async function updateDriver(id: string, data: any) {
   const cleanId = cleanString(id);
-  if (!cleanId) throw new Error("Invalid driver id");
+
+  if (!cleanId) {
+    throw new Error("Invalid driver id");
+  }
 
   const payload = {
     ...data,
@@ -42,7 +50,10 @@ export async function updateDriver(id: string, data: any) {
 
 export async function deleteDriver(id: string) {
   const cleanId = cleanString(id);
-  if (!cleanId) throw new Error("Invalid driver id");
+
+  if (!cleanId) {
+    throw new Error("Invalid driver id");
+  }
 
   return await safeDeleteDoc("drivers", cleanId);
 }
