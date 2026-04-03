@@ -3,12 +3,12 @@
 import { useState, useEffect } from 'react';
 import { collection, getDocs, orderBy, query } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import { addDriver, updateDriver, deleteDriver } from '@/lib/drivers';
+import { deleteDriver } from '@/lib/drivers';
 import { DriverTable } from '@/components/drivers/DriverTable';
 import { DriverForm } from '@/components/drivers/DriverForm';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { PlusCircle, Loader2, Users } from 'lucide-react';
+import { PlusCircle, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 export default function DriversPage() {
@@ -39,36 +39,11 @@ export default function DriversPage() {
     fetchDrivers();
   }, []);
 
-  const handleCreate = async (data: any) => {
-    try {
-      await addDriver(data);
-      toast({ title: "Conductor registrado con éxito" });
-      setIsFormOpen(false);
-      fetchDrivers();
-    } catch (error: any) {
-      toast({ variant: "destructive", title: "Error al registrar", description: error.message });
-    }
-  };
-
-  const handleUpdate = async (data: any) => {
-    if (editingDriver) {
-      try {
-        await updateDriver(editingDriver.id, data);
-        toast({ title: "Datos actualizados correctamente" });
-        setEditingDriver(null);
-        setIsFormOpen(false);
-        fetchDrivers();
-      } catch (error: any) {
-        toast({ variant: "destructive", title: "Error al actualizar", description: error.message });
-      }
-    }
-  };
-
   const handleDelete = async (id: string) => {
     if (confirm("¿Confirmas la eliminación de este conductor?")) {
       try {
         await deleteDriver(id);
-        toast({ title: "Conductor eliminado" });
+        toast({ title: "Conductor eliminado con éxito" });
         fetchDrivers();
       } catch (error: any) {
         toast({ variant: "destructive", title: "Error al eliminar", description: error.message });
@@ -79,6 +54,12 @@ export default function DriversPage() {
   const handleEditClick = (driver: any) => {
     setEditingDriver(driver);
     setIsFormOpen(true);
+  };
+
+  const handleSuccess = () => {
+    setIsFormOpen(false);
+    setEditingDriver(null);
+    fetchDrivers();
   };
 
   return (
@@ -105,7 +86,7 @@ export default function DriversPage() {
           </CardHeader>
           <CardContent className="pt-6">
             <DriverForm 
-              onSubmit={editingDriver ? handleUpdate : handleCreate} 
+              onSuccess={handleSuccess} 
               onCancel={() => { setIsFormOpen(false); setEditingDriver(null); }}
               initialData={editingDriver}
             />
@@ -118,7 +99,7 @@ export default function DriversPage() {
           {isLoading ? (
             <div className="flex flex-col items-center justify-center py-24 gap-4">
               <Loader2 className="animate-spin h-12 w-12 text-primary opacity-20" />
-              <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Sincronizando con base de datos...</p>
+              <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Sincronizando...</p>
             </div>
           ) : (
             <DriverTable 

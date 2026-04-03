@@ -4,16 +4,19 @@ import { useState, useEffect } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Loader2, Save, X, User } from 'lucide-react';
+import { Loader2, Save, X } from 'lucide-react';
+import { addDriver, updateDriver } from '@/lib/drivers';
+import { useToast } from '@/hooks/use-toast';
 
 interface DriverFormProps {
-  onSubmit: (data: any) => Promise<void>;
+  onSuccess: () => void;
   onCancel: () => void;
   initialData?: any;
 }
 
-export function DriverForm({ onSubmit, onCancel, initialData }: DriverFormProps) {
+export function DriverForm({ onSuccess, onCancel, initialData }: DriverFormProps) {
   const [loading, setLoading] = useState(false);
+  const { toast } = useToast();
   const [formData, setFormData] = useState({
     fullName: '',
     rut: '',
@@ -36,9 +39,16 @@ export function DriverForm({ onSubmit, onCancel, initialData }: DriverFormProps)
     e.preventDefault();
     setLoading(true);
     try {
-      await onSubmit(formData);
-    } catch (error) {
-      console.error(error);
+      if (initialData?.id) {
+        await updateDriver(initialData.id, formData);
+        toast({ title: "Datos actualizados" });
+      } else {
+        await addDriver(formData);
+        toast({ title: "Conductor registrado" });
+      }
+      onSuccess();
+    } catch (error: any) {
+      toast({ variant: "destructive", title: "Error", description: error.message });
     } finally {
       setLoading(false);
     }
@@ -71,7 +81,7 @@ export function DriverForm({ onSubmit, onCancel, initialData }: DriverFormProps)
           />
         </div>
         <div className="space-y-1">
-          <Label className={labelClass}>Teléfono de Contacto</Label>
+          <Label className={labelClass}>Teléfono</Label>
           <Input 
             required
             placeholder="EJ: +569 1234 5678"
@@ -81,7 +91,7 @@ export function DriverForm({ onSubmit, onCancel, initialData }: DriverFormProps)
           />
         </div>
         <div className="space-y-1">
-          <Label className={labelClass}>Número de Licencia</Label>
+          <Label className={labelClass}>Licencia</Label>
           <Input 
             required
             placeholder="EJ: A2-A4"
@@ -94,11 +104,11 @@ export function DriverForm({ onSubmit, onCancel, initialData }: DriverFormProps)
       
       <div className="flex flex-col sm:flex-row justify-end gap-3 pt-4 border-t">
         <Button type="button" variant="outline" onClick={onCancel} className="h-12 px-8 font-black uppercase text-[10px] tracking-widest border-2">
-          <X className="mr-2 h-4 w-4" /> Cancelar Operación
+          <X className="mr-2 h-4 w-4" /> Cancelar
         </Button>
         <Button type="submit" disabled={loading} className="h-12 px-10 font-black uppercase text-[10px] tracking-widest shadow-xl">
           {loading ? <Loader2 className="animate-spin h-4 w-4 mr-2" /> : <Save className="mr-2 h-4 w-4" />}
-          {initialData ? 'Actualizar Ficha' : 'Guardar Conductor'}
+          {initialData ? 'Actualizar Ficha' : 'Guardar Registro'}
         </Button>
       </div>
     </form>

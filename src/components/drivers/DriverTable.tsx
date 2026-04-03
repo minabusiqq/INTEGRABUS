@@ -9,7 +9,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { Pencil, Trash2, User, Phone, FileText } from 'lucide-react';
+import { Pencil, Trash2, Phone, User } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 
 interface DriverTableProps {
@@ -35,11 +35,11 @@ export function DriverTable({ drivers, onEdit, onDelete }: DriverTableProps) {
       <Table>
         <TableHeader className="bg-slate-50/80 border-b-2">
           <TableRow>
-            <TableHead className="font-black text-[10px] uppercase tracking-widest pl-6 py-5">Nombre y Apellidos</TableHead>
-            <TableHead className="font-black text-[10px] uppercase tracking-widest">RUT Identificación</TableHead>
-            <TableHead className="font-black text-[10px] uppercase tracking-widest">Contacto</TableHead>
-            <TableHead className="font-black text-[10px] uppercase tracking-widest text-center">Licencia</TableHead>
-            <TableHead className="text-right font-black text-[10px] uppercase tracking-widest pr-6">Acciones</TableHead>
+            <TableHead className="font-black text-[10px] uppercase tracking-widest pl-6 py-5 text-slate-500">Nombre Completo</TableHead>
+            <TableHead className="font-black text-[10px] uppercase tracking-widest text-slate-500">RUT</TableHead>
+            <TableHead className="font-black text-[10px] uppercase tracking-widest text-slate-500">Contacto</TableHead>
+            <TableHead className="font-black text-[10px] uppercase tracking-widest text-center text-slate-500">Licencia</TableHead>
+            <TableHead className="text-right font-black text-[10px] uppercase tracking-widest pr-6 text-slate-500">Acciones</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -54,7 +54,7 @@ export function DriverTable({ drivers, onEdit, onDelete }: DriverTableProps) {
                 </div>
               </TableCell>
               <TableCell className="text-center">
-                <Badge variant="secondary" className="font-black text-[9px] uppercase px-3 py-1 bg-blue-50 text-blue-700 border-blue-100">
+                <Badge variant="secondary" className="font-black text-[9px] uppercase px-3 py-1 bg-blue-50 text-blue-700 border-blue-100 shadow-none">
                   {driver.licenseNumber}
                 </Badge>
               </TableCell>
