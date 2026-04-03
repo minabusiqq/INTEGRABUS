@@ -3,15 +3,23 @@
 import { serverTimestamp } from 'firebase/firestore';
 import { safeAddDoc, safeUpdateDoc, safeDeleteDoc } from './firestoreSafe';
 
-/**
- * 🔒 MÓDULO CONDUCTORES - LÓGICA DE NEGOCIO
- */
+/*
+MÓDULO CONDUCTORES ESTABLE PARA PRODUCCIÓN
+Garantiza datos limpios y IDs válidos.
+*/
+
+function cleanString(value: any): string {
+  if (value === undefined || value === null) return "";
+  return String(value).trim();
+}
 
 export async function addDriver(data: any): Promise<string> {
+  if (!data) throw new Error("Driver data is required");
+
   const payload = {
     ...data,
-    fullName: String(data.fullName || "").toUpperCase(),
-    rut: String(data.rut || "").toUpperCase(),
+    fullName: cleanString(data.fullName).toUpperCase(),
+    rut: cleanString(data.rut).toUpperCase(),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp()
   };
@@ -21,13 +29,20 @@ export async function addDriver(data: any): Promise<string> {
 }
 
 export async function updateDriver(id: string, data: any) {
+  const cleanId = cleanString(id);
+  if (!cleanId) throw new Error("Invalid driver id");
+
   const payload = {
     ...data,
     updatedAt: serverTimestamp()
   };
-  return await safeUpdateDoc("drivers", String(id), payload);
+
+  return await safeUpdateDoc("drivers", cleanId, payload);
 }
 
 export async function deleteDriver(id: string) {
-  return await safeDeleteDoc("drivers", String(id));
+  const cleanId = cleanString(id);
+  if (!cleanId) throw new Error("Invalid driver id");
+
+  return await safeDeleteDoc("drivers", cleanId);
 }

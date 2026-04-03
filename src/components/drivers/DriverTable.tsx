@@ -9,16 +9,30 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { Pencil, Trash2, Phone, User, Fingerprint } from 'lucide-react';
+import { Pencil, Trash2, User, Phone, Fingerprint } from 'lucide-react';
+import { deleteDriver } from '@/lib/drivers';
+import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 
 interface DriverTableProps {
   drivers: any[];
   onEdit: (driver: any) => void;
-  onDelete: (id: string) => void;
 }
 
-export function DriverTable({ drivers, onEdit, onDelete }: DriverTableProps) {
+export function DriverTable({ drivers, onEdit }: DriverTableProps) {
+  const { toast } = useToast();
+
+  const handleDelete = async (id: string) => {
+    if (confirm('¿ESTÁ SEGURO DE ELIMINAR ESTE REGISTRO?')) {
+      try {
+        await deleteDriver(id);
+        toast({ title: 'CONDUCTOR ELIMINADO' });
+      } catch (error: any) {
+        toast({ variant: 'destructive', title: 'FALLO AL ELIMINAR', description: error.message });
+      }
+    }
+  };
+
   if (drivers.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-32 bg-slate-50/50">
@@ -81,7 +95,7 @@ export function DriverTable({ drivers, onEdit, onDelete }: DriverTableProps) {
                   <Button 
                     variant="outline" 
                     size="sm"
-                    onClick={() => onDelete(driver.id)}
+                    onClick={() => handleDelete(driver.id)}
                     className="h-9 w-9 p-0 border-2 border-slate-200 text-red-600 hover:bg-red-50 hover:border-red-200"
                   >
                     <Trash2 className="h-4 w-4" />

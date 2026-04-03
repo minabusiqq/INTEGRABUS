@@ -3,10 +3,10 @@
 import { useState, useEffect } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Loader2, Save, X } from 'lucide-react';
 import { addDriver, updateDriver } from '@/lib/drivers';
 import { useToast } from '@/hooks/use-toast';
+import { Loader2, Save, X } from 'lucide-react';
+import { Label } from '@/components/ui/label';
 
 interface DriverFormProps {
   onSuccess: () => void;
@@ -15,8 +15,8 @@ interface DriverFormProps {
 }
 
 export function DriverForm({ onSuccess, onCancel, initialData }: DriverFormProps) {
-  const [loading, setLoading] = useState(false);
   const { toast } = useToast();
+  const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     fullName: '',
     rut: '',
@@ -41,21 +41,21 @@ export function DriverForm({ onSuccess, onCancel, initialData }: DriverFormProps
     try {
       if (initialData?.id) {
         await updateDriver(initialData.id, formData);
-        toast({ title: "ACTUALIZACIÓN EXITOSA" });
+        toast({ title: 'ACTUALIZACIÓN EXITOSA' });
       } else {
         await addDriver(formData);
-        toast({ title: "CONDUCTOR REGISTRADO" });
+        toast({ title: 'CONDUCTOR REGISTRADO' });
       }
       onSuccess();
     } catch (error: any) {
-      toast({ variant: "destructive", title: "FALLO DE ESCRITURA", description: error.message });
+      toast({ variant: 'destructive', title: 'FALLO DE ESCRITURA', description: error.message });
     } finally {
       setLoading(false);
     }
   };
 
-  const inputClass = "h-12 border-2 font-bold uppercase text-xs focus:border-primary transition-all";
   const labelClass = "text-[10px] font-black uppercase text-slate-500 tracking-widest mb-1 block";
+  const inputClass = "h-12 border-2 font-bold uppercase text-xs focus:border-primary transition-all";
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
@@ -63,51 +63,50 @@ export function DriverForm({ onSuccess, onCancel, initialData }: DriverFormProps
         <div className="space-y-1">
           <Label className={labelClass}>Nombre Completo</Label>
           <Input 
-            required
-            placeholder="EJ: JUAN PÉREZ"
-            value={formData.fullName}
-            onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
+            placeholder="EJ: JUAN PÉREZ" 
+            value={formData.fullName} 
+            onChange={e => setFormData({...formData, fullName: e.target.value})} 
+            required 
             className={inputClass}
           />
         </div>
         <div className="space-y-1">
           <Label className={labelClass}>RUT</Label>
           <Input 
-            required
-            placeholder="EJ: 12.345.678-9"
-            value={formData.rut}
-            onChange={(e) => setFormData({ ...formData, rut: e.target.value })}
+            placeholder="EJ: 12.345.678-9" 
+            value={formData.rut} 
+            onChange={e => setFormData({...formData, rut: e.target.value})} 
+            required 
             className={inputClass}
           />
         </div>
         <div className="space-y-1">
-          <Label className={labelClass}>Teléfono Móvil</Label>
+          <Label className={labelClass}>Teléfono</Label>
           <Input 
-            required
-            placeholder="EJ: +569 1234 5678"
-            value={formData.phone}
-            onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+            placeholder="EJ: +569 1234 5678" 
+            value={formData.phone} 
+            onChange={e => setFormData({...formData, phone: e.target.value})} 
+            required 
             className={inputClass}
           />
         </div>
         <div className="space-y-1">
           <Label className={labelClass}>Clase Licencia</Label>
           <Input 
-            required
-            placeholder="EJ: CLASE A2"
-            value={formData.licenseNumber}
-            onChange={(e) => setFormData({ ...formData, licenseNumber: e.target.value })}
+            placeholder="EJ: CLASE A2" 
+            value={formData.licenseNumber} 
+            onChange={e => setFormData({...formData, licenseNumber: e.target.value})} 
+            required 
             className={inputClass}
           />
         </div>
       </div>
-      
-      <div className="flex flex-col sm:flex-row justify-end gap-3 pt-4 border-t">
-        <Button type="button" variant="outline" onClick={onCancel} className="h-12 px-8 font-black uppercase text-[10px] tracking-widest border-2">
+      <div className="flex flex-col sm:flex-row justify-end gap-3 pt-6 border-t">
+        <Button type="button" variant="outline" onClick={onCancel} className="h-12 px-8 font-black uppercase text-[10px] tracking-widest">
           <X className="mr-2 h-4 w-4" /> Cancelar
         </Button>
-        <Button type="submit" disabled={loading} className="h-12 px-10 font-black uppercase text-[10px] tracking-widest shadow-xl bg-primary">
-          {loading ? <Loader2 className="animate-spin h-4 w-4 mr-2" /> : <Save className="mr-2 h-4 w-4" />}
+        <Button type="submit" disabled={loading} className="h-12 px-10 font-black uppercase text-[10px] tracking-widest shadow-lg bg-primary">
+          {loading ? <Loader2 className="animate-spin mr-2 h-4 w-4" /> : <Save className="mr-2 h-4 w-4" />}
           {initialData ? 'Actualizar Ficha' : 'Guardar en Firestore'}
         </Button>
       </div>
