@@ -1,57 +1,46 @@
-'use client';
-
-import { db } from "@/lib/firebase";
-import { 
-  collection, 
-  doc, 
-  addDoc, 
-  updateDoc, 
-  deleteDoc, 
-  setDoc 
-} from "firebase/firestore";
+import { db } from "@/firebase"; // VERIFICA QUE ESTA RUTA SEA LA DEL PASO 1
+import { collection, doc, addDoc, updateDoc, serverTimestamp, setDoc } from "firebase/firestore";
 import { sanitizeForFirestore } from "./firestoreSanitizer";
 
-/**
- * 🛡️ WRAPPERS DE SEGURIDAD FIRESTORE
- * Estos métodos garantizan que la instancia de DB esté lista y los datos estén limpios.
- */
+export const safeUpdateDoc = async (collectionName: string, docId: string, data: any) => {
+  try {
+    if (!db) throw new Error("CRÍTICO: La base de datos (db) no está inicializada.");
+    if (!docId) throw new Error("CRÍTICO: No se recibió un ID de documento.");
 
-export async function safeAddDoc(collectionName: string, data: any) {
-  if (!db) throw new Error('Firestore DB not initialized');
-  
-  // Limpiar datos antes de enviar
-  const sanitizedData = sanitizeForFirestore(data);
-  
-  const colRef = collection(db, collectionName);
-  return await addDoc(colRef, sanitizedData);
-}
-
-export async function safeUpdateDoc(collectionName: string, docId: string, data: any) {
-  if (!db) throw new Error('Firestore DB not initialized');
-  if (!docId) throw new Error('Document ID is required for update');
-
-  // Limpiar datos antes de enviar
-  const sanitizedData = sanitizeForFirestore(data);
-  
-  const docRef = doc(db, collectionName, String(docId));
-  return await updateDoc(docRef, sanitizedData);
-}
-
-export async function safeSetDoc(collectionName: string, docId: string, data: any) {
-    if (!db) throw new Error('Firestore DB not initialized');
-    if (!docId) throw new Error('Document ID is required for setDoc');
-
-    // Limpiar datos antes de enviar
     const sanitizedData = sanitizeForFirestore(data);
     
-    const docRef = doc(db, collectionName, String(docId));
-    return await setDoc(docRef, sanitizedData, { merge: true });
-}
+    // Forzamos que la data sea un objeto plano de JS
+    const finalData = JSON.parse(JSON.stringify(sanitizedData));
 
-export async function safeDeleteDoc(collectionName: string, docId: string) {
-  if (!db) throw new Error('Firestore DB not initialized');
-  if (!docId) throw new Error('Document ID is required for delete');
+    const docRef = doc(db, collectionName, docId);
+    
+    // Usamos setDoc con merge para mayor seguridad en actualizaciones
+    return await setDoc(docRef, {
+      ...finalData,
+      updatedAt: serverTimestamp()
+    }, { merge: true });
 
-  const docRef = doc(db, collectionName, String(docId));
-  return await deleteDoc(docRef);
-}
+  } catch (error: any) {
+    console.error("ERROR DENTRO DE SAFE_UPDATE:", error);
+    throw error;
+  }
+};
+
+export const safeAddDoc = async (collectionName: string, data: any) => {
+  try {
+    if (!db) throw new Error("CRÍTICO: La base de datos (db) no está inicializada.");
+    
+    const sanitizedData = sanitizeForFirestore(data);
+    const finalData = JSON.parse(JSON.stringify(sanitizedData));
+    
+    const colRef = collection(db, collectionName);
+    return await addDoc(colRef, {
+      ...finalData,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    });
+  } catch (error: any) {
+    console.error("ERROR DENTRO DE SAFE_ADD:", error);
+    throw error;
+  }
+};

@@ -5,17 +5,20 @@ import { getStorage } from "firebase/storage";
 import { firebaseConfig } from "@/firebase/config";
 
 /**
- * 🔒 NÚCLEO DE CONEXIÓN BLINDADO
- * Se utiliza la configuración centralizada para garantizar que la instancia 
- * sea válida tanto en desarrollo como en el frontend publicado.
+ * 🔒 NÚCLEO DE CONEXIÓN FIREBASE V9+
+ * Garantiza una instancia única y estable para todo el proyecto.
  */
 
-// Inicialización única de la App
-const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
+// Inicialización segura: evita el error de "Firebase App already exists"
+const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 
-// Exportaciones nombradas (Modular Firebase v9+)
+// Instancia de Base de Datos (Firestore)
 export const db = getFirestore(app);
+
+// Instancia de Autenticación
 export const auth = getAuth(app);
+
+// Instancia de Almacenamiento (Storage)
 export const storage = getStorage(app);
 
-export { app };
+export default app;
