@@ -9,7 +9,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { Pencil, Trash2, Phone, User } from 'lucide-react';
+import { Pencil, Trash2, Phone, User, Fingerprint } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 
 interface DriverTableProps {
@@ -25,7 +25,7 @@ export function DriverTable({ drivers, onEdit, onDelete }: DriverTableProps) {
         <div className="p-6 rounded-full bg-slate-100 mb-4">
           <User className="h-12 w-12 text-slate-300" />
         </div>
-        <p className="font-black uppercase text-[10px] tracking-[0.3em] text-slate-400">Base de datos vacía</p>
+        <p className="font-black uppercase text-[10px] tracking-[0.3em] text-slate-400">Sin registros en la colección "drivers"</p>
       </div>
     );
   }
@@ -35,28 +35,38 @@ export function DriverTable({ drivers, onEdit, onDelete }: DriverTableProps) {
       <Table>
         <TableHeader className="bg-slate-50/80 border-b-2">
           <TableRow>
-            <TableHead className="font-black text-[10px] uppercase tracking-widest pl-6 py-5 text-slate-500">Nombre Completo</TableHead>
-            <TableHead className="font-black text-[10px] uppercase tracking-widest text-slate-500">RUT</TableHead>
+            <TableHead className="font-black text-[10px] uppercase tracking-widest pl-6 py-5 text-slate-500">Operador</TableHead>
+            <TableHead className="font-black text-[10px] uppercase tracking-widest text-slate-500">RUT / Identidad</TableHead>
+            <TableHead className="font-black text-[10px] uppercase tracking-widest text-slate-500">Licencia</TableHead>
             <TableHead className="font-black text-[10px] uppercase tracking-widest text-slate-500">Contacto</TableHead>
-            <TableHead className="font-black text-[10px] uppercase tracking-widest text-center text-slate-500">Licencia</TableHead>
             <TableHead className="text-right font-black text-[10px] uppercase tracking-widest pr-6 text-slate-500">Acciones</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {drivers.map((driver) => (
             <TableRow key={driver.id} className="hover:bg-slate-50/80 transition-colors border-b h-20">
-              <TableCell className="font-black uppercase text-xs pl-6 text-primary">{driver.fullName}</TableCell>
-              <TableCell className="font-bold text-[11px] text-slate-600">{driver.rut}</TableCell>
+              <TableCell className="font-black uppercase text-xs pl-6 text-primary flex items-center gap-3">
+                <div className="h-8 w-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-400">
+                  <User className="h-4 w-4" />
+                </div>
+                {driver.fullName}
+              </TableCell>
+              <TableCell className="font-bold text-[11px] text-slate-600">
+                <div className="flex items-center gap-2">
+                  <Fingerprint className="h-3 w-3 opacity-30" />
+                  {driver.rut}
+                </div>
+              </TableCell>
+              <TableCell>
+                <Badge variant="outline" className="font-black text-[9px] uppercase px-3 py-1 bg-blue-50 text-blue-700 border-blue-100">
+                  {driver.licenseNumber}
+                </Badge>
+              </TableCell>
               <TableCell>
                 <div className="flex items-center gap-2 text-xs font-semibold">
                   <Phone className="h-3 w-3 text-green-600" />
                   {driver.phone}
                 </div>
-              </TableCell>
-              <TableCell className="text-center">
-                <Badge variant="secondary" className="font-black text-[9px] uppercase px-3 py-1 bg-blue-50 text-blue-700 border-blue-100 shadow-none">
-                  {driver.licenseNumber}
-                </Badge>
               </TableCell>
               <TableCell className="text-right pr-6">
                 <div className="flex justify-end gap-2">

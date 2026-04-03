@@ -41,14 +41,14 @@ export function DriverForm({ onSuccess, onCancel, initialData }: DriverFormProps
     try {
       if (initialData?.id) {
         await updateDriver(initialData.id, formData);
-        toast({ title: "Datos actualizados" });
+        toast({ title: "ACTUALIZACIÓN EXITOSA" });
       } else {
         await addDriver(formData);
-        toast({ title: "Conductor registrado" });
+        toast({ title: "CONDUCTOR REGISTRADO" });
       }
       onSuccess();
     } catch (error: any) {
-      toast({ variant: "destructive", title: "Error", description: error.message });
+      toast({ variant: "destructive", title: "FALLO DE ESCRITURA", description: error.message });
     } finally {
       setLoading(false);
     }
@@ -61,12 +61,12 @@ export function DriverForm({ onSuccess, onCancel, initialData }: DriverFormProps
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="space-y-1">
-          <Label className={labelClass}>Nombres y Apellidos</Label>
+          <Label className={labelClass}>Nombre Completo</Label>
           <Input 
             required
-            placeholder="EJ: JUAN PEREZ"
+            placeholder="EJ: JUAN PÉREZ"
             value={formData.fullName}
-            onChange={(e) => setFormData({ ...formData, fullName: e.target.value.toUpperCase() })}
+            onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
             className={inputClass}
           />
         </div>
@@ -76,12 +76,12 @@ export function DriverForm({ onSuccess, onCancel, initialData }: DriverFormProps
             required
             placeholder="EJ: 12.345.678-9"
             value={formData.rut}
-            onChange={(e) => setFormData({ ...formData, rut: e.target.value.toUpperCase() })}
+            onChange={(e) => setFormData({ ...formData, rut: e.target.value })}
             className={inputClass}
           />
         </div>
         <div className="space-y-1">
-          <Label className={labelClass}>Teléfono</Label>
+          <Label className={labelClass}>Teléfono Móvil</Label>
           <Input 
             required
             placeholder="EJ: +569 1234 5678"
@@ -91,12 +91,12 @@ export function DriverForm({ onSuccess, onCancel, initialData }: DriverFormProps
           />
         </div>
         <div className="space-y-1">
-          <Label className={labelClass}>Licencia</Label>
+          <Label className={labelClass}>Clase Licencia</Label>
           <Input 
             required
-            placeholder="EJ: A2-A4"
+            placeholder="EJ: CLASE A2"
             value={formData.licenseNumber}
-            onChange={(e) => setFormData({ ...formData, licenseNumber: e.target.value.toUpperCase() })}
+            onChange={(e) => setFormData({ ...formData, licenseNumber: e.target.value })}
             className={inputClass}
           />
         </div>
@@ -106,9 +106,9 @@ export function DriverForm({ onSuccess, onCancel, initialData }: DriverFormProps
         <Button type="button" variant="outline" onClick={onCancel} className="h-12 px-8 font-black uppercase text-[10px] tracking-widest border-2">
           <X className="mr-2 h-4 w-4" /> Cancelar
         </Button>
-        <Button type="submit" disabled={loading} className="h-12 px-10 font-black uppercase text-[10px] tracking-widest shadow-xl">
+        <Button type="submit" disabled={loading} className="h-12 px-10 font-black uppercase text-[10px] tracking-widest shadow-xl bg-primary">
           {loading ? <Loader2 className="animate-spin h-4 w-4 mr-2" /> : <Save className="mr-2 h-4 w-4" />}
-          {initialData ? 'Actualizar Ficha' : 'Guardar Registro'}
+          {initialData ? 'Actualizar Ficha' : 'Guardar en Firestore'}
         </Button>
       </div>
     </form>
