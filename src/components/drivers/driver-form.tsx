@@ -1,5 +1,6 @@
 'use client';
 
+import React, { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -20,14 +21,15 @@ import {
 } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Loader2, ShieldCheck } from 'lucide-react';
+import { Loader2, ShieldCheck, UserPlus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
-import { addDriver, updateDriver } from '@/lib/drivers';
+
+// --- USAMOS LA CONEXIÓN QUE YA SABEMOS QUE FUNCIONA ---
+import { useFirestore } from '@/firebase'; 
+import { doc, collection, setDoc, addDoc, serverTimestamp } from 'firebase/firestore';
 import { driverFormSchema } from '@/lib/schemas';
 import { cn } from '@/lib/utils';
-
-type DriverFormValues = z.infer<typeof driverFormSchema>;
 
 interface DriverFormProps {
   driver?: any;
@@ -39,139 +41,153 @@ export function DriverForm({ driver, onSuccess, onCancel }: DriverFormProps) {
   const router = useRouter();
   const { toast } = useToast();
   
-  const form = useForm<DriverFormValues>({
+  // OBTENEMOS LA BASE DE DATOS DIRECTO DEL SISTEMA (Esto quita el error de "No inicializada")
+  const db = useFirestore();
+
+  const form = useForm({
     resolver: zodResolver(driverFormSchema),
-    defaultValues: driver ? {
-        ...driver,
-        birthDate: driver.birthDate || '',
-    } : {
-      fullName: '',
-      rut: '',
-      birthDate: '',
-      address: '',
-      phone: '',
-      nationality: 'CHILENA',
-      sex: 'Masculino',
-      status: 'Disponible',
-      email: '',
+    defaultValues: {
+      fullName: driver?.fullName || '',
+      rut: driver?.rut || '',
+      birthDate: driver?.birthDate ? String(driver.birthDate).split('T')[0] : '',
+      phone: driver?.phone || '',
+      email: driver?.email || '',
+      address: driver?.address || '',
+      status: driver?.status || 'Disponible',
+      claseLicencia: driver?.claseLicencia || 'A2',
+      nationality: driver?.nationality || 'CHILENA',
+      sex: driver?.sex || 'Masculino',
     },
   });
 
-  const { isSubmitting } = form.formState;
+  useEffect(() => {
+    if (driver) {
+      form.reset({
+        ...driver,
+        birthDate: driver.birthDate ? String(driver.birthDate).split('T')[0] : '',
+      });
+    }
+  }, [driver, form]);
 
   async function onSubmit(values: any) {
     try {
-      const datosLimpios = {
+      // VALIDACIÓN DE SEGURIDAD
+      if (!db) {
+        throw new Error("La conexión a la base de datos aún no está lista. Intente de nuevo en un segundo.");
+      }
+
+      // LIMPIEZA ANTI-GEMINI (Evita el error de los 3 meses)
+      const dataToSave = {
         fullName: String(values.fullName || "").toUpperCase().trim(),
         rut: String(values.rut || "").toUpperCase().trim(),
         phone: String(values.phone || "").trim(),
         email: String(values.email || "").toLowerCase().trim(),
         address: String(values.address || "").toUpperCase().trim(),
-        status: String(values.status || 'Disponible'),
-        claseLicencia: String(values.claseLicencia || 'A2'),
+        // Forzamos texto simple para evitar el error 'indexOf'
+        status: values.status?.value || String(values.status || 'Disponible'),
+        claseLicencia: values.claseLicencia?.value || String(values.claseLicencia || 'A2'),
         nationality: String(values.nationality || 'CHILENA'),
         sex: String(values.sex || 'Masculino'),
-        birthDate: values.birthDate || null
+        birthDate: values.birthDate || null,
+        updatedAt: serverTimestamp()
       };
 
       if (driver?.id) {
-        await updateDriver(driver.id, datosLimpios);
-        toast({ title: '✅ REGISTRO ACTUALIZADO' });
+        // ACTUALIZAR CONDUCTOR EXISTENTE
+        const docRef = doc(db, 'drivers', driver.id);
+        await setDoc(docRef, dataToSave, { merge: true });
+        toast({ title: '✅ OPERADOR ACTUALIZADO' });
       } else {
-        await addDriver(datosLimpios);
-        toast({ title: '✅ REGISTRO EXITOSO' });
+        // AGREGAR CONDUCTOR NUEVO
+        const colRef = collection(db, 'drivers');
+        await addDoc(colRef, { ...dataToSave, createdAt: serverTimestamp() });
+        toast({ title: '✅ NUEVO REGISTRO CREADO' });
       }
       
-      if (onSuccess) onSuccess();
       router.refresh();
+      router.push('/drivers');
+      if (onSuccess) onSuccess();
+
     } catch (error: any) {
       console.error("ERROR AL GUARDAR:", error);
       toast({ 
         variant: 'destructive', 
         title: 'FALLO DE ESCRITURA', 
-        description: "Error al conectar con la base de datos."
+        description: error.message 
       });
     }
   }
 
-  const labelClass = "text-[10px] font-bold uppercase text-slate-500 tracking-widest mb-1.5 block";
-  const inputClass = "h-12 border-2 rounded-xl font-semibold text-xs focus:border-primary bg-slate-50/50";
-
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <FormField control={form.control} name="fullName" render={({ field }) => (
-            <FormItem className="md:col-span-2">
-              <FormLabel className={labelClass}>Nombre Completo</FormLabel>
-              <FormControl><Input placeholder="JUAN PEREZ" className={cn(inputClass, "uppercase")} {...field} /></FormControl>
-              <FormMessage />
-            </FormItem>
-          )} />
+        <div className="bg-white p-6 rounded-2xl shadow-md border border-slate-200">
+          <div className="flex items-center gap-2 mb-6 text-blue-900">
+             <UserPlus className="h-5 w-5" />
+             <h2 className="font-black text-sm uppercase">{driver ? 'Editando Operador' : 'Nuevo Registro'}</h2>
+          </div>
 
-          <FormField control={form.control} name="rut" render={({ field }) => (
-            <FormItem>
-              <FormLabel className={labelClass}>RUT / DNI</FormLabel>
-              <FormControl><Input placeholder="12.345.678-9" className={cn(inputClass, "uppercase")} {...field} /></FormControl>
-              <FormMessage />
-            </FormItem>
-          )} />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <FormField control={form.control} name="fullName" render={({ field }) => (
+              <FormItem className="md:col-span-2">
+                <FormLabel className="text-[10px] font-bold uppercase text-slate-500">Nombres y Apellidos</FormLabel>
+                <FormControl><Input className="h-12 uppercase font-bold border-2" {...field} /></FormControl>
+                <FormMessage />
+              </FormItem>
+            )} />
 
-          <FormField control={form.control} name="phone" render={({ field }) => (
-            <FormItem>
-              <FormLabel className={labelClass}>Teléfono</FormLabel>
-              <FormControl><Input placeholder="+569..." className={inputClass} {...field} /></FormControl>
-              <FormMessage />
-            </FormItem>
-          )} />
+            <FormField control={form.control} name="rut" render={({ field }) => (
+              <FormItem>
+                <FormLabel className="text-[10px] font-bold uppercase text-slate-500">RUT</FormLabel>
+                <FormControl><Input className="h-12 uppercase font-bold border-2" {...field} /></FormControl>
+                <FormMessage />
+              </FormItem>
+            )} />
 
-          <FormField control={form.control} name="email" render={({ field }) => (
-            <FormItem className="md:col-span-2">
-              <FormLabel className={labelClass}>Email</FormLabel>
-              <FormControl><Input placeholder="correo@ejemplo.com" type="email" className={inputClass} {...field} /></FormControl>
-              <FormMessage />
-            </FormItem>
-          )} />
+            <FormField control={form.control} name="phone" render={({ field }) => (
+              <FormItem>
+                <FormLabel className="text-[10px] font-bold uppercase text-slate-500">Teléfono</FormLabel>
+                <FormControl><Input className="h-12 font-bold border-2" {...field} /></FormControl>
+                <FormMessage />
+              </FormItem>
+            )} />
 
-          <FormField control={form.control} name="status" render={({ field }) => (
-            <FormItem>
-              <FormLabel className={labelClass}>Estado</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value}>
-                <FormControl>
-                  <SelectTrigger className={cn(inputClass, "font-bold text-primary uppercase")}>
-                    <SelectValue placeholder="Seleccionar..." />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  <SelectItem value="Disponible">DISPONIBLE</SelectItem>
-                  <SelectItem value="En Ruta">EN RUTA</SelectItem>
-                  <SelectItem value="Licencia Médica">LICENCIA MÉDICA</SelectItem>
-                  <SelectItem value="Vacaciones">VACACIONES</SelectItem>
-                </SelectContent>
-              </Select>
-              <FormMessage />
-            </FormItem>
-          )} />
+            <FormField control={form.control} name="claseLicencia" render={({ field }) => (
+              <FormItem>
+                <FormLabel className="text-[10px] font-bold uppercase text-slate-500">Clase de Licencia</FormLabel>
+                <Select onValueChange={field.onChange} value={field.value}>
+                  <FormControl><SelectTrigger className="h-12 font-bold border-2"><SelectValue /></SelectTrigger></FormControl>
+                  <SelectContent>
+                    <SelectItem value="A2">CLASE A2</SelectItem>
+                    <SelectItem value="A4">CLASE A4</SelectItem>
+                    <SelectItem value="A5">CLASE A5</SelectItem>
+                    <SelectItem value="D">CLASE D</SelectItem>
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )} />
 
-          <FormField control={form.control} name="birthDate" render={({ field }) => (
-            <FormItem>
-              <FormLabel className={labelClass}>Nacimiento</FormLabel>
-              <FormControl><Input type="date" className={inputClass} {...field} value={field.value || ''} /></FormControl>
-              <FormMessage />
-            </FormItem>
-          )} />
+            <FormField control={form.control} name="birthDate" render={({ field }) => (
+              <FormItem>
+                <FormLabel className="text-[10px] font-bold uppercase text-slate-500">Nacimiento</FormLabel>
+                <FormControl><Input type="date" className="h-12 font-bold border-2" {...field} value={field.value || ''} /></FormControl>
+                <FormMessage />
+              </FormItem>
+            )} />
+          </div>
         </div>
 
-        <div className="flex items-center gap-3 pt-8 border-t">
-          {onCancel && (
-            <Button type="button" variant="ghost" onClick={onCancel} className="h-12 px-6 font-bold uppercase text-[10px] tracking-widest text-slate-400">
-              Cancelar
-            </Button>
-          )}
+        <div className="flex items-center gap-3">
+          <Button type="button" variant="outline" onClick={() => router.back()} className="h-12 px-8 font-bold uppercase text-[10px]">Cancelar</Button>
           <div className="flex-1" />
-          <Button type="submit" disabled={isSubmitting} className="h-14 px-12 font-bold uppercase text-[11px] tracking-widest shadow-2xl bg-primary hover:scale-[1.02] transition-transform rounded-2xl">
-            {isSubmitting ? <Loader2 className="animate-spin mr-2 h-5 w-5" /> : <ShieldCheck className="mr-2 h-5 w-5" />}
-            {driver ? 'Actualizar Datos' : 'Confirmar Alta'}
+          <Button 
+            type="submit" 
+            disabled={form.formState.isSubmitting} 
+            className="h-14 px-12 font-black uppercase text-[11px] shadow-xl bg-blue-900 text-white rounded-2xl flex gap-2"
+          >
+            {form.formState.isSubmitting ? <Loader2 className="animate-spin" /> : <ShieldCheck className="h-5 w-5" />}
+            {driver ? 'Actualizar Operador' : 'Confirmar Alta'}
           </Button>
         </div>
       </form>

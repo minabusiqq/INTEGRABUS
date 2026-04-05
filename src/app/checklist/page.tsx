@@ -165,7 +165,7 @@ export default function ChecklistPage() {
             </Card>
 
             <div className="flex justify-center">
-              <Button type="submit" disabled={form.formState.isSubmitting} className="h-16 px-12 text-lg font-black uppercase rounded-xl shadow-lg bg-primary">
+              <Button type="submit" disabled={form.formState.isSubmitting} className="h-16 px-12 text-lg font-black uppercase rounded-xl shadow-lg bg-primary text-white">
                 {form.formState.isSubmitting ? <RefreshCw className="animate-spin mr-2" /> : <ClipboardCheck className="mr-2" />}
                 ENVIAR INSPECCIÓN
               </Button>
