@@ -1,126 +1,58 @@
 'use client';
 
-import { useMemo, useState, useEffect } from 'react';
-import type { FuelLog } from '@/lib/types';
-import { subMonths, startOfMonth, endOfMonth, startOfDay, endOfDay, differenceInDays, format } from 'date-fns';
-import { es } from 'date-fns/locale';
+import React, { useMemo, useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { startOfMonth, endOfMonth, startOfDay, endOfDay } from 'date-fns';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import type { FuelLog } from '@/lib/types';
 
-interface MonthlyComparisonProps {
-  allLogs: FuelLog[];
-  dateRange?: { from?: Date; to?: Date };
-}
-
-const StatCard = ({ title, value, change, changeType, description }: { title: string, value: string, change?: string, changeType?: 'increase' | 'decrease' | 'same', description?: string }) => (
-    <div className="rounded-lg border bg-card text-card-foreground p-4">
-        <p className="text-sm font-medium text-muted-foreground">{title}</p>
-        <p className="text-2xl font-bold">{value}</p>
-        {change && (
-            <div className={`flex items-center text-xs mt-1 ${changeType === 'increase' ? 'text-red-500' : 'text-green-500'}`}>
-                {changeType === 'increase' && <TrendingUp className="h-4 w-4 mr-1" />}
-                {changeType === 'decrease' && <TrendingDown className="h-4 w-4 mr-1" />}
-                {changeType === 'same' && <Minus className="h-4 w-4 mr-1" />}
-                <span>{change}</span>
-            </div>
-        )}
-        {description && <p className="text-xs text-muted-foreground mt-1">{description}</p>}
-    </div>
-);
-
-
-export function MonthlyComparison({ allLogs, dateRange }: MonthlyComparisonProps) {
+export function MonthlyComparison({ allLogs, dateRange }: { allLogs: FuelLog[], dateRange?: any }) {
   const [isClient, setIsClient] = useState(false);
+  useEffect(() => setIsClient(true), []);
 
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
-
-  const comparisonData = useMemo(() => {
-    if (!isClient) {
-      return {
-        currentConsumption: 0,
-        previousConsumption: 0,
-        difference: 0,
-        percentageChange: 0,
-        changeType: 'same' as 'same',
-        currentPeriodLabel: "Carga Total",
-        comparisonLabel: "Comparación",
-      };
-    }
-
-    // If no date range is provided, default to the current month for comparison.
+  const data = useMemo(() => {
+    const getSafeDate = (log: any) => log.timestamp?.toDate ? log.timestamp.toDate() : (log.date ? new Date(log.date + 'T12:00:00') : new Date());
     const from = dateRange?.from ? startOfDay(dateRange.from) : startOfMonth(new Date());
     const to = dateRange?.to ? endOfDay(dateRange.to) : endOfMonth(new Date());
     
-    const currentPeriodLogs = allLogs.filter(log => {
-      if (!log.timestamp?.toDate) return false;
-      const logDate = log.timestamp.toDate();
-      return logDate >= from && logDate <= to;
-    });
-    const currentConsumption = currentPeriodLogs.reduce((acc, log) => acc + log.liters, 0);
+    const currLogs = allLogs.filter(log => { const d = getSafeDate(log); return d >= from && d <= to; });
+    const currCons = currLogs.reduce((acc, log) => acc + (Number(log.liters) || 0), 0);
 
-    const diffInMs = to.getTime() - from.getTime();
-    const prevPeriodEnd = new Date(from.getTime() - 1);
-    const prevPeriodStart = new Date(prevPeriodEnd.getTime() - diffInMs);
+    const diff = to.getTime() - from.getTime();
+    const prevStart = new Date(from.getTime() - diff - 1);
+    const prevEnd = new Date(from.getTime() - 1);
     
-    const previousPeriodLogs = allLogs.filter(log => {
-      if (!log.timestamp?.toDate) return false;
-      const logDate = log.timestamp.toDate();
-      return logDate >= prevPeriodStart && logDate <= prevPeriodEnd;
-    });
-    const previousConsumption = previousPeriodLogs.reduce((acc, log) => acc + log.liters, 0);
+    const prevLogs = allLogs.filter(log => { const d = getSafeDate(log); return d >= prevStart && d <= prevEnd; });
+    const prevCons = prevLogs.reduce((acc, log) => acc + (Number(log.liters) || 0), 0);
 
-    let difference = 0;
-    let percentageChange = 0;
-    let changeType: 'increase' | 'decrease' | 'same' = 'same';
-
-    if (previousConsumption > 0) {
-      difference = currentConsumption - previousConsumption;
-      percentageChange = (difference / previousConsumption) * 100;
-      if (difference > 0.1) changeType = 'increase';
-      if (difference < -0.1) changeType = 'decrease';
-    }
-    
-    const periodLabel = dateRange?.from 
-        ? `Carga Total (${format(dateRange.from, 'dd MMM', { locale: es })} - ${format(dateRange.to || dateRange.from, 'dd MMM', { locale: es })})`
-        : "Carga Total del Mes Actual";
-
-
+    const delta = currCons - prevCons;
     return {
-      currentConsumption,
-      previousConsumption,
-      difference,
-      percentageChange,
-      changeType,
-      currentPeriodLabel: periodLabel,
-      comparisonLabel: dateRange?.from ? "Comparación con Período Anterior" : "Comparación con Mes Anterior",
+      currCons,
+      delta,
+      perc: prevCons > 0 ? (delta / prevCons) * 100 : 0,
+      type: delta > 0.1 ? 'inc' : delta < -0.1 ? 'dec' : 'same'
     };
   }, [allLogs, dateRange, isClient]);
 
+  if (!isClient) return null;
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Análisis Comparativo</CardTitle>
-        <CardDescription>Carga de combustible en el período seleccionado versus el período anterior equivalente.</CardDescription>
-      </CardHeader>
+    <Card className="border-slate-200">
+      <CardHeader><CardTitle className="text-lg font-black uppercase text-slate-800">Comparativa</CardTitle></CardHeader>
       <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <StatCard 
-            title={comparisonData.currentPeriodLabel}
-            value={`${comparisonData.currentConsumption.toLocaleString('es-CL', { maximumFractionDigits: 1 })} L`}
-        />
-        {comparisonData.previousConsumption > 0 ? (
-            <StatCard 
-                title={comparisonData.comparisonLabel}
-                value={`${comparisonData.difference.toLocaleString('es-CL', { maximumFractionDigits: 1, signDisplay: 'always' })} L`}
-                change={`${comparisonData.percentageChange.toFixed(1)}%`}
-                changeType={comparisonData.changeType}
-            />
-        ) : (
-             <div className="rounded-lg border bg-muted/50 p-4 flex items-center justify-center">
-                 <p className="text-sm text-muted-foreground text-center">No hay registros de combustible para el período anterior.</p>
+        <div className="p-4 bg-slate-50 rounded-xl border-2">
+            <p className="text-[10px] font-bold text-slate-500 uppercase">Carga Período Actual</p>
+            <p className="text-3xl font-black">{data.currCons.toLocaleString('es-CL')} L</p>
+        </div>
+        <div className="p-4 bg-slate-50 rounded-xl border-2">
+            <p className="text-[10px] font-bold text-slate-500 uppercase">Variación Vs Anterior</p>
+            <div className="flex items-center gap-2">
+                {data.type === 'inc' ? <TrendingUp className="text-red-500 h-5 w-5" /> : <TrendingDown className="text-green-500 h-5 w-5" />}
+                <p className={`text-2xl font-black ${data.type === 'inc' ? 'text-red-600' : 'text-green-600'}`}>
+                    {data.perc.toFixed(1)}%
+                </p>
             </div>
-        )}
+        </div>
       </CardContent>
     </Card>
   );
