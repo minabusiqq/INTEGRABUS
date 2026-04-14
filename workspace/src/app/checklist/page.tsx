@@ -40,6 +40,7 @@ const drivers = [
     { id: '10.631.154-4', fullName: 'MARCELO ISMAEL OTAIZA VARAS', rut: '10.631.154-4' },
     { id: '7.488.223-4', fullName: 'CARLOS RODOLFO VALENZUELA SEURA', rut: '7.488.223-4' },
     { id: '11.821.831-0', fullName: 'JOHN ALEX ANGULO GONZALEZ', rut: '11.821.831-0' },
+    { id: '19.036.666-9', fullName: 'MOLIE BELEN MADARIAGA MORENO', rut: '19.036.666-9' },
 ];
 
 const vehicles = [

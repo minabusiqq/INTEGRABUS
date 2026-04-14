@@ -3,7 +3,6 @@ import {
 } from 'firebase/firestore';
 import { db as globalDb } from '@/firebase';
 
-// Función para cálculos
 const calculatePerformance = (kilometers: number, liters: number) => {
   if (kilometers > 0 && liters > 0) {
     return {
@@ -14,57 +13,64 @@ const calculatePerformance = (kilometers: number, liters: number) => {
   return { kmPerLiter: 0, litersPerKm: 0 };
 };
 
-// AGREGAR CARGA
+// AGREGAR CARGA (HISTÓRICA O ACTUAL)
 export async function addFuelLog(firestoreInstance: any, vehicleId: string, fuelLogData: any) {
   const db = firestoreInstance || globalDb;
+  // RUTA EXACTA DE TU SISTEMA
   const colRef = collection(db, 'vehicles', vehicleId, 'fuelLogs');
-  const newTimestamp = Timestamp.fromDate(new Date(`${fuelLogData.date}T${fuelLogData.time || '12:00'}`));
+  
+  // Crear Timestamp real (Esto hace que los datos dejen de ser invisibles)
+  const [y, m, d] = fuelLogData.date.split('-').map(Number);
+  const [hh, mm] = (fuelLogData.time || '12:00').split(':').map(Number);
+  const dateObj = new Date(y, m - 1, d, hh, mm);
+  const firebaseTimestamp = Timestamp.fromDate(dateObj);
 
   try {
     const batch = writeBatch(db);
-    const prevQuery = query(colRef, where('timestamp', '<', newTimestamp), orderBy('timestamp', 'desc'), limit(1));
-    const nextQuery = query(colRef, where('timestamp', '>', newTimestamp), orderBy('timestamp', 'asc'), limit(1));
-    const [prevSnap, nextSnap] = await Promise.all([getDocs(prevQuery), getDocs(nextQuery)]);
-
-    const prevLog = prevSnap.empty ? null : prevSnap.docs[0].data();
-    const nextLogDoc = nextSnap.empty ? null : nextSnap.docs[0];
+    const newDocRef = doc(colRef);
 
     const currentKm = Number(fuelLogData.mileage);
     const liters = Number(fuelLogData.liters);
+
+    // Buscamos anterior para el cálculo de KM/L
+    const prevQuery = query(colRef, where('timestamp', '<', firebaseTimestamp), orderBy('timestamp', 'desc'), limit(1));
+    const prevSnap = await getDocs(prevQuery);
+    const prevLog = prevSnap.empty ? null : prevSnap.docs[0].data();
+
     const traveled = prevLog ? (currentKm - Number(prevLog.mileage)) : 0;
     const performance = calculatePerformance(traveled > 0 ? traveled : 0, liters);
 
-    const newDocRef = doc(colRef);
     batch.set(newDocRef, {
       id: newDocRef.id,
       vehicleId,
-      timestamp: newTimestamp,
-      date: fuelLogData.date,
-      time: fuelLogData.time,
+      timestamp: firebaseTimestamp, // <--- CAMPO VITAL PARA EL HISTORIAL
+      date: String(fuelLogData.date),
+      time: String(fuelLogData.time),
       mileage: currentKm,
-      liters,
+      liters: liters,
       pricePerLiter: Number(fuelLogData.pricePerLiter || 0),
       ...performance,
       createdAt: serverTimestamp(),
     });
 
-    if (nextLogDoc) {
-      const nextData = nextLogDoc.data();
-      const nextTraveled = Number(nextData.mileage) - currentKm;
-      const nextPerf = calculatePerformance(nextTraveled > 0 ? nextTraveled : 0, Number(nextData.liters));
-      batch.update(nextLogDoc.ref, { previousMileage: currentKm, kilometersTraveled: nextTraveled, ...nextPerf });
-    }
-
     await batch.commit();
-  } catch (e) { throw e; }
+    return true;
+  } catch (e) { 
+    console.error("Error al guardar:", e);
+    throw e; 
+  }
 }
 
-// ELIMINAR CARGA
+// ELIMINAR CARGA (Corregido para borrar de la sub-colección)
 export async function deleteFuelLog(firestoreInstance: any, vehicleId: string, logId: string) {
   const db = firestoreInstance || globalDb;
   try {
+    // La ruta debe ser completa: vehicles -> id -> fuelLogs -> logId
     const logRef = doc(db, 'vehicles', vehicleId, 'fuelLogs', logId);
     await deleteDoc(logRef);
     return true;
-  } catch (e) { throw e; }
+  } catch (e) { 
+    console.error("Error al eliminar:", e);
+    throw e; 
+  }
 }
