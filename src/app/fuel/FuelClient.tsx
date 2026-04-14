@@ -78,11 +78,30 @@ export default function FuelClient() {
   const handleDeleteLog = async (logToDelete: FuelLog) => {
     if (!firestore) return;
     try {
-      await deleteFuelLog(firestore, logToDelete);
+      await deleteFuelLog(firestore, logToDelete.vehicleId, logToDelete.id);
       toast({ title: 'Registro Eliminado' });
       setRefreshKey(Date.now());
     } catch (error) {
       toast({ variant: 'destructive', title: 'Error al Eliminar' });
+    }
+  };
+
+  const handlePrint = () => {
+    const selectedVehicle = vehicles?.find(v => v.id === selectedVehicleId);
+    if (!selectedVehicle || !filteredLogs) return;
+    const htmlContent = generatePrintableFuelReportHTML({ 
+      vehicle: selectedVehicle, 
+      fuelLogs: filteredLogs, 
+      dateRange, 
+      minabusLogoUrl 
+    });
+    const printWindow = window.open('', '_blank');
+    if (printWindow) {
+      printWindow.document.write(htmlContent);
+      printWindow.document.close();
+      setTimeout(() => {
+        printWindow.print();
+      }, 500);
     }
   };
 
@@ -104,14 +123,15 @@ export default function FuelClient() {
                     <div className="flex gap-2">
                         <Button variant="outline" size="sm" disabled={!selectedVehicleId} onClick={() => setIsCurrentFormOpen(true)}><PlusCircle className="mr-2 h-4 w-4" />Carga Actual</Button>
                         <Button variant="outline" size="sm" disabled={!selectedVehicleId} onClick={() => setIsHistoricFormOpen(true)}><PlusCircle className="mr-2 h-4 w-4" />Carga Histórica</Button>
+                        <Button variant="outline" size="sm" disabled={!filteredLogs.length} onClick={handlePrint}><Download className="mr-2 h-4 w-4" /> Exportar PDF</Button>
                     </div>
                 </CardContent>
             </Card>
             {selectedVehicleId && (isLoadingLogs ? <Skeleton className="h-64 w-full" /> : (
                 <div className="space-y-6">
                     <MonthlyComparison allLogs={allLogs || []} dateRange={dateRange} />
-                    <FuelMonthlyAverage fuelLogs={allLogs || []} />
-                    <FuelHistoryTable fuelLogs={filteredLogs} onDelete={handleDeleteLog} />
+                    <FuelMonthlyAverage fuelLogs={allLogs || []} vehicle={selectedVehicle} />
+                    <FuelHistoryTable fuelLogs={filteredLogs} vehicle={selectedVehicle} />
                 </div>
             ))}
             <AddCurrentFuelLogForm open={isCurrentFormOpen} onOpenChange={setIsCurrentFormOpen} vehicle={selectedVehicle} onLogAdded={onLogAdded} trigger={<span />} />

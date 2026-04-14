@@ -1,4 +1,3 @@
-
 'use client';
 import React from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -8,10 +7,12 @@ import { Printer, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useFirestore } from '@/firebase';
 import { deleteFuelLog } from '@/lib/fuel-actions';
+import { useSettings } from '@/firebase/settings-provider';
 
 export function FuelHistoryTable({ fuelLogs, vehicle }: any) {
   const { toast } = useToast();
   const db = useFirestore();
+  const { minabusLogoUrl } = useSettings();
 
   const handlePrint = () => {
     const win = window.open('', '_blank');
@@ -35,16 +36,24 @@ export function FuelHistoryTable({ fuelLogs, vehicle }: any) {
         <title>Reporte Combustible - ${vehicle?.licensePlate || 'Flota'}</title>
         <style>
           body { font-family: sans-serif; padding: 40px; color: #333; }
-          h1 { color: #1e3a8a; border-bottom: 2px solid #1e3a8a; padding-bottom: 10px; margin-bottom: 20px; font-size: 24px; }
+          .header-box { display: flex; justify-content: space-between; align-items: center; border-bottom: 4px solid #1e3a8a; padding-bottom: 15px; margin-bottom: 20px; }
+          .logo { height: 60px; max-width: 200px; object-fit: contain; }
+          h1 { color: #1e3a8a; margin: 0; font-size: 24px; text-transform: uppercase; }
           table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-          th { background: #f1f5f9; padding: 12px; border: 1px solid #ddd; text-align: left; font-size: 13px; }
+          th { background: #f1f5f9; padding: 12px; border: 1px solid #ddd; text-align: left; font-size: 13px; font-weight: bold; }
           th.right { text-align: right; }
           td { border: 1px solid #ddd; }
           .footer { margin-top: 30px; font-size: 10px; color: #666; text-align: center; }
         </style>
       </head>
       <body>
-        <h1>Historial de Combustible: ${vehicle?.licensePlate || ''}</h1>
+        <div class="header-box">
+          <div>
+            <h1>Rendición de Combustible</h1>
+            <p style="margin: 5px 0 0; font-size: 14px;">Vehículo: <strong>${vehicle?.licensePlate || 'General'}</strong></p>
+          </div>
+          <img src="${minabusLogoUrl}" class="logo" onerror="this.style.display='none'" />
+        </div>
         <table>
           <thead>
             <tr>
@@ -56,7 +65,7 @@ export function FuelHistoryTable({ fuelLogs, vehicle }: any) {
           </thead>
           <tbody>${rows}</tbody>
         </table>
-        <div class="footer">Generado por Sistema IntegraBus @2025</div>
+        <div class="footer">Sistema IntegraBus | MinaBus @2025 - Documento de Auditoría Interna</div>
         <script>window.onload = () => window.print();</script>
       </body>
       </html>
@@ -69,7 +78,6 @@ export function FuelHistoryTable({ fuelLogs, vehicle }: any) {
     try {
       await deleteFuelLog(db, vehicle?.id, logId);
       toast({ title: "REGISTRO ELIMINADO", description: "El historial ha sido actualizado." });
-      // Forzamos recarga para ver el cambio inmediatamente
       window.location.reload(); 
     } catch (e) {
       console.error(e);
@@ -93,7 +101,7 @@ export function FuelHistoryTable({ fuelLogs, vehicle }: any) {
           <Table>
             <TableHeader>
               <TableRow className="bg-slate-100 hover:bg-slate-100">
-                <TableHead className="font-bold text-slate-700">FECHA</TableHead>
+                <TableHead className="font-bold text-slate-700">FECHA Y HORA</TableHead>
                 <TableHead className="text-right font-bold text-slate-700">KILOMETRAJE</TableHead>
                 <TableHead className="text-right font-bold text-slate-700">LITROS</TableHead>
                 <TableHead className="text-right font-bold text-blue-700 uppercase tracking-tighter">KM/L</TableHead>
@@ -110,9 +118,15 @@ export function FuelHistoryTable({ fuelLogs, vehicle }: any) {
                   const kmLValue = log.kmPerLiter && Number(log.kmPerLiter) > 0 ? Number(log.kmPerLiter).toFixed(2) : '---';
                   return (
                     <TableRow key={log.id} className="hover:bg-slate-50/50">
-                      <TableCell className="font-bold text-[11px] whitespace-nowrap">{log.date} {log.time}</TableCell>
-                      <TableCell className="text-right font-medium">{Number(log.mileage || 0).toLocaleString('es-CL')} km</TableCell>
-                      <TableCell className="text-right font-medium">{Number(log.liters || 0).toFixed(2)} L</TableCell>
+                      <TableCell className="font-bold text-[11px] whitespace-nowrap">
+                        {log.date || '---'} {log.time || ''}
+                      </TableCell>
+                      <TableCell className="text-right font-medium">
+                        {Number(log.mileage || 0).toLocaleString('es-CL')} km
+                      </TableCell>
+                      <TableCell className="text-right font-medium">
+                        {Number(log.liters || 0).toFixed(2)} L
+                      </TableCell>
                       <TableCell className="text-right">
                         <span className={`font-black px-2 py-1 rounded-md ${kmLValue === '---' ? 'text-slate-300' : 'text-blue-600 bg-blue-50'}`}>
                           {kmLValue}
