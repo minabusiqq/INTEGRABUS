@@ -8,21 +8,48 @@ import { useToast } from '@/hooks/use-toast';
 import { useFirestore } from '@/firebase';
 import { deleteFuelLog } from '@/lib/fuel-actions';
 import { useSettings } from '@/firebase/settings-provider';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
 
 export function FuelHistoryTable({ fuelLogs, vehicle }: any) {
   const { toast } = useToast();
   const db = useFirestore();
   const { minabusLogoUrl } = useSettings();
 
+  // Función de extracción de fecha blindada para evitar el error de los guiones "---"
+  const getDisplayDate = (log: any) => {
+    // Si ya existe el string de fecha guardado directamente
+    if (log.date) {
+      return `${log.date} ${log.time || ''}`;
+    }
+    
+    // Fallback: Extraer del objeto timestamp de Firestore
+    const ts = log.timestamp;
+    if (ts) {
+      try {
+        const date = ts.toDate ? ts.toDate() : (ts.seconds ? new Date(ts.seconds * 1000) : new Date(ts));
+        if (date instanceof Date && !isNaN(date.getTime())) {
+          return format(date, 'yyyy-MM-dd HH:mm');
+        }
+      } catch (e) {
+        return '---';
+      }
+    }
+    return '---';
+  };
+
   const handlePrint = () => {
     const win = window.open('', '_blank');
-    if (!win) return;
+    if (!win) {
+      alert("Por favor, habilita las ventanas emergentes para generar el PDF.");
+      return;
+    }
     
     const rows = fuelLogs.map((l: any) => {
       const kmL = l.kmPerLiter && Number(l.kmPerLiter) > 0 ? Number(l.kmPerLiter).toFixed(2) : '---';
       return `
         <tr>
-          <td style="padding:10px; border:1px solid #ddd; font-size: 12px;">${l.date || '---'} ${l.time || ''}</td>
+          <td style="padding:10px; border:1px solid #ddd; font-size: 12px;">${getDisplayDate(l)}</td>
           <td style="padding:10px; border:1px solid #ddd; text-align:right; font-size: 12px;">${Number(l.mileage || 0).toLocaleString('es-CL')} km</td>
           <td style="padding:10px; border:1px solid #ddd; text-align:right; font-size: 12px;">${Number(l.liters || 0).toFixed(2)} L</td>
           <td style="padding:10px; border:1px solid #ddd; text-align:right; font-weight:bold; color:#1e40af; font-size: 12px;">${kmL}</td>
@@ -37,13 +64,13 @@ export function FuelHistoryTable({ fuelLogs, vehicle }: any) {
         <style>
           body { font-family: sans-serif; padding: 40px; color: #333; }
           .header-box { display: flex; justify-content: space-between; align-items: center; border-bottom: 4px solid #1e3a8a; padding-bottom: 15px; margin-bottom: 20px; }
-          .logo { height: 60px; max-width: 200px; object-fit: contain; }
+          .logo { height: 60px; max-width: 250px; object-fit: contain; }
           h1 { color: #1e3a8a; margin: 0; font-size: 24px; text-transform: uppercase; }
           table { width: 100%; border-collapse: collapse; margin-top: 20px; }
           th { background: #f1f5f9; padding: 12px; border: 1px solid #ddd; text-align: left; font-size: 13px; font-weight: bold; }
           th.right { text-align: right; }
-          td { border: 1px solid #ddd; }
-          .footer { margin-top: 30px; font-size: 10px; color: #666; text-align: center; }
+          td { padding: 10px; border: 1px solid #ddd; }
+          .footer { margin-top: 30px; font-size: 10px; color: #666; text-align: center; border-top: 1px solid #eee; padding-top: 10px; }
         </style>
       </head>
       <body>
@@ -51,8 +78,9 @@ export function FuelHistoryTable({ fuelLogs, vehicle }: any) {
           <div>
             <h1>Rendición de Combustible</h1>
             <p style="margin: 5px 0 0; font-size: 14px;">Vehículo: <strong>${vehicle?.licensePlate || 'General'}</strong></p>
+            <p style="margin: 2px 0 0; font-size: 11px; color: #666;">Generado el: ${format(new Date(), 'dd/MM/yyyy HH:mm')}</p>
           </div>
-          <img src="${minabusLogoUrl}" class="logo" onerror="this.style.display='none'" />
+          <img src="${minabusLogoUrl}" class="logo" />
         </div>
         <table>
           <thead>
@@ -65,8 +93,14 @@ export function FuelHistoryTable({ fuelLogs, vehicle }: any) {
           </thead>
           <tbody>${rows}</tbody>
         </table>
-        <div class="footer">Sistema IntegraBus | MinaBus @2025 - Documento de Auditoría Interna</div>
-        <script>window.onload = () => window.print();</script>
+        <div class="footer">Sistema IntegraBus | MinaBus @2025 - Documento Oficial de Auditoría Interna</div>
+        <script>
+          window.onload = () => {
+            setTimeout(() => {
+              window.print();
+            }, 500);
+          };
+        </script>
       </body>
       </html>
     `);
@@ -77,11 +111,10 @@ export function FuelHistoryTable({ fuelLogs, vehicle }: any) {
     if (!confirm("¿Deseas eliminar este registro de carga? Esta acción es irreversible.")) return;
     try {
       await deleteFuelLog(db, vehicle?.id, logId);
-      toast({ title: "REGISTRO ELIMINADO", description: "El historial ha sido actualizado." });
+      toast({ title: "REGISTRO ELIMINADO" });
       window.location.reload(); 
     } catch (e) {
-      console.error(e);
-      toast({ variant: "destructive", title: "ERROR AL ELIMINAR", description: "No se pudo conectar con la base de datos." });
+      toast({ variant: "destructive", title: "ERROR AL ELIMINAR" });
     }
   };
 
@@ -90,10 +123,10 @@ export function FuelHistoryTable({ fuelLogs, vehicle }: any) {
       <CardHeader className="flex flex-col sm:flex-row items-center justify-between bg-slate-50 border-b gap-4">
         <div>
           <CardTitle className="text-blue-900 font-black uppercase text-sm">Historial de Cargas</CardTitle>
-          <CardDescription>Visualización y reporte de combustible para el vehículo seleccionado</CardDescription>
+          <CardDescription>Registro cronológico de abastecimiento para el vehículo seleccionado</CardDescription>
         </div>
-        <Button onClick={handlePrint} className="bg-blue-700 hover:bg-blue-800 font-bold w-full sm:w-auto">
-          <Printer className="mr-2 h-4 w-4" /> IMPRIMIR REPORTE
+        <Button onClick={handlePrint} className="bg-blue-700 hover:bg-blue-800 font-bold w-full sm:w-auto shadow-lg h-12 uppercase text-xs tracking-widest">
+          <Printer className="mr-2 h-4 w-4" /> IMPRIMIR O GUARDAR PDF
         </Button>
       </CardHeader>
       <CardContent className="p-0">
@@ -111,7 +144,9 @@ export function FuelHistoryTable({ fuelLogs, vehicle }: any) {
             <TableBody>
               {fuelLogs.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">No se encontraron registros en el período seleccionado.</TableCell>
+                  <TableCell colSpan={5} className="h-24 text-center text-muted-foreground italic">
+                    Seleccione un vehículo con registros para visualizar el historial.
+                  </TableCell>
                 </TableRow>
               ) : (
                 fuelLogs.map((log: any) => {
@@ -119,7 +154,7 @@ export function FuelHistoryTable({ fuelLogs, vehicle }: any) {
                   return (
                     <TableRow key={log.id} className="hover:bg-slate-50/50">
                       <TableCell className="font-bold text-[11px] whitespace-nowrap">
-                        {log.date || '---'} {log.time || ''}
+                        {getDisplayDate(log)}
                       </TableCell>
                       <TableCell className="text-right font-medium">
                         {Number(log.mileage || 0).toLocaleString('es-CL')} km
