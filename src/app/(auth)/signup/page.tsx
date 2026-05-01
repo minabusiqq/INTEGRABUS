@@ -29,10 +29,7 @@ const formSchema = z.object({
 
 const adminEmails = [
     'minabusiqq@gmail.com',
-    'facosta@minabus.cl',
-    'aocaranza@minabus.cl',
     'controloperacional@minabus.cl',
-    'jltobar@minabus.cl',
     'mb@minabus.cl'
 ];
 

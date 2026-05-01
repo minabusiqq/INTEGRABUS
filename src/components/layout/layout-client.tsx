@@ -228,7 +228,7 @@ export function LayoutClient({ children }: { children: ReactNode }) {
               <main>{children}</main>
             </div>
             <footer className="w-full py-4 text-center text-[9px] font-black text-muted-foreground/60 uppercase tracking-[0.3em]">
-                IntegraBus | Sistema creado por MinaBus Todos los derechos reservados 2025@
+                IntegraBus | Sistema creado para MinaBus Todos los derechos reservados @2025
             </footer>
         </SidebarInset>
     </>
