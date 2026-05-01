@@ -28,6 +28,13 @@ const formSchema = z.object({
   password: z.string().min(1, 'La contraseña es requerida.'),
 });
 
+// LISTA NEGRA DE ACCESO (BLOQUEO TOTAL)
+const BLACKLISTED_EMAILS = [
+  'facosta@minabus.cl',
+  'aocaranza@minabus.cl',
+  'jltobar@minabus.cl'
+];
+
 export default function LoginPage() {
   const { toast } = useToast();
   const auth = useAuth();
@@ -39,6 +46,10 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (!isUserLoading && user) {
+      // Doble verificación en redirección
+      if (BLACKLISTED_EMAILS.includes(user.email?.toLowerCase() || "")) {
+        return; 
+      }
       router.replace('/');
     }
   }, [user, isUserLoading, router]);
@@ -55,6 +66,19 @@ export default function LoginPage() {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setLoginError(null);
+    const emailLower = values.email.toLowerCase();
+
+    // Verificación previa al intento de login
+    if (BLACKLISTED_EMAILS.includes(emailLower)) {
+      setLoginError("ACCESO DENEGADO: Su cuenta ha sido suspendida por la administración.");
+      toast({
+        variant: 'destructive',
+        title: 'Error de Seguridad',
+        description: 'Esta cuenta no tiene permiso para ingresar al sistema.',
+      });
+      return;
+    }
+
     if (!auth) {
       setLoginError("Error de conexión: El servicio de autenticación no está disponible.");
       return;
@@ -65,14 +89,12 @@ export default function LoginPage() {
       router.push('/');
     } catch (error: any) {
       console.error('Login error:', error);
-      let message = error.message;
+      let message = "Credenciales inválidas. Por favor verifica tus datos.";
       
       if (error.code === 'auth/user-not-found') {
-        message = "El usuario no existe en este proyecto. Si es tu primera vez aquí, por favor utiliza la página de Registro.";
+        message = "El usuario no existe en este proyecto.";
       } else if (error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
-        message = "Contraseña incorrecta o credenciales inválidas. Por favor verifica tus datos.";
-      } else if (error.code === 'auth/too-many-requests') {
-        message = "Demasiados intentos fallidos. La cuenta ha sido temporalmente bloqueada.";
+        message = "Email o contraseña incorrectos.";
       }
       
       setLoginError(message);
@@ -84,7 +106,7 @@ export default function LoginPage() {
     }
   }
 
-  if (isUserLoading || user) {
+  if (isUserLoading || (user && !BLACKLISTED_EMAILS.includes(user.email?.toLowerCase() || ""))) {
     return (
        <div className="flex h-screen w-screen items-center justify-center">
         <Loader className="h-16 w-16 animate-spin text-primary" />
@@ -102,14 +124,14 @@ export default function LoginPage() {
                     <div className="flex justify-center mb-6">
                         <img src={integrabusLogoUrl} alt="Integrabus Logo" style={{width: '200px', height: 'auto', objectFit: 'contain'}} />
                     </div>
-                    <h2 className="text-xl font-black uppercase tracking-tighter text-primary">Control de Acceso</h2>
+                    <h2 className="text-xl font-bold uppercase tracking-tighter text-primary">Control de Acceso</h2>
                     <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">Identifíquese para continuar</p>
                 </div>
 
                 {loginError && (
                   <Alert variant="destructive" className="mb-6">
                     <AlertCircle className="h-4 w-4" />
-                    <AlertTitle>Error</AlertTitle>
+                    <AlertTitle>Acceso Restringido</AlertTitle>
                     <AlertDescription className="text-xs">
                       {loginError}
                     </AlertDescription>
@@ -123,10 +145,10 @@ export default function LoginPage() {
                         name="email"
                         render={({ field }) => (
                         <FormItem>
-                            <FormLabel className="text-[10px] font-black uppercase text-slate-500">Correo Electrónico</FormLabel>
+                            <FormLabel className="text-[10px] font-bold uppercase text-slate-500">Correo Electrónico</FormLabel>
                             <FormControl>
                             <Input
-                                placeholder="minabusiqq@gmail.com"
+                                placeholder="usuario@minabus.cl"
                                 {...field}
                                 type="email"
                                 autoComplete="email"
@@ -142,7 +164,7 @@ export default function LoginPage() {
                         name="password"
                         render={({ field }) => (
                         <FormItem>
-                            <FormLabel className="text-[10px] font-black uppercase text-slate-500">Contraseña</FormLabel>
+                            <FormLabel className="text-[10px] font-bold uppercase text-slate-500">Contraseña</FormLabel>
                             <div className="relative">
                             <FormControl>
                                 <Input
@@ -165,7 +187,7 @@ export default function LoginPage() {
                         </FormItem>
                         )}
                     />
-                    <Button type="submit" className="w-full h-14 text-lg font-black uppercase shadow-lg hover:scale-[1.02] transition-transform" disabled={isSubmitting}>
+                    <Button type="submit" className="w-full h-14 text-lg font-bold uppercase shadow-lg hover:scale-[1.02] transition-transform" disabled={isSubmitting}>
                         {isSubmitting ? (
                         <Loader className="mr-2 h-5 w-5 animate-spin" />
                         ) : "Iniciar Sesión"}
@@ -178,7 +200,7 @@ export default function LoginPage() {
                         ¿No tienes una cuenta?{' '}
                         <Link
                         href="/signup"
-                        className="font-black text-primary hover:underline"
+                        className="font-bold text-primary hover:underline"
                         >
                         Regístrate aquí
                         </Link>
@@ -187,7 +209,7 @@ export default function LoginPage() {
                         ¿Eres conductor?{' '}
                         <Link
                         href="/checklist"
-                        className="font-black text-primary hover:underline"
+                        className="font-bold text-primary hover:underline"
                         >
                         Checklist Diario
                         </Link>
@@ -196,7 +218,7 @@ export default function LoginPage() {
             </div>
         </div>
       </div>
-      <footer className="relative z-10 w-full py-6 text-center text-[9px] font-black text-white/50 uppercase tracking-[0.4em]">
+      <footer className="relative z-10 w-full py-6 text-center text-[9px] font-bold text-white/50 uppercase tracking-[0.4em]">
         INTEGRABUS | SISTEMA DE SEGURIDAD MINABUS @2025
       </footer>
     </div>

@@ -27,10 +27,18 @@ const formSchema = z.object({
   password: z.string().min(6, 'Password must be at least 6 characters.'),
 });
 
+// LISTA DE ADMINISTRADORES AUTORIZADOS
 const adminEmails = [
     'minabusiqq@gmail.com',
     'controloperacional@minabus.cl',
     'mb@minabus.cl'
+];
+
+// LISTA NEGRA (BLOQUEO DE REGISTRO)
+const BLACKLISTED_EMAILS = [
+  'facosta@minabus.cl',
+  'aocaranza@minabus.cl',
+  'jltobar@minabus.cl'
 ];
 
 export default function SignUpPage() {
@@ -50,6 +58,18 @@ export default function SignUpPage() {
   const { isSubmitting } = form.formState;
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    const emailLower = values.email.toLowerCase();
+
+    // Verificación de lista negra
+    if (BLACKLISTED_EMAILS.includes(emailLower)) {
+      toast({
+        variant: 'destructive',
+        title: 'Registro Denegado',
+        description: 'Este correo electrónico ha sido bloqueado por el administrador.',
+      });
+      return;
+    }
+
     if (!auth || !firestore) {
       toast({
         variant: 'destructive',
@@ -66,7 +86,7 @@ export default function SignUpPage() {
       );
       const newUser = userCredential.user;
       
-      const userRole = adminEmails.includes(values.email.toLowerCase()) ? 'admin' : 'viewer';
+      const userRole = adminEmails.includes(emailLower) ? 'admin' : 'viewer';
 
       // Create the user profile document with the determined role.
       await setDoc(doc(firestore, 'userProfiles', newUser.uid), {
