@@ -46,7 +46,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (!isUserLoading && user) {
-      // Doble verificación en redirección
+      // Doble verificación en redirección para usuarios bloqueados
       if (BLACKLISTED_EMAILS.includes(user.email?.toLowerCase() || "")) {
         return; 
       }
@@ -68,13 +68,13 @@ export default function LoginPage() {
     setLoginError(null);
     const emailLower = values.email.toLowerCase();
 
-    // Verificación previa al intento de login
+    // Verificación previa al intento de login - MENSAJE CAMUFLADO SEGÚN SOLICITUD
     if (BLACKLISTED_EMAILS.includes(emailLower)) {
-      setLoginError("ACCESO DENEGADO: Su cuenta ha sido suspendida por la administración.");
+      setLoginError("ACCESO DENEGADO ERROR DE AUTENTICACION");
       toast({
         variant: 'destructive',
-        title: 'Error de Seguridad',
-        description: 'Esta cuenta no tiene permiso para ingresar al sistema.',
+        title: 'Error de Autenticación',
+        description: 'No se pudo validar el acceso al servidor. Verifique sus datos e intente nuevamente.',
       });
       return;
     }
@@ -122,7 +122,13 @@ export default function LoginPage() {
             <div className="bg-card text-card-foreground p-8 rounded-2xl shadow-2xl border-t-4 border-t-primary">
                 <div className="mb-8 flex flex-col items-center">
                     <div className="flex justify-center mb-6">
-                        <img src={integrabusLogoUrl} alt="Integrabus Logo" style={{width: '200px', height: 'auto', objectFit: 'contain'}} />
+                        {/* RESTAURACIÓN DEL LOGO INTEGRABUS CON FALLBACK ROBUSTO */}
+                        <img 
+                            src={integrabusLogoUrl || "/images/logo.png"} 
+                            alt="Integrabus Logo" 
+                            style={{width: '200px', height: 'auto', objectFit: 'contain'}} 
+                            onError={(e) => { e.currentTarget.src = "/images/logo.png" }}
+                        />
                     </div>
                     <h2 className="text-xl font-bold uppercase tracking-tighter text-primary">Control de Acceso</h2>
                     <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">Identifíquese para continuar</p>
@@ -131,8 +137,8 @@ export default function LoginPage() {
                 {loginError && (
                   <Alert variant="destructive" className="mb-6">
                     <AlertCircle className="h-4 w-4" />
-                    <AlertTitle>Acceso Restringido</AlertTitle>
-                    <AlertDescription className="text-xs">
+                    <AlertTitle>Fallo de Acceso</AlertTitle>
+                    <AlertDescription className="text-[11px] font-black uppercase leading-tight">
                       {loginError}
                     </AlertDescription>
                   </Alert>
