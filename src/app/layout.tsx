@@ -5,9 +5,12 @@ import { Providers } from '@/components/layout/providers';
 import { LayoutClient } from '@/components/layout/layout-client';
 
 /**
- * 🔒 RECONSTRUCCIÓN ESTRUCTURAL V5.0
- * Layout como Server Component puro para máxima estabilidad en Published.
+ * 🔒 RECONSTRUCCIÓN ESTRUCTURAL V5.1
+ * Layout como Server Component con forzado dinámico para evitar ChunkLoadError.
  */
+
+export const dynamic = "force-dynamic";
+
 export default function RootLayout({
   children,
 }: Readonly<{
