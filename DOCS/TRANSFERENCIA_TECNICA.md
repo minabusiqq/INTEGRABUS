@@ -1,95 +1,81 @@
 # INFORME DE TRANSFERENCIA TÉCNICA - INTEGRABUS
 **PROYECTO:** IntegraBus - Gestión Integral de Flotas y Seguridad Industrial
 **AUTOR Y CREADOR:** Oliver Rojas Areyuna - Ingeniero en Informática
-**VERSIÓN:** 2.0.6 (Producción)
-**FECHA DE ENTREGA:** Mayo 2025
+**VERSIÓN:** 2.0.6 (Producción - Entrega Final)
+**FECHA:** Mayo 2025
 
 ---
 
-## 1. INTRODUCCIÓN
-IntegraBus es una plataforma de software escalable diseñada para el control operativo, comercial y de seguridad de flotas de transporte minero. El sistema centraliza la gestión de activos, operadores, auditoría de combustible y cumplimiento normativo en una arquitectura de nube de alta disponibilidad.
+## 1. RESUMEN EJECUTIVO
+IntegraBus es una plataforma de software de grado industrial diseñada para el control crítico de flotas de transporte y cumplimiento de seguridad. El sistema centraliza la gestión de activos, expedientes digitales, auditoría de combustible y monitoreo de seguridad en una arquitectura de nube híbrida.
 
 ---
 
-## 2. STACK TECNOLÓGICO (TECH STACK)
-El sistema ha sido construido bajo un estándar de desarrollo moderno para garantizar rendimiento y seguridad:
+## 2. ARQUITECTURA Y CONSTRUCCIÓN (SYSTEM DESIGN)
+El sistema fue construido siguiendo principios de **Clean Architecture** y **Atomic Design**, priorizando la disponibilidad y la integridad de los datos.
 
-*   **Frontend Framework:** Next.js 14.2 (App Router) - Renderizado dinámico forzado para sincronización en tiempo real.
-*   **Lenguaje:** TypeScript 5.0 (Strict Mode).
-*   **Interfaz de Usuario (UI):** ShadCN UI + Tailwind CSS (Diseño responsivo y adaptativo).
-*   **Iconografía:** Lucide-React.
-*   **Manejo de Formularios:** React Hook Form + Zod (Validación de esquemas).
-*   **Backend & Base de Datos:** Firebase (Google Cloud Platform).
-*   **Visualización de Datos:** Recharts (Análisis de tendencias y KPIs).
+### 2.1. Metodología de Construcción
+*   **Frontend Reactive Core:** Construido sobre **Next.js 14.2** utilizando el **App Router**. Se implementó un paradigma de renderizado dinámico (`force-dynamic`) para garantizar que la información de flota y seguridad sea siempre la versión más reciente en tiempo real (Real-time Sync).
+*   **Blindaje de Datos (Data Hardening):** Se desarrolló una capa intermedia de comunicación (`src/lib/firestoreSafe.ts`) que intercepta todas las peticiones a la base de datos. Esta capa purifica los objetos y garantiza que los IDs sean siempre cadenas de texto puras, eliminando los errores comunes de colisión de tipos en entornos NoSQL.
+*   **Módulo Público vs. Privado:** El sistema cuenta con una arquitectura desacoplada. El módulo de **Checklist** es público y de carga instantánea (Zero-Latency), mientras que los módulos de gestión están protegidos por **Firebase Auth** y reglas de seguridad de nivel granular.
 
 ---
 
-## 3. INFRAESTRUCTURA Y CREDENCIALES
-El sistema reside íntegramente en la infraestructura de Google Cloud.
+## 3. STACK TECNOLÓGICO Y DEPENDENCIAS
+El informático a cargo debe dominar las siguientes tecnologías integradas en el proyecto:
 
-### 3.1. Acceso al Proyecto
+### 3.1. Core Tecnológico
+*   **Framework:** Next.js 14+ (React 18).
+*   **Lenguaje:** TypeScript (Tipado estricto para modelos de datos).
+*   **Backend as a Service (BaaS):** Firebase (Firestore, Auth, Storage, App Hosting).
+*   **Estilos:** Tailwind CSS + ShadCN UI (Componentes Radix UI).
+
+### 3.2. Librerías Críticas (package.json)
+*   `firebase`: Comunicación con el motor de Google.
+*   `recharts`: Motor de analítica visual para KPIs y combustible.
+*   `xlsx`: Procesamiento de datos masivos (Pheobus/Excel).
+*   `jszip` & `file-saver`: Generación de archivos comprimidos para descargas masivas de expedientes.
+*   `framer-motion`: Lógica de animaciones y feedback de interfaz.
+*   `zod` & `react-hook-form`: Validación de esquemas y gestión de formularios complejos.
+
+---
+
+## 4. INFRAESTRUCTURA Y CREDENCIALES EN LA NUBE
+El sistema reside íntegramente en **Google Cloud Platform**.
+
 *   **Project ID:** `studio-3475394313-e6353`
-*   **Firebase Console:** [https://console.firebase.google.com/project/studio-3475394313-e6353/](https://console.firebase.google.com/project/studio-3475394313-e6353/)
-*   **GCP Console:** [https://console.cloud.google.com/home/dashboard?project=studio-3475394313-e6353](https://console.cloud.google.com/home/dashboard?project=studio-3475394313-e6353)
-
-### 3.2. Repositorio y Entorno
-El desarrollo se realiza en **Firebase Studio** (Google Cloud Workstations). Para la continuidad, el informático debe acceder mediante el entorno de desarrollo en la nube proporcionado por la cuenta administrativa.
+*   **Consola Administrativa:** [https://console.firebase.google.com/](https://console.firebase.google.com/)
+*   **Entorno de Desarrollo:** Firebase Studio (Nube de Google Cloud).
+*   **Configuración del SDK:** Localizada en `src/firebase/config.ts`. NO modificar sin autorización de red.
 
 ---
 
-## 4. ARQUITECTURA DE DATOS (FIRESTORE)
-Se utiliza una base de datos NoSQL organizada en las siguientes colecciones raíz:
-
-| Colección | Propósito |
+## 5. ESQUEMA DE DATOS Y FLUJOS DE NEGOCIO
+### 5.1. Estructura Firestore (NoSQL)
+| Colección | Lógica de Negocio |
 | :--- | :--- |
-| `vehicles` | Datos maestros de la flota (Buses/Minibuses). |
-| `drivers` | Expedientes digitales del personal. |
-| `checklists` | Registros de inspección pre-uso (Público/Privado). |
-| `schedules` | Programación logística de servicios. |
-| `quotes` | Cotizaciones comerciales y estados de venta. |
-| `alcoholTests` | Cargas masivas desde sistema Pheobus. |
-| `absences` | Justificaciones de inasistencia para cumplimiento. |
-| `settings` | Configuraciones de marca y logos (URLs de Storage). |
-| `system_logs` | Registro de errores en producción para diagnóstico. |
+| `vehicles` | Almacena el gemelo digital de la flota. Incluye sub-colecciones de `fuelLogs` y `tireMeasurements`. |
+| `drivers` | Repositorio maestro de personal. Cada documento es un expediente con vínculos a Firebase Storage. |
+| `checklists` | Registro histórico de seguridad. Los estados fluyen de `pending` -> `approved` / `rejected`. |
+| `quotes` | Motor comercial. Gestiona folios correlativos y cálculos de tarifas automatizados. |
+| `alcoholTests` | Cargas masivas desde Pheobus con validación de RUT para cumplimiento normativo. |
+| `settings` | Configuración global de marca (Logos corporativos). |
 
-### 4.1. Sub-colecciones Críticas
-*   `vehicles/{id}/fuelLogs`: Historial de cargas y cálculos de KM/L.
-*   `vehicles/{id}/tireMeasurements`: Mediciones de profundidad de surcos.
-*   `novedades/{id}/history`: Trazabilidad de estados de incidentes.
+### 5.2. Flujos Críticos
+*   **Sincronización de Combustible:** Realiza un cálculo diferencial entre el kilometraje actual y el último registro de la sub-colección del vehículo para determinar KM/L.
+*   **Seguridad de Acceso:** Implementa una **Lista Negra** activa en el middleware y componentes de ruta para revocar accesos de forma silenciosa e inmediata.
 
 ---
 
-## 5. FLUJOS DE NEGOCIO CLAVE
+## 6. REQUISITOS DEL DESARROLLADOR (CONTINUIDAD)
+Para mantener o escalar IntegraBus, el profesional debe poseer conocimientos avanzados en:
 
-### 5.1. Módulo de Combustible (Auditoría)
-Ubicación: `src/lib/fuel-actions.ts`. 
-Realiza cálculos automáticos de rendimiento comparando el kilometraje actual con el registro anterior inmediato. Los valores se normalizan a 2 decimales para reportes de auditoría.
-
-### 5.2. Módulo de Checklist (Seguridad)
-Ubicación: `src/app/checklist/page.tsx`.
-Diseñado como módulo público. Posee una **Lista Maestra** integrada en el código para asegurar una carga instantánea (miliseis) sin latencia de red, garantizando que el conductor nunca pierda tiempo en faena.
-
-### 5.3. Sistema de Blindaje de IDs
-Ubicación: `src/lib/firestoreId.ts` y `src/lib/firestoreSanitizer.ts`.
-Funciones críticas que interceptan cualquier escritura en la base de datos para garantizar que los IDs sean siempre `Strings` y que los objetos complejos (como selectores) se purifiquen antes de guardarse, evitando el error `indexOf` común en SDKs de Firebase.
+1.  **React Hooks Avanzados:** Uso de `useMemo`, `useCallback` y Hooks personalizados para suscripciones en tiempo real.
+2.  **NoSQL Modeling:** Capacidad para diseñar estructuras de datos escalables y denormalizadas.
+3.  **Firebase SDK v10+:** Gestión de reglas de seguridad, almacenamiento de archivos y autenticación.
+4.  **Next.js App Router:** Entender la diferencia entre Client Components y Server Components.
+5.  **TypeScript Avanzado:** Gestión de interfaces complejas y tipos genéricos.
 
 ---
-
-## 6. LIBRERÍAS Y DEPENDENCIAS PRINCIPALES
-(Ver `package.json` para versiones exactas)
-
-*   **Firebase SDK:** Para comunicación con Firestore, Auth y Storage.
-*   **Date-fns:** Manipulación y formateo de fechas locales (es-CL).
-*   **XLSX:** Procesamiento de archivos Excel de Pheobus.
-*   **Framer-motion:** Animaciones de la interfaz y chatbot.
-*   **JSZip & File-saver:** Para la generación de descargas masivas de expedientes en formato .ZIP.
-
----
-
-## 7. CONSIDERACIONES DE SEGURIDAD
-*   **Acceso administrativo:** Protegido por Firebase Authentication.
-*   **Lista Negra:** Implementada en `src/app/(auth)/login/page.tsx` para revocar accesos de forma silenciosa.
-*   **Protección de Rutas:** El componente `ProtectedRoute` valida la sesión y el rol del usuario en cada navegación.
-
----
-**DOCUMENTO DE PROPIEDAD INTELECTUAL - OLIVER ROJAS AREYUNA**
+**DOCUMENTO DE PROPIEDAD INTELECTUAL Y TRANSFERENCIA TÉCNICA**
+**CREADO POR OLIVER ROJAS AREYUNA - INGENIERO EN INFORMÁTICA**
