@@ -8,7 +8,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
 
 // Define public paths that do not require authentication
-const PUBLIC_PATHS = ['/login', '/signup', '/checklist'];
+const PUBLIC_PATHS = ['/login', '/signup', '/checklist', '/transferencia-tecnica'];
 
 // LISTA NEGRA DE ACCESO (KICK-OUT AUTOMÁTICO)
 const BLACKLISTED_EMAILS = [
