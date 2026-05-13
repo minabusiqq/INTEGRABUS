@@ -1,0 +1,358 @@
+{
+  "entities": {
+    "Vehicle": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Vehicle",
+      "type": "object",
+      "description": "Represents a vehicle in the IntegraFleet system.",
+      "properties": {
+        "id": { "type": "string" },
+        "busNumber": { "type": "string" },
+        "licensePlate": { "type": "string" },
+        "make": { "type": "string" },
+        "model": { "type": "string" },
+        "year": { "type": "number" },
+        "chassisNumber": { "type": "string" },
+        "engineNumber": { "type": "string" },
+        "status": { "type": "string", "enum": ["Active", "In Route", "Maintenance", "Retired"] },
+        "vehicleType": { "type": "string", "enum": ["Bus", "Minibus"] },
+        "photoUrl": { "type": "string", "format": "uri" },
+        "lastTechnicalRevisionDate": { "type": "string", "format": "date" },
+        "nextTechnicalRevisionDate": { "type": "string", "format": "date" },
+        "lastInsuranceDate": { "type": "string", "format": "date" },
+        "nextInsuranceDate": { "type": "string", "format": "date" },
+        "lastCirculationPermitDate": { "type": "string", "format": "date" },
+        "nextCirculationPermitDate": { "type": "string", "format": "date" },
+        "lastMaintenanceDate": { "type": "string", "format": "date" },
+        "lastTireMeasurementDetails": { "type": "string" },
+        "lastFuelLogDetails": { "type": "string" },
+        "technicalRevisionUrl": { "type": "string", "format": "uri" },
+        "circulationPermitUrl": { "type": "string", "format": "uri" },
+        "soapUrl": { "type": "string", "format": "uri" },
+        "ds80Url": { "type": "string", "format": "uri" },
+        "maintenanceUrl": { "type": "string", "format": "uri" },
+        "maintenanceUrls": { "type": "array", "items": { "type": "string", "format": "uri" } },
+        "additionalInsuranceUrls": { "type": "array", "items": { "type": "string", "format": "uri" } },
+        "otherDocumentsUrls": { "type": "array", "items": { "type": "string", "format": "uri" } }
+      },
+      "required": ["id", "busNumber", "licensePlate", "make", "model", "year", "chassisNumber", "engineNumber", "vehicleType", "status"]
+    },
+    "Driver": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Driver",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "fullName": { "type": "string" },
+        "rut": { "type": "string" },
+        "licenses": { "type": "array", "items": { "type": "string" } },
+        "birthDate": { "type": "string", "format": "date" },
+        "address": { "type": "string" },
+        "phone": { "type": "string" },
+        "nationality": { "type": "string" },
+        "status": { "type": "string", "enum": ["Disponible", "En Ruta", "Enfermo con licencia médica", "En proceso de exámenes para aprobación", "En proceso de acreditación"] },
+        "sex": { "type": "string", "enum": ["Masculino", "Femenino", "Prefiero no responder", "Otro"] },
+        "email": { "type": "string", "format": "email" },
+        "preOccupationalExamDate": { "type": "string", "format": "date" },
+        "nextOccupationalExamDate": { "type": "string", "format": "date" },
+        "licenseExpiryDate": { "type": "string", "format": "date" },
+        "proximosExamenesGranAlturaGeografica": { "type": "string", "format": "date" },
+        "proximaEvaluacionPsicolaboral": { "type": "string", "format": "date" },
+        "photoUrl": { "type": "string", "format": "uri" },
+        "cedulaIdentidadUrl": { "type": "string", "format": "uri" },
+        "licenciaConducirUrl": { "type": "string", "format": "uri" },
+        "cvUrl": { "type": "string", "format": "uri" },
+        "certificadoAntecedentesPenalesUrl": { "type": "string", "format": "uri" },
+        "hojaDeVidaConductorUrl": { "type": "string", "format": "uri" },
+        "informeEvaluacionPreocupacionalUrl": { "type": "string", "format": "uri" },
+        "informeEvaluacionPreocupacionalGranAlturaUrl": { "type": "string", "format": "uri" },
+        "resultadoExamenDrogasUrl": { "type": "string", "format": "uri" },
+        "informeEvaluacionPsicolaboralUrl": { "type": "string", "format": "uri" },
+        "psicosensotecnicoUrl": { "type": "string", "format": "uri" },
+        "acreditacionTeckUrl": { "type": "string", "format": "uri" },
+        "acreditacionCollahuasiUrl": { "type": "string", "format": "uri" },
+        "acreditacionQuebradaBlancaUrl": { "type": "string", "format": "uri" },
+        "cursosMutualUrls": { "type": "array", "items": { "type": "string", "format": "uri" } },
+        "cursosCmdicUrls": { "type": "array", "items": { "type": "string", "format": "uri" } },
+        "cursosTeckUrls": { "type": "array", "items": { "type": "string", "format": "uri" } },
+        "licenciasInternasUrls": { "type": "array", "items": { "type": "string", "format": "uri" } },
+        "certificacionesUrls": { "type": "array", "items": { "type": "string", "format": "uri" } },
+        "otrosDocumentosUrls": { "type": "array", "items": { "type": "string", "format": "uri" } }
+      },
+      "required": ["id", "fullName", "rut", "birthDate", "address", "phone", "nationality", "status", "email"]
+    },
+    "ServiceSchedule": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "title": "ServiceSchedule",
+        "type": "object",
+        "properties": {
+            "id": { "type": "string" },
+            "createdAt": { "type": "string", "format": "date-time" },
+            "date": { "type": "string", "format": "date" },
+            "timeAtBase": { "type": "string", "format": "time" },
+            "timeAtPosition": { "type": "string", "format": "time" },
+            "serviceStartTime": { "type": "string", "format": "time" },
+            "estimatedArrivalTime": { "type": "string", "format": "time" },
+            "origin": { "type": "string" },
+            "destination": { "type": "string" },
+            "intermediateStops": { "type": "string" },
+            "serviceDescription": { "type": "string" },
+            "client": { "type": "string" },
+            "spotServiceDetails": { "type": "string" },
+            "vehicleId": { "type": "string" },
+            "driver1Id": { "type": "string" },
+            "driver2Id": { "type": "string" },
+            "status": { "type": "string", "enum": ["Programado", "Confirmado", "En Curso", "En Ruta", "Completado", "Cancelado", "Retrasado"] },
+            "rejectionReason": { "type": "string" }
+        },
+        "required": [ "id", "createdAt", "date", "timeAtBase", "timeAtPosition", "serviceStartTime", "estimatedArrivalTime", "origin", "destination", "serviceDescription", "client", "vehicleId", "driver1Id", "status" ]
+    },
+    "AlcoholTest": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "title": "AlcoholTest",
+        "type": "object",
+        "description": "Represents a single alcohol test record from an external system like Pheobus.",
+        "properties": {
+            "id": { "type": "string" },
+            "driverId": { "type": "string" },
+            "driverName": { "type": "string" },
+            "driverRut": { "type": "string" },
+            "timestamp": { "type": "string", "format": "date-time" },
+            "resultValue": { "type": "number" },
+            "resultUnit": { "type": "string", "default": "g/L" },
+            "deviceName": { "type": "string" },
+            "deviceSerial": { "type": "string" },
+            "location": { "type": "string" },
+            "uploadBatchId": { "type": "string" }
+        },
+        "required": ["id", "driverName", "driverRut", "timestamp", "resultValue"]
+    },
+    "Quote": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Quote",
+      "type": "object",
+      "description": "Represents a service quotation.",
+      "properties": {
+        "id": { "type": "string" },
+        "folio": { "type": "number" },
+        "fecha": { "type": "string", "format": "date-time" },
+        "nombreContacto": { "type": "string" },
+        "razonSocial": { "type": "string" },
+        "rutCliente": { "type": "string" },
+        "servicios": { "type": "array", "items": { "type": "object" } },
+        "tipoVehiculo": { "type": "string" },
+        "fechaInicio": { "type": "string" },
+        "consideraciones": { "type": "string" },
+        "totalGeneral": { "type": "number" },
+        "status": { "type": "string", "enum": ["Pendiente", "Aceptada", "Rechazada", "Facturada", "Pagada"] }
+      },
+      "required": ["id", "folio", "fecha", "razonSocial", "servicios", "totalGeneral", "status"]
+    },
+    "Absence": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Absence",
+      "type": "object",
+      "description": "Represents a justified absence for a staff member.",
+      "properties": {
+        "id": { "type": "string" },
+        "staffRut": { "type": "string" },
+        "staffName": { "type": "string" },
+        "startDate": { "type": "string", "format": "date-time" },
+        "endDate": { "type": "string", "format": "date-time" },
+        "reason": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "staffRut", "staffName", "startDate", "endDate", "reason", "createdAt"]
+    },
+    "Talk": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Talk",
+      "type": "object",
+      "description": "Represents a safety talk or training session.",
+      "properties": {
+        "id": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "topic": { "type": "string" },
+        "presenter": { "type": "string" },
+        "participants": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "rut": { "type": "string" }
+            },
+            "required": ["name", "rut"]
+          }
+        },
+        "signatureSheetUrl": { "type": "string", "format": "uri" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "date", "topic", "presenter", "participants", "createdAt"]
+    },
+    "FuelLog": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "title": "FuelLog",
+        "type": "object",
+        "properties": {
+            "id": { "type": "string" },
+            "vehicleId": { "type": "string" },
+            "timestamp": { "type": "string", "format": "date-time" },
+            "mileage": { "type": "number" },
+            "liters": { "type": "number" },
+            "pricePerLiter": { "type": "number" },
+            "kilometersTraveled": { "type": "number" },
+            "litersPerKm": { "type": "number" },
+            "kmPerLiter": { "type": "number" },
+            "previousMileage": { "type": "number" }
+        },
+        "required": ["id", "vehicleId", "timestamp", "mileage", "liters"]
+    },
+    "TireMeasurement": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "title": "TireMeasurement",
+        "type": "object",
+        "properties": {
+            "id": { "type": "string" },
+            "vehicleId": { "type": "string" },
+            "tirePositionId": { "type": "string" },
+            "tirePositionLabel": { "type": "string" },
+            "measuredAt": { "type": "string", "format": "date-time" },
+            "groove1": { "type": "number" },
+            "groove2": { "type": "number" },
+            "groove3": { "type": "number" },
+            "averageDepth": { "type": "number" },
+            "brand": { "type": "string" },
+            "vehicleMileage": { "type": "number" },
+            "notes": { "type": "string" },
+            "recommendations": { "type": "string" }
+        },
+        "required": ["id", "vehicleId", "tirePositionId", "measuredAt", "groove1", "groove2", "groove3", "averageDepth", "brand", "vehicleMileage"]
+    },
+    "UserProfile": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "title": "UserProfile",
+        "type": "object",
+        "properties": {
+            "uid": { "type": "string" },
+            "email": { "type": "string", "format": "email" },
+            "role": { "type": "string", "enum": ["admin", "viewer"] },
+            "createdAt": { "type": "string", "format": "date-time" }
+        },
+        "required": ["uid", "email", "role", "createdAt"]
+    },
+    "Novedad": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Novedad",
+      "type": "object",
+      "properties": {
+          "id": { "type": "string" },
+          "type": { "type": "string", "enum": ["incidente", "falla_mecanica"] },
+          "status": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "createdBy": { "type": "string" },
+          "incidentTimestamp": { "type": "string", "format": "date-time" },
+          "vehicleId": { "type": "string" },
+          "driver1Id": { "type": "string" },
+          "description": { "type": "string" }
+      },
+      "required": ["id", "type", "status", "createdAt", "createdBy", "incidentTimestamp", "vehicleId", "driver1Id", "description"]
+    },
+    "KpiEntry": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "title": "KpiEntry",
+        "type": "object",
+        "properties": {
+            "id": { "type": "string" },
+            "driverId": { "type": "string" },
+            "evaluationType": { "type": "string", "enum": ["daily", "weekly", "monthly"] },
+            "createdAt": { "type": "string", "format": "date-time" },
+            "kpiValues": { "type": "object" },
+            "overallScore": { "type": "number" }
+        },
+        "required": ["id", "driverId", "evaluationType", "createdAt", "kpiValues", "overallScore"]
+    },
+    "MaintenanceLog": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "MaintenanceLog",
+      "type": "object",
+      "description": "Represents a maintenance log for a vehicle.",
+      "properties": {
+        "id": { "type": "string" },
+        "vehicleId": { "type": "string" },
+        "vehicleBusNumber": { "type": "string" },
+        "vehicleLicensePlate": { "type": "string" },
+        "maintenanceType": { "type": "string", "enum": ["Correctivo", "Preventivo", "Predictivo"] },
+        "status": { "type": "string", "enum": ["En Progreso", "Finalizado"] },
+        "startDate": { "type": "string", "format": "date-time" },
+        "estimatedEndDate": { "type": "string", "format": "date-time" },
+        "endDate": { "type": "string", "format": "date-time" },
+        "company": { "type": "string" },
+        "mechanic": { "type": "string" },
+        "mileage": { "type": "number" },
+        "fuelLevel": { "type": "string" },
+        "description": { "type": "string" },
+        "finalReport": { "type": "string" },
+        "reportFileUrl": { "type": "string", "format": "uri" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "qrCodeUrl": { "type": "string", "format": "uri" }
+      },
+      "required": ["id", "vehicleId", "maintenanceType", "status", "startDate", "company", "mechanic", "description"]
+    }
+  },
+  "auth": { "providers": ["password"] },
+  "firestore": {
+    "/vehicles/{vehicleId}": {
+      "schema": { "$ref": "#/entities/Vehicle" },
+      "description": "Stores individual vehicle data."
+    },
+    "/vehicles/{vehicleId}/fuelLogs/{fuelLogId}": {
+      "schema": { "$ref": "#/entities/FuelLog" },
+      "description": "Stores fuel logs for a specific vehicle."
+    },
+    "/vehicles/{vehicleId}/tireMeasurements/{tireMeasurementId}": {
+      "schema": { "$ref": "#/entities/TireMeasurement" },
+      "description": "Stores tire measurements for a specific vehicle."
+    },
+    "/drivers/{driverId}": {
+      "schema": { "$ref": "#/entities/Driver" },
+      "description": "Stores driver profiles."
+    },
+    "/drivers/{driverId}/kpiEntries/{kpiEntryId}": {
+      "schema": { "$ref": "#/entities/KpiEntry" },
+      "description": "Stores KPI entries for a specific driver."
+    },
+    "/schedules/{scheduleId}": {
+      "schema": { "$ref": "#/entities/ServiceSchedule" },
+      "description": "Stores service schedules."
+    },
+    "/alcoholTests/{testId}": {
+      "schema": { "$ref": "#/entities/AlcoholTest" },
+      "description": "Stores alcohol test records from external systems."
+    },
+    "/quotes/{quoteId}": {
+      "schema": { "$ref": "#/entities/Quote" },
+      "description": "Stores service quotations."
+    },
+    "/absences/{absenceId}": {
+      "schema": { "$ref": "#/entities/Absence" },
+      "description": "Stores staff absence records."
+    },
+    "/talks/{talkId}": {
+      "schema": { "$ref": "#/entities/Talk" },
+      "description": "Stores safety talk records."
+    },
+    "/novedades/{novedadId}": {
+      "schema": { "$ref": "#/entities/Novedad" },
+      "description": "Stores incident and failure reports."
+    },
+    "/userProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Stores system user profiles and roles."
+    },
+    "/maintenance/{maintenanceId}": {
+      "schema": { "$ref": "#/entities/MaintenanceLog" },
+      "description": "Stores maintenance logs for all vehicles."
+    }
+  }
+}

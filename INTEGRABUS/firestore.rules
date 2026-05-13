@@ -1,0 +1,86 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isAdmin() {
+      // List of admin emails
+      let adminEmails = [
+        'minabusiqq@gmail.com',
+        'facosta@minabus.cl',
+        'aocaranza@minabus.cl',
+        'controloperacional@minabus.cl',
+        'jltobar@minabus.cl',
+        'mb@minabus.cl'
+      ];
+      return isSignedIn() && request.auth.token.email in adminEmails;
+    }
+    // =====================================================================
+    // REGLA DE ORO: CHECKLIST PÚBLICO - NO TOCAR
+    // Permite que cualquiera cree un checklist y vea el suyo propio.
+    // Solo los administradores pueden listar, actualizar o eliminar.
+    // =====================================================================
+    match /checklists/{checklistId} {
+      allow create, get: if true;
+      allow list, update, delete: if isAdmin(); 
+    }
+    // User Profiles: Users can see their own profile. Admins can see/manage all.
+    match /userProfiles/{userId} {
+      allow get: if (isSignedIn() && request.auth.uid == userId) || isAdmin();
+      allow create: if isSignedIn(); // Allow users to create their own profile on signup
+      allow update: if (isSignedIn() && request.auth.uid == userId); // Users can update their own profile
+      allow list, delete: if isAdmin(); // Only admins can list or delete users
+    }
+    
+    // =====================================================================
+    // COLECCIONES PROTEGIDAS: Solo los administradores tienen control total.
+    // =====================================================================
+    match /schedules/{docId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+    
+    // Drivers: Public read for checklists, admin-only writes.
+    match /drivers/{docId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+    
+    match /maintenance/{docId} { allow read, write: if isAdmin(); }
+    
+    // Vehicles: Public read for checklists, admin-only writes.
+    match /vehicles/{vehicleId} {
+        allow read: if true;
+        allow create, update, delete: if isAdmin();
+    }
+    // Vehicle Subcollections: Admin-only access for everything underneath a vehicle
+    match /vehicles/{vehicleId}/{allPaths=**} {
+        allow read, write: if isAdmin();
+    }
+    
+    match /novedades/{docId}/{allPaths=**} { allow read, write: if isAdmin(); }
+    match /minidash/{docId} { allow read, write: if isAdmin(); }
+    match /alcoholTests/{docId} { allow read, write: if isAdmin(); }
+    match /quotes/{docId} { allow read, write: if isAdmin(); }
+    match /absences/{docId} { allow read, write: if isAdmin(); }
+    match /talks/{docId} { allow read, write: if isAdmin(); }
+    
+    // Settings: Only admins can read/write. Public pages will use default values.
+    match /settings/{docId} { 
+      allow read, write: if isAdmin(); 
+    }
+    
+    // Allow collectionGroup queries for admins
+    match /{path=**}/fuelLogs/{logId} {
+      allow get, list: if isAdmin();
+    }
+     match /{path=**}/tireMeasurements/{logId} {
+      allow get, list: if isAdmin();
+    }
+     match /{path=**}/history/{histId} {
+      allow get, list: if isAdmin();
+    }
+  }
+}
