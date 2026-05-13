@@ -34,11 +34,9 @@ const adminEmails = [
     'mb@minabus.cl'
 ];
 
-// LISTA NEGRA (BLOQUEO DE REGISTRO)
+// LISTA NEGRA (BLOQUEO DE REGISTRO) - Se mantiene solo aocaranza
 const BLACKLISTED_EMAILS = [
-  'facosta@minabus.cl',
-  'aocaranza@minabus.cl',
-  'jltobar@minabus.cl'
+  'aocaranza@minabus.cl'
 ];
 
 export default function SignUpPage() {

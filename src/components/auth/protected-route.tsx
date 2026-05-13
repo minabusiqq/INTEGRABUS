@@ -10,11 +10,9 @@ import { useEffect, type ReactNode } from 'react';
 // Define public paths that do not require authentication
 const PUBLIC_PATHS = ['/login', '/signup', '/checklist'];
 
-// LISTA NEGRA DE ACCESO (KICK-OUT AUTOMÁTICO)
+// LISTA NEGRA DE ACCESO (KICK-OUT AUTOMÁTICO) - Se mantiene solo aocaranza
 const BLACKLISTED_EMAILS = [
-  'facosta@minabus.cl',
-  'aocaranza@minabus.cl',
-  'jltobar@minabus.cl'
+  'aocaranza@minabus.cl'
 ];
 
 export function ProtectedRoute({ children }: { children: ReactNode }) {

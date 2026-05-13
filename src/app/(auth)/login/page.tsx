@@ -28,11 +28,9 @@ const formSchema = z.object({
   password: z.string().min(1, 'La contraseña es requerida.'),
 });
 
-// LISTA NEGRA DE ACCESO (BLOQUEO TOTAL)
+// LISTA NEGRA DE ACCESO (BLOQUEO TOTAL) - Se mantiene solo aocaranza según lo solicitado
 const BLACKLISTED_EMAILS = [
-  'facosta@minabus.cl',
-  'aocaranza@minabus.cl',
-  'jltobar@minabus.cl'
+  'aocaranza@minabus.cl'
 ];
 
 export default function LoginPage() {
@@ -46,7 +44,6 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (!isUserLoading && user) {
-      // Doble verificación en redirección para usuarios bloqueados
       if (BLACKLISTED_EMAILS.includes(user.email?.toLowerCase() || "")) {
         return; 
       }
@@ -68,7 +65,6 @@ export default function LoginPage() {
     setLoginError(null);
     const emailLower = values.email.toLowerCase();
 
-    // Verificación previa al intento de login - MENSAJE CAMUFLADO SEGÚN SOLICITUD
     if (BLACKLISTED_EMAILS.includes(emailLower)) {
       setLoginError("ACCESO DENEGADO ERROR DE AUTENTICACION");
       toast({
@@ -122,7 +118,6 @@ export default function LoginPage() {
             <div className="bg-card text-card-foreground p-8 rounded-2xl shadow-2xl border-t-4 border-t-primary">
                 <div className="mb-8 flex flex-col items-center">
                     <div className="flex justify-center mb-6">
-                        {/* RESTAURACIÓN DEL LOGO INTEGRABUS CON FALLBACK ROBUSTO */}
                         <img 
                             src={integrabusLogoUrl || "/images/logo.png"} 
                             alt="Integrabus Logo" 
